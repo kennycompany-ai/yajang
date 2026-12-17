@@ -14,8 +14,23 @@ export type Shop = {
   surr: string;
   zones: string[];
   st: Status;
-  src: "zone" | "surr" | "none";
+  src: "landuse" | "zone" | "surr" | "none";
   lic_ymd: string | null;
+  site_area?: string | null;
+  zones_bldg?: string[];
+  land?: Land;
+};
+
+/** 가게 앞 땅 — 토지소유공간정보(필지·지목·소유 구분). 경계 근처·도로 없음은 note 로 「확인 필요」 */
+export type Land = {
+  pnu: string;
+  jibun: string;
+  jimok: string;
+  own: string;
+  area: number;
+  roads: { jibun: string; own: string }[];
+  note: string | null;
+  geo: unknown[];
 };
 
 export const data = snapshot as unknown as {
@@ -31,6 +46,7 @@ export const data = snapshot as unknown as {
   total: number;
   shops: Shop[];
   sources: { name: string; org: string; url: string; at: string; n: string; note?: string }[];
+  crosscheck?: Record<string, number>;
   citydata: {
     area: string; code: string; time: string; lvl: string; min: number; max: number;
     fcst: { t: string; lvl: string; min: number; max: number }[];
@@ -74,7 +90,7 @@ export function verdict(s: Shop): { head: string; basis: string } {
 
 export function unknownReason(s: Shop): string {
   const surr = s.surr ? `인허가 주변 구분 「${s.surr}」만으로는 판단 불가.` : "인허가에 주변 구분도 비어 있음.";
-  return `건축물대장(지역지구구역)에서 이 지번의 용도지역을 받지 못함. ${surr} 토지이용계획 열람 또는 구청 확인 필요`;
+  return `토지이용계획·건축물대장에서 이 지번의 용도지역을 찾지 못함. ${surr} 구청 확인 필요`;
 }
 
 export function search(q: string): Shop[] {

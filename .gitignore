@@ -34,3 +34,7 @@ logs/
 # misc
 *.tsbuildinfo
 next-env.d.ts
+
+# 브이월드 원본에서 자른 필지 경계(10MB) — extract_land.py 로 재생성
+data-pipeline/cache/parcels.json
+data-pipeline/cache/licensed_*.json
