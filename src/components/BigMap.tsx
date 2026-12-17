@@ -33,13 +33,14 @@ const OWN: [string, string, string][] = [
   ["법인", "법인", "#c9b79c"],
 ];
 const ROAD = "#ffffff";
+const WATER = "#b7d3e6";
 
 function fillExpr(mode: Mode): ML.ExpressionSpecification {
   if (mode === "zone") {
-    return ["case", ["==", ["get", "jm"], "도로"], ROAD,
+    return ["case", ["==", ["get", "jm"], "도로"], ROAD, ["in", ["get", "jm"], ["literal", ["하천", "유지"]]], WATER,
       ["match", ["get", "z"], ...ZONE.flatMap(([k, , c]) => [k, c]), "#e4e1da"]] as unknown as ML.ExpressionSpecification;
   }
-  return ["match", ["get", "o"], ...OWN.flatMap(([k, , c]) => [k, c]), "#dcdcdc"] as unknown as ML.ExpressionSpecification;
+  return ["case", ["in", ["get", "jm"], ["literal", ["하천", "유지"]]], WATER, ["match", ["get", "o"], ...OWN.flatMap(([k, , c]) => [k, c]), "#dcdcdc"]] as unknown as ML.ExpressionSpecification;
 }
 
 export default function BigMap({
@@ -75,8 +76,8 @@ export default function BigMap({
       const origin = window.location.origin;
       const m = new maplibregl.Map({
         container: el.current,
-        center: [center[1], center[0]], zoom: 16.5, minZoom: 10, maxZoom: 19,
-        maxBounds: [[126.6, 37.35], [127.3, 37.75]],
+        center: [center[1], center[0]], zoom: 16.5, minZoom: 9.5, maxZoom: 19,
+        maxBounds: [[126.45, 37.28], [127.45, 37.85]],
         localIdeographFontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
         attributionControl: { compact: true, customAttribution: "바탕: 국토교통부 토지소유·GIS건물통합정보, 행정안전부 도로명주소 도로구간" },
         style: {
@@ -92,9 +93,17 @@ export default function BigMap({
               })) },
             },
             hi: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+            // 서울·구 경계 — 토지소유 필지를 구별로 합쳐 만든 것 (data-pipeline/build_boundary.py)
+            seoul: { type: "geojson", data: `${origin}/boundary/seoul.geojson` },
+            mask: { type: "geojson", data: `${origin}/boundary/seoul-mask.geojson` },
+            gu: { type: "geojson", data: `${origin}/boundary/seoul-gu.geojson` },
+            water: { type: "geojson", data: `${origin}/boundary/seoul-water.geojson` },
+            gulabel: { type: "geojson", data: `${origin}/boundary/seoul-gu-label.geojson` },
           },
           layers: [
-            { id: "bg", type: "background", paint: { "background-color": "#f4f2ee" } },
+            { id: "bg", type: "background", paint: { "background-color": "#dedad2" } },
+            { id: "seoul-fill", type: "fill", source: "seoul", paint: { "fill-color": "#f7f5f0" } },
+            { id: "water", type: "fill", source: "water", paint: { "fill-color": "#b7d3e6" } },
             { id: "parcel-fill", type: "fill", source: "base", "source-layer": "parcels",
               paint: { "fill-color": fillExpr("zone"), "fill-opacity": 0.55 } },
             { id: "parcel-line", type: "line", source: "base", "source-layer": "parcels", minzoom: 15,
@@ -105,6 +114,11 @@ export default function BigMap({
               filter: ["<=", ["get", "c"], ["step", ["zoom"], 2, 13, 3, 15, 4]],
               paint: { "line-color": "#ffffff", "line-opacity": 0.9,
                 "line-width": ["interpolate", ["linear"], ["zoom"], 10, ["match", ["get", "c"], 1, 2, 2, 1.5, 0.5], 17, ["match", ["get", "c"], 1, 14, 2, 10, 3, 6, 3]] } },
+            { id: "mask", type: "fill", source: "mask", paint: { "fill-color": "#dedad2", "fill-opacity": 0.92 } },
+            { id: "gu-line", type: "line", source: "gu",
+              paint: { "line-color": "#6b655a", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 15, 1.6], "line-dasharray": [3, 2], "line-opacity": 0.8 } },
+            { id: "seoul-line", type: "line", source: "seoul",
+              paint: { "line-color": "#2f2b25", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 4] } },
             { id: "hi-fill", type: "fill", source: "hi", filter: ["==", ["get", "k"], "road"], paint: { "fill-color": "#2f6fdb", "fill-opacity": 0.18 } },
             { id: "hi-road", type: "line", source: "hi", filter: ["==", ["get", "k"], "road"], paint: { "line-color": "#2f6fdb", "line-width": 3, "line-dasharray": [2, 1.5] } },
             { id: "hi-own", type: "line", source: "hi", filter: ["==", ["get", "k"], "own"], paint: { "line-color": "#111", "line-width": 3.5 } },
@@ -113,6 +127,9 @@ export default function BigMap({
               layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["sans"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 18, 14], "symbol-spacing": 400 },
               paint: { "text-color": "#4a463f", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
+            { id: "gu-name", type: "symbol", source: "gulabel", maxzoom: 14,
+              layout: { "text-field": ["get", "name"], "text-font": ["sans"], "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 13, 16] },
+              paint: { "text-color": "#3a362f", "text-halo-color": "#fff", "text-halo-width": 2 } },
             { id: "shop", type: "circle", source: "shops",
               paint: {
                 "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2.5, 16, ["case", ["==", ["get", "ex"], 1], 8, 6], 19, 10],
@@ -136,6 +153,7 @@ export default function BigMap({
       m.on("mouseenter", "shop", () => { m.getCanvas().style.cursor = "pointer"; });
       m.on("mouseleave", "shop", () => { m.getCanvas().style.cursor = ""; });
       const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "bm-tip", offset: 8 });
+      m.on("zoomstart", () => tip.remove());
       m.on("mousemove", (e) => {
         const f = m.queryRenderedFeatures(e.point, { layers: ["shop", "parcel-fill"] });
         const shop = f.find((x) => x.layer.id === "shop");
