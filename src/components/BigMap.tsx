@@ -7,8 +7,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { ORD_TYPE, SEOUL_STATUS, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
+import { baseDisabled, initialBase, type Basemap } from "@/lib/basemap";
 
-type Basemap = "vworld" | "satellite" | "own";
 type Role = "owner" | "guest" | "gu";
 const ROLE_LABEL: Record<Role, string> = { owner: "사장님", guest: "손님", gu: "구청" };
 const GOV24 = "https://www.gov.kr/search?srhQuery=" + encodeURIComponent("식품관련영업 신고사항 변경신고");
@@ -89,7 +89,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const [legendOpen, setLegendOpen] = useState(!initialId);
   const [cmpDist, setCmpDist] = useState(0);
   const [partnerPt, setPartnerPt] = useState<{ lon: number; lat: number } | null>(null);
-  const [base, setBase] = useState<Basemap>(vworldKey ? defaultBasemap : "own");
+  const [base, setBase] = useState<Basemap>(initialBase(vworldKey, defaultBasemap));
   const [notice, setNotice] = useState("");
   const baseRef = useRef(base);
   baseRef.current = base;
@@ -333,7 +333,11 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         }
       });
       m.on("sourcedata", (e) => { if (e.sourceId?.startsWith("v-") && e.isSourceLoaded) vErr = 0; });
-      m.on("load", () => { mapRef.current = m; setReady(true); });
+      m.on("load", () => {
+        mapRef.current = m; setReady(true);
+        // 테스트가 줌·중심·레이어를 읽는 조회용 핸들 (design.md §8) — 운영 빌드에는 두지 않는다
+        if (process.env.NODE_ENV !== "production") (window as unknown as { __bm?: unknown }).__bm = { map: m, ready: true };
+      });
     })();
     return () => { map?.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -443,8 +447,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
 
       <div className="bm-base" role="group" aria-label="바탕지도">
         {(["vworld", "satellite", "own"] as Basemap[]).map((b) => (
-          <button key={b} className={base === b ? "on" : ""} aria-pressed={base === b} disabled={b !== "own" && !vworldKey}
-            title={b !== "own" && !vworldKey ? "브이월드 인증키 설정 전" : undefined}
+          <button key={b} className={base === b ? "on" : ""} aria-pressed={base === b} disabled={baseDisabled(b, vworldKey)}
+            title={baseDisabled(b, vworldKey) ? "브이월드 인증키 설정 전" : undefined}
             onClick={() => { setNotice(""); setBase(b); }}>{BASE_LABEL[b]}</button>
         ))}
       </div>

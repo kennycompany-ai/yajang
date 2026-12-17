@@ -20,3 +20,21 @@
 
 **다음**: S-01 기존 기능 회귀 테스트
 - 보강(S-00, 2026-12-18): verify-bg 스냅샷에는 gitignore 인 `basemap/`(지도 타일·검색 색인)이 없어 지도 e2e 25개가 실패 → verify.sh 가 e2e 전에 `.env` 의 `BASEMAP_SRC` 를 `basemap` 으로 링크한다
+
+## 2026-12-18 — S-01 기존 기능 회귀 테스트
+
+**한 일**
+- [기존] REQ 35개 전부 테스트: unit 2파일(C03·D10·D01 문장) · e2e 6파일 35개(`tests/e2e/s01-*.spec.ts`, 도우미 `s01-helpers.ts`)
+- `src/lib/basemap.ts` 신규 — `initialBase(key, def)`·`baseDisabled(b, key)`. BigMap 은 시작 바탕·버튼 비활성에 이 함수를 쓴다
+- BigMap 에 테스트용 조회 핸들 `window.__bm = { map, ready }` (지도 load 때, `NODE_ENV !== "production"` 에서만)
+- 먼저 실패 확인: unit(C03·D10)·e2e(A01·A02 휴대폰·B03·C05·D03·E02·F01·H04·I01) 기대값을 일부러 틀려 실패 확인 후 되돌림
+- 고친 결함 없음
+
+**함정**
+- 지도 클릭은 `__bm.map.project` 로 화면 좌표를 구하되, 제목칸·범례·확인서에 가린 자리를 피해야 한다 → 도우미가 `elementFromPoint === canvas` 로 거른다
+- 판정별 가게는 `basemap/shops-index.json` 에서 첫 행을 골라 `이름+주소`(공백 제거)로 검색해 고른다. 색인에 limit22 가게는 없다(도장 「조례상」은 limit23 으로만 확인)
+- 브이월드 타일은 테스트에서 `page.route` 로 1px PNG(C01·C04) 또는 500(C02)으로 대신 — 실제 서버 상태와 무관
+- `s01-basemap.spec.ts` 는 설정 파일을 바꾸므로 serial, 앞뒤로 vworld 로 되돌린다
+- `/gu/rules` 에 「옥외영업 가능 여부(…)는 별도 확인」 문구가 있어 「영업 가능」 부분 문자열이 걸린다 — D10 검사 범위(seoul.ts·BigMap.tsx) 밖이라 그대로 둠, 지휘자 판단 필요
+
+**다음**: S-02 확인서 신규 (서울 전체 보기 · 상권 협약 · 바깥 면적 입력 · 데이터 출처 링크)
