@@ -2,12 +2,12 @@
 """서울 열린데이터광장 일반음식점(LOCALDATA_072404)·휴게음식점(LOCALDATA_072405) 인허가 전체 → 영업 중만
 cache/seoul_shops_all.json. 키는 출력·저장하지 않는다. 전화번호 등 연락처는 보관하지 않는다."""
 import json, os, time, urllib.request
+from keys import api_key  # 같은 폴더 keys.py (스크립트 폴더가 sys.path 첫 자리)
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 KST = timezone(timedelta(hours=9)); HERE = os.path.dirname(os.path.abspath(__file__))
 def key():
-    for line in open(os.path.expanduser("~/.config/kenny/opendata.env"), encoding="utf-8"):
-        if line.startswith("SEOUL_OPENAPI_KEY="): return line.split("=", 1)[1].strip().strip('"\'')
+    return api_key("SEOUL_OPENAPI_KEY")
 K = key(); N = 1000
 KEEP = ("MGTNO", "BPLCNM", "UPTAENM", "SITEWHLADDR", "RDNWHLADDR", "X", "Y", "FACILTOTSCP", "SITEAREA", "APVPERMYMD")
 SVCS = {"LOCALDATA_072404": ("일반음식점", "https://data.seoul.go.kr/dataList/OA-16094/S/1/datasetView.do"),

@@ -41,7 +41,7 @@
 5. 완료 정의 3~6
 
 ## 5. 실행
-- 개발: 컨테이너 `yajang-web`(next dev, 레포 바인드) — `https://yajang-web.dev.kennycompany.co.kr`
+- 개발: 컨테이너 `yajang-web`(next dev, 레포 바인드) — 개발 주소 `https://yajang-web.<DEV_DOMAIN>` (내부망)
 - e2e: `npx playwright test` 가 이 폴더에서 `next dev -p $E2E_PORT` 를 직접 띄운다(`.next-e2e`, 설정 파일 `.next-e2e/e2e-settings.json`). 개발 DB 는 호스트 포트 `DEV_DB_PORT` 로 접속. `basemap/`·`.env` 가 있어야 한다(worktree 는 본 레포 것을 링크·복사)
 - 지도 테스트는 WebGL 이 필요해 chromium 을 swiftshader 로 띄운다 (playwright.config.ts)
 - health: `/api/health` · e2e 포트 대역 4600~4679

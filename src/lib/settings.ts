@@ -14,12 +14,17 @@ export type Settings = { basemap: Basemap; updatedAt?: string };
 const FILE = path.resolve(process.env.SETTINGS_FILE ?? "var/settings.json");
 const DEFAULTS: Settings = { basemap: "vworld" };
 
-export const isBasemap = (v: unknown): v is Basemap => typeof v === "string" && v in BASEMAPS;
+// Object.hasOwn — `in` 은 "__proto__"·"toString" 같은 상속 속성 이름도 통과시킨다
+export const isBasemap = (v: unknown): v is Basemap => typeof v === "string" && Object.hasOwn(BASEMAPS, v);
 
 export async function getSettings(): Promise<Settings> {
   try {
     const j = JSON.parse(await readFile(FILE, "utf8"));
-    return { ...DEFAULTS, ...j, basemap: isBasemap(j.basemap) ? j.basemap : DEFAULTS.basemap };
+    // 아는 칸만 꺼낸다 — 파일 값도 같은 검사를 거쳐 틀리면 기본값
+    return {
+      basemap: isBasemap(j?.basemap) ? j.basemap : DEFAULTS.basemap,
+      ...(typeof j?.updatedAt === "string" ? { updatedAt: j.updatedAt } : {}),
+    };
   } catch {
     return DEFAULTS;
   }

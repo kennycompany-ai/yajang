@@ -2,6 +2,7 @@
 """길 찾기용 표지 — 지하철역(서울 열린데이터 subwayStationMaster) · 공원·산(토지소유 필지 지목 공원·임야)
   python3 build_landmarks.py <토지소유 SHP base> → public/boundary/stations.geojson, seoul-green.geojson"""
 import json, os, sys, urllib.request
+from keys import api_key  # 같은 폴더 keys.py (스크립트 폴더가 sys.path 첫 자리)
 from collections import defaultdict
 import numpy as np, shapefile
 from pyproj import Transformer
@@ -10,8 +11,7 @@ from shapely.ops import unary_union
 from shapely import transform as stf
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "boundary")
 def key():
-    for line in open(os.path.expanduser("~/.config/kenny/opendata.env"), encoding="utf-8"):
-        if line.startswith("SEOUL_OPENAPI_KEY="): return line.split("=", 1)[1].strip().strip('"\'')
+    return api_key("SEOUL_OPENAPI_KEY")
 rows = json.load(urllib.request.urlopen(f"http://openapi.seoul.go.kr:8088/{key()}/json/subwayStationMaster/1/1000/", timeout=60))["subwayStationMaster"]["row"]
 # 운영 노선명(경부선·분당선…) → 이용자가 아는 노선명 · 공식 노선색
 LINE = {"경부선": "1호선", "경인선": "1호선", "경원선": "1호선", "장항선": "1호선", "1호선": "1호선",

@@ -142,6 +142,12 @@ npm_slug() {
   printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//'
 }
 
+# 내부망 값은 레포에 적지 않는다 — 환경변수로 받는다 (공개 레포 대비, .env.example 에 이름만)
+#   DEV_DOMAIN    : 개발 서버 접속 도메인 (https://<컨테이너>.$DEV_DOMAIN)
+#   VPN_BIND_ADDR : VPN 에서 포트로 직접 붙을 때 바인드할 주소 (안내 문구용)
+DEV_DOMAIN="${DEV_DOMAIN:-dev.example.com}"
+VPN_BIND_ADDR="${VPN_BIND_ADDR:-100.x.y.z}"
+
 # 입력 검증 정규식 — 수집 단계와 --apply(.env 재읽기) 양쪽에서 같은 것을 쓴다.
 # .env 는 손으로 고칠 수 있는 파일이므로, 경로·이름으로 쓰이는 값은 읽을 때 다시 검사한다.
 RE_PROJECT='^[a-z0-9][a-z0-9_-]*$'
@@ -249,18 +255,18 @@ if [ "$MODE" = "interactive" ]; then
     ask_port DEV_WEB_PORT   "Dev web port"                     "3000"
     ask_port PROD_WEB_PORT  "Prod web port"                    "3001"
     ask_port DEV_DB_PORT    "Dev DB external port"             "5432"
-    ask_valid PROD_DEPLOY_PATH "Prod deploy path on ops-server" "/home/kenny/${PROJECT_NAME}" \
+    ask_valid PROD_DEPLOY_PATH "Prod deploy path on ops-server" "${HOME}/${PROJECT_NAME}" \
       "$RE_ABS_PATH" "절대경로, 영숫자·.·_·-·/ 만"
   else
-    ask_valid WEB_CONTAINER "Web container name (= https://<이름>.dev.kennycompany.co.kr)" "$PROJECT_NAME" \
+    ask_valid WEB_CONTAINER "Web container name (= https://<이름>.${DEV_DOMAIN})" "$PROJECT_NAME" \
       "$RE_CONTAINER" "NPM catch-all 규칙: 소문자·숫자·- 만 (밑줄 불가)"
     ask_port DEV_WEB_PORT   "Web host port (로컬 확인용)"       "3000"
     ask_port DEV_DB_PORT    "DB host port (host npm run dev 용)" "5432"
   fi
 
-  echo "     포트 바인드 주소 — 기본 127.0.0.1. VPN 에서 포트로 직접 붙으려면 100.114.46.110 (dev-server tailnet IP)"
+  echo "     포트 바인드 주소 — 기본 127.0.0.1. VPN 에서 포트로 직접 붙으려면 ${VPN_BIND_ADDR} (VPN 주소)"
   ask_valid BIND_ADDR "Bind address for host ports" "127.0.0.1" \
-    '^([0-9]{1,3}\.){3}[0-9]{1,3}$' "IPv4 주소 형식 (예: 127.0.0.1, 100.114.46.110)"
+    '^([0-9]{1,3}\.){3}[0-9]{1,3}$' "IPv4 주소 형식 (예: 127.0.0.1, ${VPN_BIND_ADDR})"
 
   echo ""
   echo "     선택 서비스 — 나중에 .env 의 COMPOSE_PROFILES 로 바꿀 수 있습니다"
@@ -338,7 +344,7 @@ COMPOSE_PROFILES=${DEV_PROFILES}
 
 # --- Ports ---
 # 호스트 포트 바인드 주소. 127.0.0.1 = dev-server 밖에서 접근 불가.
-# VPN(tailnet) 에서 포트로 직접 붙어야 하면 100.114.46.110 (dev-server tailnet IP)
+# VPN(tailnet) 에서 포트로 직접 붙어야 하면 ${VPN_BIND_ADDR} (VPN 주소)
 BIND_ADDR=${BIND_ADDR}
 DEV_WEB_PORT=${DEV_WEB_PORT}
 DEV_DB_PORT=${DEV_DB_PORT}
@@ -420,7 +426,7 @@ EOF
 PROJECT_NAME=${PROJECT_NAME}
 # 호스팅 형태 — 파일 구성을 결정하므로 수동으로 바꾸지 않는다 (README 「호스팅 형태」)
 HOSTING=internal
-# 컨테이너 이름 = 접속 주소 https://<이름>.dev.kennycompany.co.kr (NPM catch-all → :3000)
+# 컨테이너 이름 = 접속 주소 https://<이름>.${DEV_DOMAIN} (NPM catch-all → :3000)
 # 바꾸면 APP_URL 도 같이 바꾼다
 WEB_CONTAINER=${WEB_CONTAINER}
 EOF
@@ -444,7 +450,7 @@ COMPOSE_PROFILES=${PROFILES}
 
 # --- Ports ---
 # 호스트 포트 바인드 주소. 127.0.0.1 = dev-server 밖에서 접근 불가 (접속은 NPM 경유).
-# VPN(tailnet) 에서 포트로 직접 붙어야 하면 100.114.46.110 (dev-server tailnet IP)
+# VPN(tailnet) 에서 포트로 직접 붙어야 하면 ${VPN_BIND_ADDR} (VPN 주소)
 BIND_ADDR=${BIND_ADDR}
 DEV_WEB_PORT=${DEV_WEB_PORT}
 DEV_DB_PORT=${DEV_DB_PORT}
@@ -458,7 +464,7 @@ DATABASE_URL=postgresql://${PROJECT_NAME}:${DB_PASSWORD}@db:5432/${PROJECT_NAME}
 # --- App ---
 # NODE_ENV 는 쓰지 않는다 — compose 가 production 을 주입하고, host 의 next dev 가 이 파일을
 # 함께 읽으므로 여기에 두면 dev 서버가 production 으로 뜬다.
-APP_URL=https://${WEB_CONTAINER}.dev.kennycompany.co.kr
+APP_URL=https://${WEB_CONTAINER}.${DEV_DOMAIN}
 
 # --- Logging ---
 LOG_LEVEL=INFO
@@ -577,7 +583,7 @@ COPY ${MONOREPO_APP_DIR}/package.json ${MONOREPO_APP_DIR}/"
       echo "  ✓ Dockerfile.prod.dockerignore (허용 목록) · next.config.ts (outputFileTracingRoot=${REPO_REL})"
     fi
     # internal 에는 ops-server 배포·dev 이미지가 없다 (CI build-only 워크플로우는 유지)
-    for f in docker-compose.prod.yml .env.production.example .github/workflows/deploy.yml Dockerfile; do
+    for f in docker-compose.prod.yml docs/deploy/env.production.example .github/workflows/deploy.yml Dockerfile; do
       [ -e "$f" ] && rm -f "$f" && echo "  ✓ 제거: $f"
     done
   fi
@@ -726,7 +732,7 @@ APP_URL=http://localhost:<포트>
 EOF
   echo "  ✓ .env.local.example (host npm run dev 안내 — DB ${DB_HOST_ADDR}:${DEV_DB_PORT})"
 
-  EXPECT_URL="https://${WEB_CONTAINER}.dev.kennycompany.co.kr"
+  EXPECT_URL="https://${WEB_CONTAINER}.${DEV_DOMAIN}"
   [ -n "$WEB_CONTAINER" ] || echo "  ⚠ .env 에 WEB_CONTAINER 가 없습니다 — 컨테이너 이름이 PROJECT_NAME 으로 정해집니다"
   if [ -n "$WEB_CONTAINER" ] && [ "$APP_URL" != "$EXPECT_URL" ]; then
     echo "  ⚠ APP_URL=${APP_URL} — WEB_CONTAINER 기준이면 ${EXPECT_URL}"
@@ -769,7 +775,7 @@ if [ "$HOSTING" = "service" ]; then
   echo "    ./setup.sh --apply      (파일 세팅 재적용)"
   echo "    docker compose up -d    (서비스 반영)"
 else
-  echo "  URL            : https://${WEB_CONTAINER:-$PROJECT_NAME}.dev.kennycompany.co.kr  (tailnet, NPM catch-all)"
+  echo "  URL            : https://${WEB_CONTAINER:-$PROJECT_NAME}.${DEV_DOMAIN}  (tailnet, NPM catch-all)"
   echo "  Local          : http://${BIND_ADDR:-127.0.0.1}:${DEV_WEB_PORT}"
   [ -n "$MONOREPO_APP_DIR" ] && echo "  Package        : ${APP_PACKAGE}  (${MONOREPO_APP_DIR})"
   echo "  프로파일       : ${DEV_PROFILES:-(없음)}"

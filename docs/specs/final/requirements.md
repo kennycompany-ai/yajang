@@ -83,7 +83,7 @@
 - **REQ-I01** [기존] WHEN `GET /api/health` 를 부르면 THE SYSTEM SHALL `{"status":"ok"}` 와 배포 커밋 `sha` 를 200 으로 돌려준다
 - **REQ-I02** [신규] THE SYSTEM SHALL README 에 지금 화면 경로 표(`/`·`/sources`·`/gu`·`/gu/rules`·`/gu/settings`·`/shop/[id]`)와, 화면에 쓰는 모든 데이터의 출처·수집 기간 표(서울 전체 음식점 인허가·토지·건물·도로·역·조례 포함)를 둔다
 - **REQ-I03** [신규] THE SYSTEM SHALL git 추적 파일에 `.env.example` 외의 `.env*` 파일과 API 키 형태 문자열을 두지 않는다
-- **REQ-I04** [신규] THE SYSTEM SHALL git 추적 파일에 개발 PC 경로(`/home/kenny`)·내부 드라이브 경로(`gdrive`)·내부 설계 메모 폴더(`.impeccable/`)를 두지 않는다 (공개 전환 대비)
+- **REQ-I04** [신규] THE SYSTEM SHALL git 추적 파일에 개발 PC 홈 폴더 경로·내부 드라이브 경로·내부 설계 메모 폴더(디자인 도구 작업 폴더)를 두지 않는다 (공개 전환 대비 — 검사 목록은 `tests/unit/s04-repo.test.ts`)
 - **REQ-I05** [신규] THE SYSTEM SHALL 로그인 없이 처음 연 브라우저(쿠키·저장소 비움)에서 `/`·`/sources`·`/gu` 가 200 으로 열리고 대표 가게 확인서가 보인다
 
 범위 밖: 레포 공개 전환 실행(커밋 이력 정리 포함) — 제출 직전 수동 단계.

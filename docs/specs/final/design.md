@@ -87,3 +87,8 @@ yajang/
 | S-02 | 버튼·링크 위치 = 제목칸 아래 줄 또는 지도 모서리 | 제목칸 맨 아래 줄 `.bm-tools` (왼쪽 「서울 전체 보기」, 오른쪽 「데이터 출처」) | 범례가 접히거나 휴대폰에서 범례가 숨어도 항상 보이는 자리 | 지휘자 2026-12-18 |
 | S-02 | owns = s02 테스트만 | owns 밖 테스트 2개 수정: s01-card D04 줄 수 3→4(D05 로 ④줄 추가), s01-map A03 확장(조례 없음 20개 구 = 기본값 = 범례 색) | 요구사항 변경으로 기대값이 바뀜(CONSTITUTION §2-1 예외) · A03 갭 해소 지시 | 지휘자 2026-12-18 |
 | S-02 | 요구사항 문구 REQ-D06 「1~999 사이」 | 「0 초과 999 이하」로 정정 (D07 범위와 일치, 빈 칸도 안내) | D06·D07 범위 표현 불일치 — 구현은 D07 기준 | 지휘자 2026-12-18 |
+| S-04 | 데이터 출처 15개 (S-03) | `sources.ts` 에 「행정안전부_식품_일반음식점 조회서비스」(mois_restaurant) 추가 → 16개 | `/gu/rules` 중구 예시 가게가 쓰는 데이터 — I02 「화면에 쓰는 모든 데이터」 | 지휘자 2026-12-18 |
+| S-04 | `.env.example` 외 `.env*` 금지 (I03) | `.env.production.example` → `docs/deploy/env.production.example` 이동, setup.sh 삭제 목록 경로 갱신 | setup.sh 는 이 파일을 읽지 않음(heredoc 생성) — 참고용으로 보존 | 지휘자 2026-12-18 |
+| S-04 | REQ-I04 문구에 금지 경로를 그대로 적음 | 「개발 PC 홈 폴더 경로·내부 드라이브 경로·내부 설계 메모 폴더」로 일반화, 검사 목록은 `tests/unit/s04-repo.test.ts` | 스펙 문서가 자기 검사에 걸림 | 지휘자 2026-12-18 |
+| S-04 | I04 검사 = 홈 경로·드라이브·메모 폴더 | + 홈 아래 비밀 폴더·리눅스·맥 사람 홈 폴더 경로 일반형·내부 개발 도메인·VPN(CGNAT) 대역 주소 | 공개 레포에 내부망·PC 정보가 남지 않게 (리뷰 E·C) | 지휘자 2026-12-18 |
+| S-04 | owns = README·.gitignore·s04 테스트 | owns 밖: `data-pipeline/keys.py`(신규)+스크립트 6개 키 읽기 통일 · setup.sh 배포 경로 기본값 `${HOME}`·`DEV_DOMAIN`/`VPN_BIND_ADDR` 환경변수 · `.env.example` 변수 이름 · docker-compose.yml·CONSTITUTION 내부 주소 표기 · `settings.ts`(isBasemap `Object.hasOwn`, 파일 값 재검사) · `api/settings` POST 같은 출처 확인(다른 Origin/Referer → 403, 둘 다 없으면 허용) | 비밀·내부 경로 제거 + 보안 리뷰 MEDIUM 2건 | 지휘자 2026-12-18 |
