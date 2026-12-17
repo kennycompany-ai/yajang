@@ -19,3 +19,4 @@
 - 게이트 자기검증: unit 실패 주입 → exit 1(× GATE fail) · e2e 실패 주입 → exit 1(✘ @GATE fail) · 제거 후 녹색 (실행: typecheck unit e2e)
 
 **다음**: S-01 기존 기능 회귀 테스트
+- 보강(S-00, 2026-12-18): verify-bg 스냅샷에는 gitignore 인 `basemap/`(지도 타일·검색 색인)이 없어 지도 e2e 25개가 실패 → verify.sh 가 e2e 전에 `.env` 의 `BASEMAP_SRC` 를 `basemap` 으로 링크한다

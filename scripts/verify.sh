@@ -71,6 +71,12 @@ if [ "${VERIFY_MODE:-full}" = fast ]; then
   exit 0
 fi
 
+# 4.5 지도 데이터 — basemap/ 은 gitignore(수백 MB). 스냅샷·worktree 에 없으면 .env 의 BASEMAP_SRC 를 링크한다
+if [ ! -e basemap ] && [ -f .env ]; then
+  src=$(sed -n 's/^BASEMAP_SRC=//p' .env | tail -1)
+  if [ -n "$src" ] && [ -d "$src" ]; then ln -s "$src" basemap; printf '\n== basemap 링크 — %s\n' "$src"; fi
+fi
+
 # 5. e2e
 cfg=""
 for g in playwright.config.* apps/*/playwright.config.*; do
