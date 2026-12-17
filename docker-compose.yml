@@ -4,7 +4,7 @@
 # 보안 기본값
 #   - 호스트 포트는 ${BIND_ADDR:-127.0.0.1} 에만 바인드한다 (.env 의 BIND_ADDR).
 #     NPM 은 dev-network 로 컨테이너에 직접 붙으므로 포트 공개가 필요 없다.
-#     VPN(tailnet) 에서 포트로 직접 접속하려면 BIND_ADDR=100.114.46.110 (dev-server tailnet IP).
+#     VPN(tailnet) 에서 포트로 직접 접속하려면 BIND_ADDR=VPN 주소(100.x.y.z 형태).
 #   - DB_PASSWORD 가 비어 있으면 compose 가 기동을 거부한다.
 
 # 타임존 — .env 의 TZ 가 유일한 소스. 미설정 시에만 Asia/Seoul 로 폴백.

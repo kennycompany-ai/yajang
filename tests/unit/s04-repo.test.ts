@@ -39,13 +39,21 @@ describe("S-04 README", () => {
     }
   });
 
-  it("REQ-I02 README 데이터 출처 표 = src/lib/sources.ts 의 모든 항목 (이름·기관·방식·기준일)", () => {
-    const rows = readme.split("\n").filter((l) => l.startsWith("|"));
-    for (const s of SOURCES) {
-      const row = rows.find((l) => l.includes(s.name));
-      expect(row, `README 표에 「${s.name}」 줄 없음`).toBeTruthy();
-      for (const v of [s.org, s.method, s.at]) expect(row, `${s.id}: ${v}`).toContain(v);
-    }
+  it("REQ-I02 README 데이터 출처 표 = src/lib/sources.ts (양방향 — 행 수·순서·이름·링크·기관·방식·기준일·쓰는 곳)", () => {
+    const lines = readme.split("\n");
+    const start = lines.findIndex((l) => /^\|\s*데이터\s*\|\s*제공 기관\s*\|/.test(l));
+    expect(start, "README 에 출처 표 머리줄 없음").toBeGreaterThan(-1);
+    const body: string[] = [];
+    for (let i = start + 2; i < lines.length && lines[i].startsWith("|"); i++) body.push(lines[i]);
+    const cells = (l: string) => l.replace(/^\|\s*|\s*\|\s*$/g, "").split(/\s*\|\s*/);
+    const fromReadme = body.map((l) => {
+      const [nameCell, org, method, at, usedFor] = cells(l);
+      const m = nameCell.match(/^\[(.+)\]\((.+)\)$/);
+      return { name: m ? m[1] : nameCell, url: m ? m[2] : undefined, org, method, at, usedFor };
+    });
+    const fromCode = SOURCES.map((s) => ({ name: s.name, url: s.url, org: s.org, method: s.method, at: s.at, usedFor: s.usedFor }));
+    // README 에만 있는 행·sources.ts 에만 있는 행·칸 값 차이 모두 실패
+    expect(fromReadme).toEqual(fromCode);
   });
 
   it("REQ-I02 README 출처 표에 서울 전체 음식점 인허가·토지·건물·도로·역·조례가 들어 있다", () => {
@@ -117,20 +125,29 @@ describe("S-04 비밀 점검", () => {
 
 describe("S-04 내부 경로 점검", () => {
   // 금지어를 이 파일에 그대로 쓰면 스스로 걸리므로 조합한다
-  const HOME = "/" + "home" + "/" + "kenny";
   const DRIVE = "g" + "drive";
   const IMP = "." + "impeccable" + "/";
-  const CFG = ".config" + "/" + "kenny"; // 개발 PC 홈 아래 비밀 폴더 (~ 표기도 같은 경로)
+  const DEV_HOST = "dev" + "\\." + "kennycompany" + "\\.co\\.kr"; // 내부 개발 서버 도메인
+  const VPN_IP = "100" + "\\.114\\.46\\.110"; // 개발 서버 VPN 주소
 
   it("REQ-I04 내부 설계 메모 폴더가 추적되지 않는다", () => {
     expect(tracked.filter((f) => f.startsWith(IMP) || f.includes("/" + IMP))).toEqual([]);
   });
 
-  it("REQ-I04 추적 파일 내용에 개발 PC 경로·내부 드라이브 경로·설계 메모 폴더가 없다", () => {
-    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-    const re = new RegExp([HOME, CFG, IMP].map(esc).join("|") + "|\\b" + DRIVE + "\\b", "i");
-    // 허용: .gitignore 의 설계 메모 폴더 제외 규칙 한 줄 (경로 노출이 아니라 추적을 막는 규칙)
-    const found = hits(tracked, re, (f, line) => f === ".gitignore" && line.trim() === IMP);
-    expect(found).toEqual([]);
+  it("REQ-I04 추적 파일 내용에 개발 PC 경로·내부 드라이브 경로·설계 메모 폴더·내부망 주소가 없다", () => {
+    const pats = [
+      "/(?:home|Users)/[A-Za-z0-9._-]+/", // 사람 홈 폴더 (리눅스·맥)
+      "~/\\.config/", // 홈 아래 비밀 폴더
+      IMP.replace(".", "\\."),
+      "\\b" + DRIVE + "\\b",
+      DEV_HOST,
+      VPN_IP,
+      "\\b100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.\\d{1,3}\\.\\d{1,3}\\b", // VPN(CGNAT) 대역 주소 전체
+    ];
+    const re = new RegExp(pats.join("|"), "i");
+    const allow = (f: string, line: string) =>
+      (f === ".gitignore" && line.trim() === IMP) || // 설계 메모 폴더를 추적에서 빼는 규칙 한 줄 (경로 노출 아님)
+      /~\/\.cache\/ms-playwright/.test(line); // Playwright 도구 기본 설치 경로 — 사람·PC 정보 없음
+    expect(hits(tracked, re, allow)).toEqual([]);
   });
 });

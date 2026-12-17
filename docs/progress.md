@@ -88,3 +88,4 @@
 - git 이력: `.env` 커밋·실제 키 값은 없음. 개발 PC 경로는 과거 커밋 5개에, 디자인 도구 메모 폴더도 이력에 남아 있음 → 공개 전 이력 정리(범위 밖)
 
 **다음**: 리뷰 → passes true. 공개 전환 시 이력 정리
+- 리뷰 반영(S-04): 편차 5행 design §9 · 보안 MEDIUM — `isBasemap` 을 `Object.hasOwn` 으로(`__proto__`·`toString`·`constructor` 거부, 파일 값도 아는 칸만 재검사) · `POST /api/settings` 같은 출처 확인(Origin, 없으면 Referer 의 host ≠ 요청 Host(x-forwarded-host 우선) → 403, 둘 다 없으면 허용) — unit `s04-settings.test.ts` 6개(REQ-C05, 수정 전 5개 실패 확인) · 보안 LOW — 내부 개발 도메인·VPN 주소를 setup.sh 환경변수(`DEV_DOMAIN`·`VPN_BIND_ADDR`, `.env.example` 이름만)·자리표시로, docker-compose.yml·CONSTITUTION 표기 일반화 · I02 검사 양방향(README 표 ↔ SOURCES, 쓰는 곳·링크까지) · I04 검사에 리눅스·맥 사람 홈 폴더 경로 일반형·홈 아래 설정 폴더·내부 도메인·VPN 대역 추가(가짜 파일 주입으로 걸림 확인). 함정: 운영에서 프록시가 Host 를 바꾸면 설정 저장이 403 — 배포 후 /gu/settings 저장 한 번 확인할 것
