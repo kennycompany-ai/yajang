@@ -8,7 +8,7 @@
    "after": ["S-01"], "parallel": true, "owns": ["src/components/BigMap.tsx", "src/app/globals.css", "src/lib/area.ts", "tests/e2e/s02-*", "tests/unit/s02-*"], "verify": "@S-02", "passes": false, "gaps": []},
   {"id": "S-03", "title": "데이터 출처 페이지 /sources", "kind": "slice",
    "reqs": ["REQ-G02","REQ-G03","REQ-G04","REQ-G05"],
-   "after": ["S-01"], "parallel": true, "owns": ["src/app/sources", "src/lib/sources.ts", "tests/e2e/s03-*", "tests/unit/s03-*"], "verify": "@S-03", "passes": false, "gaps": []},
+   "after": ["S-01"], "parallel": true, "owns": ["src/app/sources", "src/lib/sources.ts", "tests/e2e/s03-*", "tests/unit/s03-*"], "verify": "@S-03", "passes": true, "gaps": []},
   {"id": "S-04", "title": "제출 준비 — README · 비밀·내부 경로 점검 · 로그인 없이 열기", "kind": "slice",
    "reqs": ["REQ-I02","REQ-I03","REQ-I04","REQ-I05"],
    "after": ["S-02", "S-03"], "parallel": false, "owns": ["README.md", ".gitignore", "tests/e2e/s04-*", "tests/unit/s04-*"], "verify": "@S-04", "passes": false, "gaps": []}

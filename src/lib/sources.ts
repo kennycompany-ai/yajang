@@ -1,0 +1,105 @@
+// 데이터 출처 — /sources 화면·README 표·지도 출처 문구의 단일 소스 (CONSTITUTION §1)
+// 기준일·수집일은 레포 안 근거로만 적는다: public/boundary/seoul-shops-stats.json(fetched_at),
+// src/data/namhyeon.json(sources), data-pipeline/ 스크립트 주석·cache 파일, 원본 파일 이름(지휘자 확인 2026-12-18).
+import { SEOUL_STATUS, type SeoulStatus } from "./seoul";
+
+export type Source = {
+  id: string;
+  name: string;
+  org: string;
+  /** 받는 방식 */
+  method: string;
+  /** 기준일·수집일 */
+  at: string;
+  /** 쓰는 곳 */
+  usedFor: string;
+  /** 서울 열린데이터광장 데이터인가 */
+  seoulOpenData: boolean;
+  url?: string;
+};
+
+const SEOUL = "서울특별시 (서울 열린데이터광장)";
+
+export const SOURCES: Source[] = [
+  { id: "LOCALDATA_072404", name: "일반음식점 인허가 정보 (LOCALDATA_072404)", org: SEOUL, method: "Open API — 서울 전체 받기",
+    at: "2026-12-18 01:46 수집", usedFor: "지도 가게 점 · 판정 출발점", seoulOpenData: true,
+    url: "https://data.seoul.go.kr/dataList/OA-16094/S/1/datasetView.do" },
+  { id: "LOCALDATA_072405", name: "휴게음식점 인허가 정보 (LOCALDATA_072405)", org: SEOUL, method: "Open API — 서울 전체 받기",
+    at: "2026-12-18 01:46 수집", usedFor: "지도 가게 점 · 판정 출발점", seoulOpenData: true,
+    url: "https://data.seoul.go.kr/dataList/OA-16095/S/1/datasetView.do" },
+  { id: "citydata_sadang", name: "실시간 도시데이터 — 인구 「사당역」(POI029)", org: SEOUL, method: "Open API — 화면 열 때 조회(5분 보관), 실패하면 저장값",
+    at: "실시간 · 저장값 2026-12-07 22:10 기준", usedFor: "구청 화면 사당역 인파", seoulOpenData: true,
+    url: "https://data.seoul.go.kr/dataList/OA-21778/A/1/datasetView.do" },
+  { id: "spop_dong", name: "행정동별 서울생활인구(내국인) — 관악구 남현동", org: SEOUL, method: "Open API",
+    at: "2026-07-31 기준 · 2026-12-07 수집", usedFor: "구청 화면 시간대별 인구", seoulOpenData: true,
+    url: "https://data.seoul.go.kr/dataList/OA-14991/S/1/datasetView.do" },
+  { id: "subway_master", name: "서울시 역사마스터 정보 (subwayStationMaster)", org: SEOUL, method: "Open API",
+    at: "2026-12-18 수집", usedFor: "지도 지하철역 위치", seoulOpenData: true },
+  { id: "subway_line", name: "노선별 지하철역 정보 (SearchSTNBySubwayLineInfo)", org: SEOUL, method: "Open API",
+    at: "2026-12-18 수집", usedFor: "지도 지하철역 노선 표시", seoulOpenData: true },
+  { id: "landuse", name: "토지이용계획정보 (용도지역)", org: "국토교통부 (브이월드 공간정보 다운로드)", method: "파일 내려받기 (CSV)",
+    at: "2026-12-09 기준", usedFor: "가게 자리 용도지역 — 판정 기준 · 지도 용도지역 색", seoulOpenData: false,
+    url: "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=14" },
+  { id: "land_owner", name: "토지소유공간정보 (필지 경계·지목·소유 구분)", org: "국토교통부 (브이월드 공간정보 다운로드)", method: "파일 내려받기 (SHP)",
+    at: "2026-10-27 기준", usedFor: "땅 주인 구분 · 가게 앞 땅과 맞닿은 도로", seoulOpenData: false,
+    url: "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=12" },
+  { id: "gis_building", name: "GIS건물통합정보", org: "국토교통부 (브이월드 공간정보 다운로드)", method: "파일 내려받기 (SHP)",
+    at: "2026-12-09 기준", usedFor: "지도 건물", seoulOpenData: false },
+  { id: "building_ledger", name: "건축물대장 지역지구구역 (getBrJijiguInfo)", org: "국토교통부 (공공데이터포털)", method: "Open API",
+    at: "남현동 2026-12-07 · 중구 예시 2026-12-17 수집", usedFor: "용도지역 대조 (사례 검증)", seoulOpenData: false,
+    url: "https://www.data.go.kr/data/15134735/openapi.do" },
+  { id: "road", name: "도로명주소 도로구간", org: "행정안전부", method: "파일 내려받기 (SHP)",
+    at: "2026-12월분 기준", usedFor: "지도 도로 이름·선", seoulOpenData: false },
+  { id: "ordinance", name: "자치법규 — 구별 식품접객업 옥외영업 조례", org: "법제처 (국가법령정보센터)", method: "자치법규 검색 · Open API(조례 원문)",
+    at: "2026-12-17 확인 · 관악구 원문 2026-12-07 수집", usedFor: "구별 조례 유형 · 판정 시간 · 근거 조문", seoulOpenData: false },
+  { id: "food_sanitation_rule", name: "식품위생법 시행규칙 (2026-09-01 시행)", org: "법제처 (국가법령정보센터)", method: "Open API (법령 원문)",
+    at: "2026-12-07 수집", usedFor: "옥외영업 관련 조문 (제42조①13호·제43조①2호)", seoulOpenData: false,
+    url: "https://www.law.go.kr/법령/식품위생법시행규칙" },
+  { id: "seongdong_notice", name: "성동구 식품접객업 옥외영업 조례 제정 입법예고", org: "성동구", method: "입법예고 공고 확인",
+    at: "2026-12-17 입법예고 (의견 2027-01-06까지)", usedFor: "성동구 「조례 제정 예고 중」 판정", seoulOpenData: false },
+  { id: "vworld_base", name: "브이월드 배경지도 (일반·항공사진)", org: "국토교통부 (브이월드)", method: "WMTS — 지도 볼 때 받음",
+    at: "실시간", usedFor: "바탕지도", seoulOpenData: false },
+];
+
+/** 사례 검증 — 관악구 남현동 가게의 용도지역을 두 출처(토지이용계획·건축물대장)로 대조한 결과.
+ *  출처: data-pipeline 대조 산출 (src/data/namhyeon.json crosscheck, 2026-12-18). 한 동네 사례일 뿐 서울 전체 수치가 아니다. */
+export const CASE_CHECK = {
+  area: "관악구 남현동",
+  total: 190,
+  match: 169,
+  mismatch: 0,
+  noLedger: 21,
+  compared: ["토지이용계획", "건축물대장"] as const,
+};
+
+/** public/boundary/seoul-shops-stats.json 모양 (data-pipeline/build_seoul_shops.py 가 만든다) */
+export type ShopStats = {
+  fetched_at: string;
+  services: Record<string, { kind: string; url?: string; api_total: number; received: number; open: number }>;
+  mapped: number;
+  missing: Record<string, number>;
+  total: Record<string, number>;
+  by_gu?: unknown;
+  ordinances?: unknown;
+};
+
+export const MISSING_REASONS = ["좌표 없음", "필지 30m 밖"] as const;
+
+/** 영업 중 가게 수 — 전체 = 지도에 연결 + 연결 못 함 */
+export function shopCounts(s: ShopStats) {
+  const reasons = MISSING_REASONS.map((r) => [r, s.missing[r] ?? 0] as [string, number]);
+  const missing = Object.values(s.missing).reduce((a, n) => a + n, 0);
+  return { total: s.mapped + missing, mapped: s.mapped, missing, reasons };
+}
+
+/** 판정 상태별 가게 수 — SEOUL_STATUS 순서, 판정 데이터에 있는 상태만 (가게 종류 k:… 칸은 뺀다) */
+export function statusCounts(s: ShopStats) {
+  return (Object.keys(SEOUL_STATUS) as SeoulStatus[])
+    .filter((st) => typeof s.total[st] === "number")
+    .map((st) => ({ st, label: SEOUL_STATUS[st].label, color: SEOUL_STATUS[st].color, n: s.total[st] }));
+}
+
+/** 천 단위 쉼표 */
+export function num(n: number) {
+  return n.toLocaleString("en-US");
+}
