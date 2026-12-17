@@ -64,8 +64,10 @@ test.describe("확인서 신규 @S-02", () => {
     await allView(page).click();
     await waitIdle(page);
     await expect(srcLink(page)).toBeVisible();
-    await srcLink(page).click();
+    const [res] = await Promise.all([page.waitForResponse((r) => new URL(r.url()).pathname === "/sources" && r.request().isNavigationRequest()), srcLink(page).click()]);
+    expect(res.status()).toBe(200);
     await expect(page).toHaveURL(/\/sources$/);
+    await expect(page.getByRole("heading", { level: 1, name: "데이터 출처" })).toBeVisible();
   });
 
   test("REQ-D05 @S-02 확인할 항목에 ④상권 협약 줄(체크칸 포함)을 보인다", async ({ page }) => {
@@ -101,7 +103,7 @@ test.describe("확인서 신규 @S-02", () => {
       const m = (window as any).__bm.map;
       return m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], id] })[0]?.properties.fa ?? null;
     }, NO_FA.id);
-    expect(Number(fa2) > 0, `등록 면적 없음 전제: ${fa2}`).toBe(false);
+    expect(Number(fa2) > 0, `테스트 전제(데이터) 깨짐 — ${NO_FA.n}(${NO_FA.id}) 에 등록 면적 ${fa2}㎡ 가 생김. 기능 결함이 아니라 데이터 갱신 탓: 원자료 FACILTOTSCP 가 빈 다른 가게로 NO_FA 를 바꿀 것`).toBe(false);
     await expect(areaInput(page)).toHaveValue("");
     await areaInput(page).fill("12");
     await expect(areaOut(page)).toHaveText("바깥 자리 12㎡ (등록 면적 정보 없음)");

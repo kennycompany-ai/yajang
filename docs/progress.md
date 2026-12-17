@@ -71,3 +71,4 @@
 - 요구사항 변경으로 기대값이 바뀐 테스트 교체: s01-card D04 `toHaveCount(3)` → 4 (D05 가 ④줄을 더함, CONSTITUTION §2-1 예외)
 
 **다음**: S-03 데이터 출처 페이지 `/sources` (이 슬라이스 링크의 대상)
+- 리뷰 반영(S-02): develop(S-03 병합) 위로 rebase · design §9 에 S-02 편차 5행(지도 범위·최소 줌 / 서울 전체 보기 = 여백 초기화+cameraForBounds+easeTo·줌 상한 12 / `.bm-tools` 위치 / owns 밖 테스트 2개 / D06 문구 정정) · requirements REQ-D06 「1~999 사이」→「0 초과 999 이하」 · G01 e2e 가 /sources 응답 200 + h1 「데이터 출처」까지 확인 · 성수돈가스 전제 실패 메시지에 「데이터 갱신 탓」 명시 · D07 unit 의 소스 글자 검사는 남겨 두지만 약한 검사이고, 「서버로 안 보냄·저장 안 함」의 실제 보장은 e2e(D07: 요청·localStorage·sessionStorage·cookie 검사) · features.json S-01 gaps 에서 A03 삭제(해소), S-02 passes true
