@@ -1,7 +1,9 @@
 /* 야장 길잡이 — 도면 위에 놓인 확인서. 종이색 바탕 · 먹색 괘선 · 둥글기 0 · 주목색은 인주 주홍 하나. */
 @font-face { font-family: "Pretendard"; font-weight: 400; font-display: swap; src: url("/fonts/pretendard/Pretendard-Regular.woff2") format("woff2"); }
 @font-face { font-family: "Pretendard"; font-weight: 600; font-display: swap; src: url("/fonts/pretendard/Pretendard-SemiBold.woff2") format("woff2"); }
-@font-face { font-family: "Pretendard"; font-weight: 700 900; font-display: swap; src: url("/fonts/pretendard/Pretendard-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 700; font-display: swap; src: url("/fonts/pretendard/Pretendard-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 800; font-display: swap; src: url("/fonts/pretendard/Pretendard-ExtraBold.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 900; font-display: swap; src: url("/fonts/pretendard/Pretendard-Black.woff2") format("woff2"); }
 
 :root {
   --paper: #f4f2ec;
@@ -33,6 +35,9 @@ input, select, button { font: inherit; color: inherit; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-thumb { background: var(--rule); }
 
+/* 큰 글자는 고정폭 숫자를 끈다 (「21C」 사이 틈) */
+.brand, .bm-name, .bm-cmp-h, .bm-cmp .nm, .bm-act button, .bm-status { font-feature-settings: normal; }
+
 /* ─ 머리띠 ─ */
 .top { background: var(--paper); border-bottom: 2px solid var(--ink); position: relative; z-index: 900; }
 .top .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; padding: 0 20px; }
@@ -50,7 +55,7 @@ input, select, button { font: inherit; color: inherit; }
 .menu nav a:first-child { border-top: 0; }
 @media (max-width: 640px) {
   .top .bar { height: 50px; padding: 0 16px; }
-  .brand { font-size: 20px; }
+  .brand { font-size: 23px; }
   .top .nav.desk { display: none; }
   .menu { display: block; }
 }
@@ -93,7 +98,7 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
 .bm-reg.bl { bottom: 1px; left: 1px; } .bm-reg.br { bottom: 1px; right: 1px; }
 
 /* 제목칸: 검색 + 역할 탭 + 바탕 색 */
-.bm-title { position: absolute; top: 22px; left: 22px; z-index: 500; width: 380px; background: var(--paper); border: 1.5px solid var(--ink); box-shadow: 0 6px 18px -8px rgba(28,29,31,.35); }
+.bm-title { position: absolute; top: 22px; left: 22px; z-index: 500; width: 380px; background: var(--paper); border: 2px solid var(--ink); }
 .bm-search { position: relative; display: flex; align-items: center; border-bottom: 1.5px solid var(--ink); }
 .bm-search svg { position: absolute; left: 12px; width: 20px; height: 20px; color: var(--ink); pointer-events: none; }
 .bm-search input[type=search] { width: 100%; border: 0; background: transparent; padding: 13px 12px 13px 42px; font-size: 16px; outline-offset: -2px; }
@@ -139,14 +144,14 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
 /* 확인서 */
 .bm-panel {
   position: absolute; top: 22px; right: 22px; bottom: 22px; width: 420px; z-index: 600;
-  background: var(--paper); border: 1.5px solid var(--ink); box-shadow: 0 10px 28px -12px rgba(28,29,31,.45);
+  background: var(--paper); border: 2px solid var(--ink);
   padding: 20px 22px 24px; overflow: auto; overscroll-behavior: contain;
 }
 .bm-panel.with-base { top: 66px; }
 .bm-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 0; border: 1.5px solid var(--ink); background: var(--paper); z-index: 2; }
 .bm-x svg { width: 14px; height: 14px; }
 .bm-doc { position: relative; }
-.bm-meta { font-size: 14px; color: var(--ink-2); margin: 0 44px 6px 0; }
+.bm-meta { font-size: 14px; color: var(--ink-2); margin: 0 44px 10px 0; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
 .bm-status { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.35; margin: 0 44px 4px 0; text-wrap: balance; }
 .bm-status.limit { color: var(--seal); }
 .bm-status i { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(28,29,31,.35); }
@@ -172,6 +177,7 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
 .bm-check { width: 100%; border: 1.5px solid var(--ink); border-collapse: collapse; font-size: 14px; }
 .bm-check td { border: 1px solid var(--ink); padding: 9px 10px; vertical-align: top; }
 .bm-check td.k { width: 40%; font-weight: 700; }
+.bm-check .no { margin-right: 4px; }
 .bm-check label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .bm-check input[type=checkbox] {
   appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 1px 0 0;
@@ -208,7 +214,7 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
 .maplibregl-ctrl-bottom-right { right: 22px !important; bottom: 22px !important; }
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0 0 8px 0 !important; }
 .maplibregl-ctrl-attrib { background: rgba(244,242,236,.85) !important; font-family: var(--font); font-size: 10.5px; }
-.maplibregl-popup-content { border-radius: 0 !important; border: 1.5px solid var(--ink); background: var(--paper) !important; box-shadow: 0 6px 16px -8px rgba(28,29,31,.4) !important; font-family: var(--font); }
+.maplibregl-popup-content { border-radius: 0 !important; border: 1.5px solid var(--ink); background: var(--paper) !important; box-shadow: none !important; font-family: var(--font); }
 .maplibregl-popup-tip { display: none; }
 .bm-tip .maplibregl-popup-content { padding: 6px 9px; font-size: 13px; line-height: 1.45; }
 .bm-st .maplibregl-popup-content { padding: 9px 12px; font-size: 14px; }
@@ -232,7 +238,7 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
   .maplibregl-ctrl-bottom-right { display: none; }
   .bm-panel, .bm-panel.with-base {
     top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 55%;
-    border-width: 2px 0 0; padding: 16px 16px 22px; box-shadow: 0 -10px 24px -14px rgba(28,29,31,.5);
+    border-width: 2px 0 0; padding: 16px 16px 22px;
   }
   .bm-name { font-size: 32px; margin-right: 76px; }
   .bm-basis { margin-right: 76px; }

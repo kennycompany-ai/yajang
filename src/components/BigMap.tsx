@@ -86,8 +86,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const [role, setRole] = useState<Role>("owner");
   const [cmp, setCmp] = useState<Sel | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
-  const [legendOpen, setLegendOpen] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(!initialId);
   const [cmpDist, setCmpDist] = useState(0);
+  const [partnerPt, setPartnerPt] = useState<{ lon: number; lat: number } | null>(null);
   const [base, setBase] = useState<Basemap>(vworldKey ? defaultBasemap : "own");
   const [notice, setNotice] = useState("");
   const baseRef = useRef(base);
@@ -178,7 +179,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             { id: "bg-v", type: "background", paint: { "background-color": "#e9e7e1" } },
             { id: "bg", type: "background", paint: { "background-color": "#e6e3da" } },
             ...(vworldKey ? [
-              { id: "v-base", type: "raster", source: "v-base", layout: { visibility: "none" } },
+              { id: "v-base", type: "raster", source: "v-base", layout: { visibility: "none" }, paint: { "raster-saturation": -0.5, "raster-contrast": -0.15 } },
               { id: "v-sat", type: "raster", source: "v-sat", layout: { visibility: "none" } },
             ] as ML.LayerSpecification[] : []),
             { id: "seoul-fill", type: "fill", source: "seoul", paint: { "fill-color": "#f4f2ec" } },
@@ -213,9 +214,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             { id: "hi-own", type: "line", source: "base", "source-layer": "parcels", filter: ["==", ["get", "p"], ""],
               paint: { "line-color": "#1c1d1f", "line-width": 4 } },
             { id: "cmp-line", type: "line", source: "cmpline", paint: { "line-color": "#1c1d1f", "line-width": 2 } },
-            { id: "cmp-label", type: "symbol", source: "cmpline",
-              layout: { "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["sans"], "text-size": 15, "text-offset": [0, -0.9], "text-allow-overlap": true },
-              paint: { "text-color": "#1c1d1f", "text-halo-color": "#f4f2ec", "text-halo-width": 2.5 } },
+
             { id: "road-name", type: "symbol", source: "base", "source-layer": "roads", minzoom: 12,
               filter: ["<=", ["get", "c"], ["step", ["zoom"], 2, 14, 3, 16, 4]],
               layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["sans"],
@@ -262,6 +261,15 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               layout: { "text-field": ["step", ["zoom"], ["get", "name"], 11, ["get", "txt"]], "text-font": ["sans"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 12.5, 15], "text-line-height": 1.3 },
               paint: { "text-color": "#2f2b25", "text-halo-color": "#fff", "text-halo-width": 2 } },
+            // 맨 위 글자 = 자리 우선: 거리 → 고른 가게 이름 (다른 가게 이름은 겹치면 숨는다)
+            { id: "cmp-label", type: "symbol", source: "cmpline",
+              layout: { "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["sans"], "text-size": 16,
+                "text-rotation-alignment": "viewport", "text-anchor": "left", "text-offset": [0.7, 0], "text-allow-overlap": true },
+              paint: { "text-color": "#1c1d1f", "text-halo-color": "#f4f2ec", "text-halo-width": 2.5 } },
+            { id: "shop-sel-name", type: "symbol", source: "base", "source-layer": "shops", filter: ["in", ["get", "id"], ["literal", []]],
+              layout: { "text-field": ["get", "n"], "text-font": ["sans"], "text-size": 16,
+                "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.1, "text-justify": "auto" },
+              paint: { "text-color": "#1c1d1f", "text-halo-color": "#f4f2ec", "text-halo-width": 3 } },
           ],
         },
       });
@@ -363,9 +371,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     m.setFilter("hi-road", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("hi-road-fill", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("shop-sel", ["in", ["get", "id"], ["literal", [sel?.id ?? "", cmp?.id ?? ""]]]);
-    (m.getSource("cmpline") as ML.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: sel && cmp ? [{
-      type: "Feature", properties: { t: `${distM(sel, cmp)}m` },
-      geometry: { type: "LineString", coordinates: [[sel.lon, sel.lat], [cmp.lon, cmp.lat]] } }] : [] });
+    const other = cmp ?? (role !== "guest" ? partnerPt : null);
+    (m.getSource("cmpline") as ML.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: sel && other ? [{
+      type: "Feature", properties: { t: `${distM(sel, other)}m` },
+      geometry: { type: "LineString", coordinates: [[sel.lon, sel.lat], [other.lon, other.lat]] } }] : [] });
+    const named = [sel?.id ?? "", cmp?.id ?? "", sel && role !== "guest" ? (pair[sel.id] ?? "") : ""];
+    m.setFilter("shop-sel-name", ["in", ["get", "id"], ["literal", named]]);
+    m.setFilter("shop-name", ["!", ["in", ["get", "id"], ["literal", named]]]);
     if (!sel) return;
     if (cmp) {
       m.fitBounds([[Math.min(sel.lon, cmp.lon), Math.min(sel.lat, cmp.lat)], [Math.max(sel.lon, cmp.lon), Math.max(sel.lat, cmp.lat)]],
@@ -375,7 +387,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     const pad = window.innerWidth > 640 ? { top: 80, bottom: 80, left: 80, right: 460 } : { top: topPad(), bottom: window.innerHeight * 0.55, left: 40, right: 40 };
     if (m.getZoom() < 17.5) m.easeTo({ center: [sel.lon, sel.lat], zoom: 18, padding: pad, duration: 600 });
     else m.easeTo({ center: [sel.lon, sel.lat], padding: pad, duration: 400 });
-  }, [sel, cmp, ready]);
+  }, [sel, cmp, ready, partnerPt, role]);
 
   // 휴대폰: 위쪽 제목칸(검색·탭)에 가려지는 만큼 지도 여백을 둔다
   function topPad() { return ((document.querySelector(".bm-title") as HTMLElement | null)?.offsetHeight ?? 0) + 24; }
@@ -383,11 +395,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   useEffect(() => {
     setDone({});
     const m = mapRef.current, pid = sel ? pair[sel.id] : undefined;
-    if (!m || !sel || !pid) { setCmpDist(0); return; }
+    if (sel && window.innerWidth > 640) setLegendOpen(false);
+    if (!m || !sel || !pid) { setCmpDist(0); setPartnerPt(null); return; }
     const f = m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], pid] })[0];
-    if (!f) { setCmpDist(0); return; }
+    if (!f) { setCmpDist(0); setPartnerPt(null); return; }
     const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
     setCmpDist(distM(sel, { lon, lat }));
+    setPartnerPt({ lon, lat });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel?.id, ready]);
   useEffect(() => { if (window.innerWidth <= 640) setLegendOpen(false); }, []);
@@ -496,7 +510,6 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       {sel && v && cmp && (
         <aside className="bm-panel with-base" aria-label="옆 가게와 비교">
           <button className="bm-x" onClick={closeSel} aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" stroke="currentColor" strokeWidth="2" /></svg></button>
-          <p className="bm-meta">{ordOf(sel.gu).name || "구"} · 같은 골목</p>
           <h2 className="bm-cmp-h">{distM(sel, cmp)}m 사이, 규칙이 다릅니다</h2>
           <p className="bm-basis">두 가게 자리의 용도지역이 달라 {ordOf(sel.gu).name || "구"} 옥외영업 조례상 시간 규칙이 다릅니다.</p>
           <div className="bm-cmp">
@@ -548,17 +561,17 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               <table className="bm-check">
                 <tbody>
                   <tr className={done.t ? "done" : ""}>
-                    <td className="k"><label><input type="checkbox" checked={!!done.t} onChange={() => toggle("t")} /><span>조례 시간</span></label></td>
+                    <td className="k"><label><input type="checkbox" checked={!!done.t} onChange={() => toggle("t")} /><span><span className="no">①</span>조례 시간</span></label></td>
                     <td>{v.head.replace(/^조례상 /, "")}
                       {detail.current.has(sel.id) && <span className="sub"><a href={`/shop/${encodeURIComponent(sel.id)}`}>조문 원문 보기</a></span>}</td>
                   </tr>
                   <tr className={done.a ? "done" : ""}>
-                    <td className="k"><label><input type="checkbox" checked={!!done.a} onChange={() => toggle("a")} /><span>영업장 면적 변경신고</span></label></td>
+                    <td className="k"><label><input type="checkbox" checked={!!done.a} onChange={() => toggle("a")} /><span><span className="no">②</span>영업장 면적 변경신고</span></label></td>
                     <td><a href={GOV24} target="_blank" rel="noreferrer">정부24에서 신청</a>
                       <span className="sub">바깥 자리를 영업장에 넣으려면 신고하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조).{sel.fa ? ` 인허가에 등록된 면적 ${sel.fa}㎡ (참고).` : ""}</span></td>
                   </tr>
                   <tr className={done.l ? "done" : ""}>
-                    <td className="k"><label><input type="checkbox" checked={!!done.l} onChange={() => toggle("l")} /><span>바깥 자리 땅 주인</span></label></td>
+                    <td className="k"><label><input type="checkbox" checked={!!done.l} onChange={() => toggle("l")} /><span><span className="no">③</span>바깥 자리 땅 주인</span></label></td>
                     <td>
                       <dl className="land">
                         <dt><span className="bm-key own" />가게 땅</dt><dd>{sel.j} · {sel.jm} · {sel.o}</dd>
