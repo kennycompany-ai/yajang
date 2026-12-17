@@ -1,0 +1,88 @@
+# __PROJECT_NAME__ Production Multi-stage Dockerfile
+# Single image runs both web (next start) and worker (if enabled)
+
+# ---- Stage 1: deps — production deps only ----
+FROM node:22-alpine AS deps
+WORKDIR /app
+RUN apk add --no-cache libc6-compat
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev
+
+# ---- Stage 2: builder — full build ----
+FROM node:22-alpine AS builder
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# 빌드타임에도 TZ 필요 — SSG·ISR 로 프리렌더되는 날짜가 이 값으로 굳는다
+RUN apk add --no-cache tzdata
+ARG TZ
+ENV TZ=${TZ}
+
+COPY package.json package-lock.json* ./
+RUN npm ci
+
+COPY prisma ./prisma/
+RUN npx prisma generate
+
+COPY . .
+RUN npm run build
+
+# Worker 번들 — standalone 출력에는 워커가 포함되지 않으므로 따로 묶는다.
+# @prisma/client 는 런타임에 runner 의 node_modules 에서 해석되므로 external.
+# banner 는 ESM 번들 안에서 CJS 의존성이 require 를 쓸 수 있게 하는 shim.
+# worker 프로파일을 안 써도 항상 빌드한다 — 조건 분기보다 캐시가 싸다.
+# 워커가 없는 프로젝트도 빌드되도록 조건부. 없으면 빈 파일만 두어 아래 COPY 가
+# 항상 성립하게 한다 (worker 프로파일을 켜지 않으면 실행되지 않는다).
+RUN if [ -f src/workers/index.ts ]; then \
+      npx esbuild src/workers/index.ts \
+        --bundle --platform=node --format=esm \
+        --outfile=dist/workers/index.mjs \
+        --external:@prisma/client \
+        --banner:js="import{createRequire}from'module';const require=createRequire(import.meta.url);" ; \
+    else \
+      mkdir -p dist/workers && \
+      echo 'console.error("[worker] src/workers/index.ts 가 없습니다"); process.exit(1);' \
+        > dist/workers/index.mjs ; \
+    fi
+
+ARG GIT_SHA=unknown
+LABEL org.opencontainers.image.revision=$GIT_SHA
+ENV GIT_SHA=$GIT_SHA
+
+# ---- Stage 3: runner — minimal production runtime ----
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA
+
+ARG TZ
+ENV TZ=${TZ}
+
+RUN apk add --no-cache libc6-compat curl tzdata \
+    && addgroup -g 1001 -S nodejs \
+    && adduser -S nextjs -u 1001
+
+# Next.js standalone output
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+
+# Prisma client + schema + migrations (for migrate deploy at runtime)
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
+COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+
+# Worker 번들 (COMPOSE_PROFILES 에 worker 가 있을 때 실행됨)
+COPY --from=builder --chown=nextjs:nodejs /app/dist/workers ./dist/workers
+
+RUN mkdir -p /app/logs && chown -R nextjs:nodejs /app/logs
+
+USER nextjs
+EXPOSE 3000
+ENV PORT=3000 HOSTNAME=0.0.0.0
+
+CMD ["node", "server.js"]

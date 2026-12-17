@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 규약: 모든 DateTime 필드는 @db.Timestamptz 를 명시한다.
+
+// 사장님 체크인 — 사장이 스스로 알리는 야장 운영 상태.
+// 신고·허가·적법성의 증명이 아니며, 체크인이 없다고 위반을 뜻하지도 않는다.
+model Checkin {
+  id        Int      @id @default(autoincrement())
+  shopId    String   @map("shop_id")
+  kind      String // "start" = 야장 시작 · "end" = 정리 완료
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt])
+  @@index([shopId, createdAt])
+  @@map("checkins")
+}

@@ -1,0 +1,123 @@
+# Dev Compose — all variables from .env
+# Network: dev-network (external, nginx proxy manager routing)
+#
+# 보안 기본값
+#   - 호스트 포트는 ${BIND_ADDR:-127.0.0.1} 에만 바인드한다 (.env 의 BIND_ADDR).
+#     NPM 은 dev-network 로 컨테이너에 직접 붙으므로 포트 공개가 필요 없다.
+#     VPN(tailnet) 에서 포트로 직접 접속하려면 BIND_ADDR=100.114.46.110 (dev-server tailnet IP).
+#   - DB_PASSWORD 가 비어 있으면 compose 가 기동을 거부한다.
+
+# 타임존 — .env 의 TZ 가 유일한 소스. 미설정 시에만 Asia/Seoul 로 폴백.
+# 모든 컨테이너(앱·DB·redis)에 동일 값을 주입해 컨테이너 간 시각을 일치시킨다.
+x-tz: &tz
+  TZ: ${TZ:-Asia/Seoul}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  ## [web]
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args: *tz
+    container_name: ${PROJECT_NAME}-web
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${DEV_WEB_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+      - ./logs:/app/logs
+    env_file:
+      - .env
+    environment:
+      <<: *tz
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - dev-network
+    logging: *default-logging
+    restart: unless-stopped
+  ## [/web]
+
+  ## [db]
+  db:
+    image: postgres:17-alpine
+    container_name: ${PROJECT_NAME}-db
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${DEV_DB_PORT:-5432}:5432"
+    environment:
+      <<: *tz
+      POSTGRES_USER: ${PROJECT_NAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      POSTGRES_DB: ${PROJECT_NAME}_db
+    volumes:
+      - ./data/pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PROJECT_NAME} -d ${PROJECT_NAME}_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dev-network
+    logging: *default-logging
+    restart: unless-stopped
+  ## [/db]
+
+  ## [worker]
+  # .env 의 COMPOSE_PROFILES 로 on/off. compose 파일 수정 불필요.
+  worker:
+    profiles: ["worker"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args: *tz
+    container_name: ${PROJECT_NAME}-worker
+    command: sh -c "npx prisma generate && npx tsx --watch src/workers/index.ts"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - ./logs:/app/logs
+    env_file:
+      - .env
+    environment:
+      <<: *tz
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - dev-network
+    logging: *default-logging
+    restart: unless-stopped
+  ## [/worker]
+
+  ## [redis]
+  # .env 의 COMPOSE_PROFILES 로 on/off. compose 파일 수정 불필요.
+  redis:
+    profiles: ["redis"]
+    image: redis:7-alpine
+    container_name: ${PROJECT_NAME}-redis
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${DEV_REDIS_PORT:-6379}:6379"
+    environment:
+      <<: *tz
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dev-network
+    logging: *default-logging
+    restart: unless-stopped
+  ## [/redis]
+
+networks:
+  dev-network:
+    external: true

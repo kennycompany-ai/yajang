@@ -1,0 +1,185 @@
+# Production Compose — all variables from .env.production
+# Network: ops-network (external, ops-server NPM routing)
+
+# 타임존 — .env.production 의 TZ 가 유일한 소스. 미설정 시에만 Asia/Seoul 로 폴백.
+# 모든 컨테이너(앱·DB·redis·backup)에 동일 값을 주입해 컨테이너 간 시각을 일치시킨다.
+x-tz: &tz
+  TZ: ${TZ:-Asia/Seoul}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  ## [db]
+  db:
+    image: postgres:17-alpine
+    container_name: ${PROJECT_NAME}-prod-db
+    restart: unless-stopped
+    environment:
+      <<: *tz
+      POSTGRES_USER: ${PROJECT_NAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${PROJECT_NAME}_db
+    volumes:
+      - ./data/pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PROJECT_NAME} -d ${PROJECT_NAME}_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ops-network
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+  ## [/db]
+
+  ## [web]
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      args:
+        <<: *tz
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: ${PROJECT_NAME}:latest
+    container_name: ${PROJECT_NAME}-prod-web
+    ports:
+      - "${PROD_WEB_PORT:-3001}:3000"
+    env_file:
+      - .env.production
+    environment:
+      <<: *tz
+      DATABASE_URL: "postgresql://${PROJECT_NAME}:${DB_PASSWORD}@db:5432/${PROJECT_NAME}_db?schema=public&connection_limit=10"
+      NODE_ENV: production
+    volumes:
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ops-network
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    restart: unless-stopped
+  ## [/web]
+
+  ## [migrate]
+  # 마이그레이션 전용 — Dockerfile.prod 의 builder 스테이지를 그대로 쓴다.
+  # runner 스테이지는 Next.js standalone 이라 prisma CLI 의 transitive 의존성
+  # (@prisma/config → effect 등) 이 없어 migrate 실행이 불가능하다.
+  # profiles 로 평시에는 기동되지 않고, 배포 시 run --rm 으로만 호출된다.
+  migrate:
+    profiles: ["migrate"]
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      target: builder
+      args:
+        <<: *tz
+    image: ${PROJECT_NAME}-migrate:latest
+    env_file:
+      - .env.production
+    environment:
+      <<: *tz
+      DATABASE_URL: "postgresql://${PROJECT_NAME}:${DB_PASSWORD}@db:5432/${PROJECT_NAME}_db?schema=public&connection_limit=5"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ops-network
+    logging: *default-logging
+  ## [/migrate]
+
+  ## [worker]
+  # .env 의 COMPOSE_PROFILES 로 on/off. compose 파일 수정 불필요.
+  worker:
+    profiles: ["worker"]
+    image: ${PROJECT_NAME}:latest
+    container_name: ${PROJECT_NAME}-prod-worker
+    command: ["node", "dist/workers/index.mjs"]
+    env_file:
+      - .env.production
+    environment:
+      <<: *tz
+      DATABASE_URL: "postgresql://${PROJECT_NAME}:${DB_PASSWORD}@db:5432/${PROJECT_NAME}_db?schema=public&connection_limit=5"
+      NODE_ENV: production
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      web:
+        condition: service_started
+    networks:
+      - ops-network
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    restart: unless-stopped
+  ## [/worker]
+
+  ## [redis]
+  # .env 의 COMPOSE_PROFILES 로 on/off. compose 파일 수정 불필요.
+  redis:
+    profiles: ["redis"]
+    image: redis:7-alpine
+    container_name: ${PROJECT_NAME}-prod-redis
+    environment:
+      <<: *tz
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - ops-network
+    logging: *default-logging
+  ## [/redis]
+
+  ## [backup]
+  # .env.production 의 COMPOSE_PROFILES 로 on/off. compose 파일 수정 불필요.
+  backup:
+    profiles: ["backup"]
+    build:
+      context: .
+      dockerfile: backup/Dockerfile
+      args: *tz
+    container_name: ${PROJECT_NAME}-backup
+    env_file:
+      - .env.production
+    environment:
+      <<: *tz
+      DB_HOST: ${PROJECT_NAME}-prod-db
+      DB_USER: ${PROJECT_NAME}
+      DB_NAME: ${PROJECT_NAME}_db
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./logs/backup:/var/log/backup
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ops-network
+    logging: *default-logging
+    restart: unless-stopped
+  ## [/backup]
+
+networks:
+  ops-network:
+    external: true

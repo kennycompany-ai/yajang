@@ -1,0 +1,21 @@
+/* 스켈레톤 — 배치만. 디자인(색·타이포·카드)은 나중에 따로 잡는다. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; word-break: keep-all; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 16px 48px; }
+.top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; padding-bottom: 12px; border-bottom: 1px solid #ccc; }
+.nav { display: flex; gap: 12px; flex-wrap: wrap; }
+.card { border: 1px solid #ccc; padding: 12px; margin: 8px 0; }
+.grid2, .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .grid2, .vs { grid-template-columns: 1fr; } }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row input { flex: 1; min-width: 80px; }
+.list a { display: block; padding: 6px 0; }
+.quote { white-space: pre-wrap; border-left: 3px solid #ccc; padding-left: 8px; margin: 6px 0; }
+.pill { margin-right: 6px; }
+.pill::before { content: "["; } .pill::after { content: "]"; }
+.big, .stat { font-size: 1.3em; font-weight: bold; }
+.muted, .foot { color: #666; font-size: 0.9em; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid #ddd; padding: 4px; text-align: left; vertical-align: top; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; }
+input, select, button { font: inherit; padding: 6px 8px; }

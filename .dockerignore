@@ -1,0 +1,9 @@
+.git
+data/
+backups/
+logs/
+node_modules/
+.next/
+# 시크릿 — .env·.env.local·.env.production·.env.*.local·setup.sh 백업(.env*.bak-*) 전부.
+# 이미지에는 .env*.example 도 필요 없다 (설정은 compose env_file 로 런타임 주입)
+.env*
