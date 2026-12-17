@@ -41,3 +41,6 @@ data-pipeline/cache/licensed_*.json
 basemap/*.pmtiles
 data-pipeline/cache/seoul_shops_all.json
 basemap/shops-index.json
+
+# 운영 설정 파일 (서버 저장)
+var/

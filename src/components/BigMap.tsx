@@ -1,11 +1,18 @@
 "use client";
 // 전체 화면 지도 — 끌기·확대·필지 강조가 필요한 실시간 상호작용이라 클라이언트 컴포넌트 예외.
-// 바탕·가게 = 우리 서버가 공공 SHP·서울 열린데이터로 구운 벡터 타일(/tiles). 외부 지도 서버 없음.
+// 바탕지도 3종 전환: 브이월드 일반·항공사진(실시간 WMTS) / 자체 공공데이터 지도(공공 SHP 로 구운 벡터 타일 /tiles).
+// 브이월드가 실패하면(키 없음·점검·장애) 자체 지도로 자동 전환. 가게·필지·조례 색은 어느 바탕에서나 위에 겹친다.
 // 축소: 25개 구를 옥외영업 조례 유형 색으로 / 확대(13~): 서울 전체 일반·휴게음식점 점.
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { ORD_TYPE, SEOUL_STATUS, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
+
+type Basemap = "vworld" | "satellite" | "own";
+const BASE_LABEL: Record<Basemap, string> = { vworld: "일반지도", satellite: "항공사진", own: "공공데이터 지도" };
+// 자체 지도에서만 보이는 바탕 레이어 — 브이월드 위에서는 숨긴다
+const OWN_ONLY = ["bg", "seoul-fill", "green", "water", "bldg", "road-line", "road-name", "bldg-name", "station-dot", "station-name"];
+const VW = (key: string, layer: string, ext: string) => `https://api.vworld.kr/req/wmts/1.0.0/${key}/${layer}/{z}/{y}/{x}.${ext}`;
 
 type Mode = "zone" | "own";
 type Ord = { type: string; name: string; label: string };
@@ -56,7 +63,13 @@ function roadsOf(rd: string) {
   return rd ? rd.split(";").map((x) => { const [p, j, o] = x.split("|"); return { p, j, o }; }) : [];
 }
 
-export default function BigMap({ detailIds, center }: { detailIds: string[]; center: [number, number] }) {
+export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }: {
+  detailIds: string[]; center: [number, number]; vworldKey: string; defaultBasemap: Basemap;
+}) {
+  const [base, setBase] = useState<Basemap>(vworldKey ? defaultBasemap : "own");
+  const [notice, setNotice] = useState("");
+  const baseRef = useRef(base);
+  baseRef.current = base;
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<ML.Map | null>(null);
   const [mode, setMode] = useState<Mode>("zone");
@@ -130,9 +143,20 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
             // 길 찾기 표지 — 공원·산(토지소유 지목 공원·임야), 지하철역(서울 열린데이터 역사마스터)
             green: { type: "geojson", data: `${origin}/boundary/seoul-green.geojson` },
             stations: { type: "geojson", data: `${origin}/boundary/stations.geojson` },
+            // 브이월드 배경지도 (국토교통부 WMTS) — 키가 있을 때만
+            ...(vworldKey ? {
+              "v-base": { type: "raster", tiles: [VW(vworldKey, "Base", "png")], tileSize: 256, minzoom: 6, maxzoom: 19, attribution: "배경지도 © 국토교통부 브이월드" },
+              "v-sat": { type: "raster", tiles: [VW(vworldKey, "Satellite", "jpeg")], tileSize: 256, minzoom: 6, maxzoom: 19, attribution: "항공사진 © 국토교통부 브이월드" },
+              "v-hyb": { type: "raster", tiles: [VW(vworldKey, "Hybrid", "png")], tileSize: 256, minzoom: 6, maxzoom: 19 },
+            } as Record<string, ML.SourceSpecification> : {}),
           },
           layers: [
+            { id: "bg-v", type: "background", paint: { "background-color": "#e9e7e1" } },
             { id: "bg", type: "background", paint: { "background-color": "#dedad2" } },
+            ...(vworldKey ? [
+              { id: "v-base", type: "raster", source: "v-base", layout: { visibility: "none" } },
+              { id: "v-sat", type: "raster", source: "v-sat", layout: { visibility: "none" } },
+            ] as ML.LayerSpecification[] : []),
             { id: "seoul-fill", type: "fill", source: "seoul", paint: { "fill-color": "#f7f5f0" } },
             { id: "green", type: "fill", source: "green", paint: { "fill-color": "#cde3c2" } },
             { id: "gu-type", type: "fill", source: "gu", maxzoom: SHOW_SHOPS + 0.5,
@@ -153,6 +177,7 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
               paint: { "line-color": "#6b655a", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 15, 1.6], "line-dasharray": [3, 2], "line-opacity": 0.8 } },
             { id: "seoul-line", type: "line", source: "seoul",
               paint: { "line-color": "#2f2b25", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 4] } },
+            ...(vworldKey ? [{ id: "v-hyb", type: "raster", source: "v-hyb", layout: { visibility: "none" } }] as ML.LayerSpecification[] : []),
             { id: "hi-road-fill", type: "fill", source: "base", "source-layer": "parcels", filter: ["in", ["get", "p"], ["literal", []]],
               paint: { "fill-color": "#2f6fdb", "fill-opacity": 0.18 } },
             { id: "hi-road", type: "line", source: "base", "source-layer": "parcels", filter: ["in", ["get", "p"], ["literal", []]],
@@ -256,6 +281,18 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
         const f = m.queryRenderedFeatures({ layers: ["shop"], filter: ["==", ["get", "id"], id] })[0];
         if (f) { pending.current = null; setSel(toSel(f)); }
       });
+      // 브이월드 타일이 연달아 실패하면 자체 지도로 자동 전환
+      let vErr = 0;
+      m.on("error", (e) => {
+        const sid = (e as unknown as { sourceId?: string }).sourceId ?? "";
+        if (!sid.startsWith("v-") || baseRef.current === "own") return;
+        if (++vErr >= 3) {
+          vErr = 0;
+          setBase("own");
+          setNotice("브이월드 지도를 불러오지 못해 공공데이터 지도로 바꿨습니다");
+        }
+      });
+      m.on("sourcedata", (e) => { if (e.sourceId?.startsWith("v-") && e.isSourceLoaded) vErr = 0; });
       m.on("load", () => { mapRef.current = m; setReady(true); });
     })();
     return () => { map?.remove(); mapRef.current = null; };
@@ -267,6 +304,23 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
     if (!m) return;
     m.setPaintProperty("parcel-fill", "fill-color", fillExpr(mode));
   }, [mode, ready]);
+
+  // 바탕지도 전환 — 바탕 레이어만 켜고 끈다. 가게·필지·조례 색 레이어는 그대로
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m) return;
+    const own = base === "own" || !vworldKey;
+    const vis = (id: string, on: boolean) => m.getLayer(id) && m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    OWN_ONLY.forEach((id) => vis(id, own));
+    vis("v-base", !own && base === "vworld");
+    vis("v-sat", !own && base === "satellite");
+    vis("v-hyb", !own && base === "satellite");
+    // 브이월드 위에서는 덮개를 옅게 — 바탕 글자가 읽히도록
+    m.setPaintProperty("mask", "fill-opacity", own ? 0.92 : 0.5);
+    m.setPaintProperty("gu-type", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 12, own ? 0.7 : 0.45, SHOW_SHOPS + 0.5, 0]);
+    m.setPaintProperty("parcel-fill", "fill-opacity", ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, SHOW_SHOPS + 0.7, own ? 0.55 : base === "satellite" ? 0.25 : 0.35]);
+    m.setPaintProperty("parcel-line", "line-color", base === "satellite" ? "#ffffff" : "#8a8478");
+  }, [base, ready, vworldKey]);
 
   // 선택한 가게의 땅(검은 선)·맞닿은 도로(파란 점선) 강조 — 필지 번호로 바탕 타일에서 바로 찾는다
   useEffect(() => {
@@ -297,6 +351,15 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
   return (
     <div className="bm" style={{ top }}>
       <div ref={el} className="bm-map" />
+
+      <div className="bm-base">
+        {(["vworld", "satellite", "own"] as Basemap[]).map((b) => (
+          <button key={b} className={base === b ? "on" : ""} disabled={b !== "own" && !vworldKey}
+            title={b !== "own" && !vworldKey ? "브이월드 인증키 설정 전" : undefined}
+            onClick={() => { setNotice(""); setBase(b); }}>{BASE_LABEL[b]}</button>
+        ))}
+      </div>
+      {notice && <div className="bm-notice" onClick={() => setNotice("")}>{notice}</div>}
 
       <div className="bm-search">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="서울 음식점·카페 이름이나 주소 찾기" />

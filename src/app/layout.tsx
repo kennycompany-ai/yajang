@@ -20,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/">사장님</Link>
               <Link href="/gu">구청</Link>
               <Link href="/gu/rules">다른 자치구 적용</Link>
+              <Link href="/gu/settings">지도 설정</Link>
             </nav>
           </div>
         </header>
