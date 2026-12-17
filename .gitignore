@@ -44,3 +44,8 @@ basemap/shops-index.json
 
 # 운영 설정 파일 (서버 저장)
 var/
+
+# 테스트 산출물
+.next-e2e/
+test-results/
+playwright-report/

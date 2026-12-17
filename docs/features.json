@@ -1,0 +1,15 @@
+[
+  {"id": "S-00", "title": "테스트 하네스 (Vitest·Playwright·verify·req-coverage)", "kind": "infra", "reqs": [], "after": [], "parallel": false, "owns": ["package.json", "package-lock.json", "vitest.config.ts", "playwright.config.ts", "next.config.ts", "scripts", "docs", "tests/unit/smoke.test.ts", "tests/e2e/smoke.spec.ts"], "verify": "@S-00", "passes": true, "gaps": []},
+  {"id": "S-01", "title": "기존 기능 회귀 테스트 (지도·검색·바탕지도·확인서·비교·보기·구청·health)", "kind": "slice",
+   "reqs": ["REQ-A01","REQ-A02","REQ-A03","REQ-A04","REQ-A05","REQ-A06","REQ-A07","REQ-A09","REQ-B01","REQ-B02","REQ-B03","REQ-C01","REQ-C02","REQ-C03","REQ-C04","REQ-C05","REQ-D01","REQ-D02","REQ-D03","REQ-D04","REQ-D08","REQ-D09","REQ-D10","REQ-E01","REQ-E02","REQ-E03","REQ-F01","REQ-F02","REQ-F03","REQ-H01","REQ-H02","REQ-H03","REQ-H04","REQ-H05","REQ-I01"],
+   "after": ["S-00"], "parallel": false, "owns": ["tests/e2e/s01-*", "tests/unit/s01-*", "src/lib/basemap.ts"], "verify": "@S-01", "passes": false, "gaps": []},
+  {"id": "S-02", "title": "확인서 신규 — 서울 전체 보기 · 상권 협약 · 바깥 면적 입력 · 데이터 출처 링크", "kind": "slice",
+   "reqs": ["REQ-A08","REQ-D05","REQ-D06","REQ-D07","REQ-G01"],
+   "after": ["S-01"], "parallel": true, "owns": ["src/components/BigMap.tsx", "src/app/globals.css", "src/lib/area.ts", "tests/e2e/s02-*", "tests/unit/s02-*"], "verify": "@S-02", "passes": false, "gaps": []},
+  {"id": "S-03", "title": "데이터 출처 페이지 /sources", "kind": "slice",
+   "reqs": ["REQ-G02","REQ-G03","REQ-G04","REQ-G05"],
+   "after": ["S-01"], "parallel": true, "owns": ["src/app/sources", "src/lib/sources.ts", "tests/e2e/s03-*", "tests/unit/s03-*"], "verify": "@S-03", "passes": false, "gaps": []},
+  {"id": "S-04", "title": "제출 준비 — README · 비밀·내부 경로 점검 · 로그인 없이 열기", "kind": "slice",
+   "reqs": ["REQ-I02","REQ-I03","REQ-I04","REQ-I05"],
+   "after": ["S-02", "S-03"], "parallel": false, "owns": ["README.md", ".gitignore", "tests/e2e/s04-*", "tests/unit/s04-*"], "verify": "@S-04", "passes": false, "gaps": []}
+]

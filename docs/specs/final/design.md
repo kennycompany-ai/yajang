@@ -1,0 +1,79 @@
+# 야장 길잡이 본선 제출본 — design
+
+> 구현 계약. 슬라이스 구현이 이 문서를 그대로 쓴다. 변경은 §9 편차 로그에 남긴다.
+
+## 1. 레포 구조
+```
+yajang/
+├─ src/app/            화면(App Router) · api/
+├─ src/components/     BigMap.tsx(메인 지도, client) · ShopMap · Sources · ReExtract
+├─ src/lib/            seoul.ts(판정 문구 단일 소스) · settings.ts · shops.ts · citydata.ts · extract.ts · prisma.ts
+├─ public/boundary/    구 경계·역·통계 JSON (seoul-shops-stats.json)
+├─ basemap/            seoul.pmtiles · shops-index.json (gitignore, 파이프라인 산출)
+├─ data-pipeline/      수집·판정 스크립트 (Python)
+├─ tests/unit/         Vitest
+├─ tests/e2e/          Playwright (@S-xx 태그)
+├─ docs/  CONSTITUTION.md · specs/final/ · features.json · progress.md
+└─ scripts/ verify.sh · verify-bg.sh · req-coverage.mjs
+```
+- 호스팅: service (공개 시연 URL, ops-server 배포) · 트랙 A (Next.js 15 + Prisma)
+- 배포: main push → `.github/workflows/deploy.yml` (Dockerfile.prod). develop push → `ci.yml`(build)
+
+## 2. 데이터 모델
+- **스키마 변경 없음.** 기존 `Checkin` 모델 그대로 (`prisma/schema.prisma`). 마이그레이션 추가 없음 → G2 스키마 승인 대상 아님
+- 새 기능의 데이터는 모두 정적 파일에서 읽는다:
+  - `public/boundary/seoul-shops-stats.json` — `fetched_at` · `mapped` · `missing{사유:수}` · `total{상태:수}` · `services{코드:{kind,open}}` · `by_gu` · `ordinances`
+  - `src/lib/sources.ts` (신규) — 데이터 출처 목록 상수 (이름·기관·방식·기준일·쓰는 곳·서울 열린데이터 여부). `/sources` 와 README 표의 단일 소스
+  - 대조 결과 수치(190/169/0/21)는 `src/lib/sources.ts` 상수 (출처: `data-pipeline` 대조 산출, 2026-12-18)
+
+## 3. API
+| 메서드 | 경로 | 내용 | REQ |
+|---|---|---|---|
+| GET | `/api/search?q=` | 서울 가게 이름·주소 검색, 최대 20 | B01·B03 |
+| POST | `/api/settings` | form `basemap` 저장 → 303 상대 Location | C04·C05 |
+| POST | `/api/checkin` | form `shopId`·`kind` → 303 / 400 | H05 |
+| GET | `/api/health` | `{status, sha}` | I01 |
+| GET | `/tiles/{z}/{x}/{y}` | pmtiles 벡터 타일 | A04 |
+- 신규 API 없음. 면적 합계(D06·D07)는 화면 안 계산, 서버 전송 없음
+
+## 4. 라우트 · 화면
+| 경로 | 화면 | 렌더 | REQ |
+|---|---|---|---|
+| `/` | S1 지도 · S2 확인서 · S3 비교 | SSR 껍데기 + `BigMap` client (지도 상호작용) | A·B·C01~03·D·E·F·G01 |
+| `/sources` (신규) | S4 데이터 출처 | SSR (stats JSON 서버에서 읽음) | G02~G05 |
+| `/gu` | S5 구청 | SSR force-dynamic | H01 |
+| `/gu/rules` | S6 다른 자치구 | SSR | H02 |
+| `/shop/[id]` | S7 가게 상세 | SSR, 없으면 notFound | H03·H04 |
+| `/gu/settings` | S8 지도 설정 | SSR + 네이티브 form POST | C04·C05 |
+- 「서울 전체 보기」(A08)·「데이터 출처」 링크(G01)는 `BigMap` 안 버튼/링크. 바깥 면적 입력(D06·D07)은 `BigMap` 확인서 ②줄 안 `<input inputmode="decimal">`, 상태는 가게가 바뀌면 비움
+
+## 5. 인증 · 권한
+- 없음 (공개 시연). 역할 탭은 보기 전환일 뿐 권한이 아니다 (F01)
+
+## 6. 단일 진입점
+- 판정 문구: `src/lib/seoul.ts` (`SEOUL_STATUS`·`seoulVerdict`) — 화면·테스트 모두 여기서
+- 데이터 출처: `src/lib/sources.ts` — `/sources`·README 표·지도 출처 문구
+- 설정: `src/lib/settings.ts` · DB: `src/lib/prisma.ts`
+
+## 7. 외부 의존
+| 패키지 | 용도 | 비고 |
+|---|---|---|
+| `@playwright/test` (dev) | e2e | 버전은 `~/.cache/ms-playwright` 에 있는 chromium 과 맞는 것으로 고정, 없으면 `npx playwright install chromium` |
+| `vitest` (dev) | unit | `npm view` 로 확인 후 고정 |
+- 런타임 의존 추가 없음
+
+## 8. 테스트 · 검증
+| 층 | 도구 | REQ |
+|---|---|---|
+| unit | Vitest — `seoul.ts` 문구·금지어, 면적 계산 함수, sources 상수, README·추적 파일 검사 | D02·D06·D07·D10·G05·I02·I03·I04 |
+| e2e | Playwright, chromium, 데스크톱 1440×900 + 휴대폰 390×844 | 나머지 전부 |
+- e2e 서버: Playwright `webServer` 가 그 worktree 에서 `next dev -p $E2E_PORT` (기본 3311) 실행. `DATABASE_URL` 은 개발 DB(127.0.0.1:`DEV_DB_PORT`) 로 덮어쓴다. `basemap/`·`node_modules/`·`.env` 는 본 레포 것을 링크
+- 지도 대기: `.bm-panel` 등장 + `window.__bm?.ready`(BigMap 이 개발·테스트용으로 노출하는 지도 준비 신호 — 줌·중심 조회용) 
+- 브이월드 실패(C02)는 `page.route` 로 `api.vworld.kr` 를 500 으로 막아 확인. 키 없음(C03)은 BigMap 의 시작 바탕 계산을 `src/lib/basemap.ts` 의 `initialBase(key, def)` 로 분리해 unit 으로 확인 + 버튼 비활성은 e2e 에서 서버 props 없이 확인할 수 없으므로 unit 범위로 둔다
+- `scripts/verify.sh` 단계: typecheck(tsc) → lint(next lint, 없으면 생략) → unit(vitest) → e2e(playwright) → build(next build) — REQUIRED: typecheck·unit·e2e
+- `VERIFY_MODE=fast`: typecheck·unit 만
+- `scripts/req-coverage.mjs`: tests/ 의 `REQ-…` 수집 → requirements 정의 48개 대비
+
+## 9. 설계 편차 로그 (ob-slice-build 리뷰 단계가 append)
+| 슬라이스 | 원설계 | 실제 | 사유 | 승인 |
+|---|---|---|---|---|
