@@ -79,7 +79,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 # Worker 번들 (COMPOSE_PROFILES 에 worker 가 있을 때 실행됨)
 COPY --from=builder --chown=nextjs:nodejs /app/dist/workers ./dist/workers
 
-RUN mkdir -p /app/logs && chown -R nextjs:nodejs /app/logs
+# 지도 타일(seoul.pmtiles)·가게 검색 색인 — git 제외 파일이라 운영 배포 폴더 basemap/ 에 직접 둔다
+# (data-pipeline 으로 생성 → 운영 서버에 rsync). /tiles·/api/search 가 실행 중 fs 로 읽는다
+COPY --from=builder --chown=nextjs:nodejs /app/basemap ./basemap
+
+# logs + 운영 설정 파일(var/settings.json, 바탕지도 기본값) 쓰기 폴더
+RUN mkdir -p /app/logs /app/var && chown -R nextjs:nodejs /app/logs /app/var
 
 USER nextjs
 EXPOSE 3000
