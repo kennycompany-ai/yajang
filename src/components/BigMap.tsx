@@ -94,6 +94,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const baseRef = useRef(base);
   baseRef.current = base;
   const el = useRef<HTMLDivElement>(null);
+  const legendRef = useRef<HTMLDetailsElement>(null);
   const mapRef = useRef<ML.Map | null>(null);
   const [mode, setMode] = useState<Mode>("zone");
   const [sel, setSel] = useState<Sel | null>(null);
@@ -399,7 +400,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   useEffect(() => {
     setDone({});
     const m = mapRef.current, pid = sel ? pair[sel.id] : undefined;
-    if (sel && window.innerWidth > 640) setLegendOpen(false);
+    // 데스크톱에서 가게를 고르면 범례를 접는다. 「범례」 클릭의 toggle 이벤트가 아직 처리 전이면 state 는 이미 false 라
+    // React 가 DOM 을 건드리지 않아 열린 채 남는다 → DOM 도 직접 닫는다 (뒤늦은 toggle 은 닫힌 상태를 읽는다)
+    if (sel && window.innerWidth > 640) { setLegendOpen(false); if (legendRef.current) legendRef.current.open = false; }
     if (!m || !sel || !pid) { setCmpDist(0); setPartnerPt(null); return; }
     const f = m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], pid] })[0];
     if (!f) { setCmpDist(0); setPartnerPt(null); return; }
@@ -480,7 +483,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         )}
       </div>
 
-      <details className={`bm-legend${sel ? " has-sel" : ""}`} open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)}>
+      <details ref={legendRef} className={`bm-legend${sel ? " has-sel" : ""}`} open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)}>
         <summary>범례</summary>
         <div className="body">
           {showShops ? (

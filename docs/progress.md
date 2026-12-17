@@ -39,3 +39,4 @@
 
 **다음**: S-02 확인서 신규 (서울 전체 보기 · 상권 협약 · 바깥 면적 입력 · 데이터 출처 링크)
 - 리뷰 반영(S-01): D10 검사 범위를 src/app·src/components 전체(.ts/.tsx, 주석 포함)+seoul.ts 로 넓히고 `/gu/rules` 「옥외영업 가능 여부」→「옥외영업을 할 수 있는지」(다른 파일 추가 위반 없음) · 도장 매핑을 `seoul.ts` `sealOf` 로 옮기고 BigMap 이 사용, unit 으로 7상태(limit22 포함) · H01 저장값 경로를 `sadangNow` unit(fetch 실패·빈 응답·키 없음·정상)으로 · A03 gu-type 색 = 코드→조례 유형→ORD_TYPE 색(관악구 auto·노원구 disc) 검사 · B01 점 색 = /api/search st 의 SEOUL_STATUS 색 · .gitignore `basemap/*` 두 줄 → `/basemap`(worktree 링크 포함) · design §9 편차 3행. 새 갭: 조례 없는 20개 구는 지도에서 투명(범례 「조례 없음」 색 #ebe8e1 과 다름) — features.json gaps
+- 리뷰 반영(S-01): A07 범례 경합 — 「범례」 클릭의 toggle 이벤트가 가게 선택 효과보다 늦게 처리되면 state 는 이미 false 라 React 가 DOM `open` 을 안 지워 열린 채 남음(전체 검증 부하에서 발생). BigMap 이 선택 시 `<details>` DOM 도 직접 닫도록 최소 수정(legendRef) + toggle 을 늦춰 재현하는 A07 회귀 테스트 추가(수정 전 실패 확인)

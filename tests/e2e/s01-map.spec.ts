@@ -142,6 +142,24 @@ test.describe("지도 @S-01", () => {
     await expect(legend).not.toHaveAttribute("open", /.*/);
   });
 
+  test("REQ-A07 @S-01 데스크톱: 「범례」 펼침 처리가 가게 선택보다 늦게 와도 범례를 접는다 (부하 시 경합 회귀)", async ({ page }) => {
+    const legend = page.locator("details.bm-legend");
+    // 펼치기 클릭의 toggle 이벤트를 붙잡아 두었다가 가게 선택 뒤에 다시 보낸다 — 전체 검증(부하)에서 열린 채 남던 경합 재현
+    await page.evaluate(() => {
+      const d = document.querySelector("details.bm-legend")!;
+      let held = false;
+      d.addEventListener("toggle", (e) => { if (!held) { held = true; e.stopImmediatePropagation(); } }, { capture: true });
+    });
+    await legend.locator("summary").click();
+    await expect(legend).toHaveAttribute("open", "");
+    const s = await clickableShop(page, [INITIAL.id, PARTNER.id]);
+    expect(s).not.toBeNull();
+    await page.mouse.click(s!.x, s!.y);
+    await expect(page.locator(".bm-name")).toHaveText(s!.n);
+    await page.evaluate(() => document.querySelector("details.bm-legend")!.dispatchEvent(new Event("toggle")));
+    await expect(legend).not.toHaveAttribute("open", /.*/);
+  });
+
   test("REQ-A09 @S-01 공공데이터 지도에서 지하철역 점을 누르면 역 이름과 노선 칩을 말풍선으로 보인다", async ({ page }) => {
     await page.locator(".bm-base button", { hasText: "공공데이터 지도" }).click();
     await expect(page.locator(".bm-base button", { hasText: "공공데이터 지도" })).toHaveAttribute("aria-pressed", "true");
