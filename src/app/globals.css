@@ -117,6 +117,10 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
 .bm-mode button { border: 1px solid var(--ink); padding: 3px 10px; font-size: 13px; font-weight: 600; }
 .bm-mode button + button { border-left: 0; }
 .bm-mode button.on { background: var(--ink); color: var(--paper); }
+/* 제목칸 맨 아래 줄 — 서울 전체 보기 · 데이터 출처 (범례가 접혀도 항상 보임) */
+.bm-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1.5px solid var(--ink); padding: 6px 10px; font-size: 13px; }
+.bm-tools button { padding: 4px 10px; font-size: 13px; font-weight: 700; }
+.bm-tools a { font-weight: 600; }
 
 /* 바탕지도 전환 */
 .bm-base { position: absolute; top: 22px; right: 22px; z-index: 500; display: inline-flex; background: var(--paper); border: 1.5px solid var(--ink); }
@@ -188,6 +192,10 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
 .bm-check tr.done .k span { text-decoration: line-through; text-decoration-color: var(--ink-3); color: var(--ink-3); }
 .bm-check .sub { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 4px; }
 .bm-check .land { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0; }
+.bm-check .bm-area { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; cursor: auto; }
+.bm-check .bm-area input { width: 84px; padding: 4px 8px; font-size: 15px; font-family: inherit; }
+.bm-check .bm-area-out { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 4px; }
+.bm-check .bm-area-out.ok { color: var(--ink); font-weight: 600; }
 .bm-check .land dt { color: var(--ink-3); white-space: nowrap; } .bm-check .land dd { margin: 0; }
 .bm-key { display: inline-block; vertical-align: middle; margin-right: 4px; width: 16px; height: 10px; }
 .bm-key.own { border: 2.5px solid var(--ink); }
@@ -244,6 +252,8 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
   .bm-basis { margin-right: 76px; }
   .bm-status { font-size: 16px; margin-right: 44px; }
   .bm-title.has-sel .bm-mode { display: none; }
+  .bm-tools { padding: 5px 12px; }
+  .bm-check .bm-area input { font-size: 16px; }
   .bm-seal { width: 70px; height: 70px; font-size: 14px; top: 44px; right: 0; }
   .bm-seal.ink { font-size: 13px; }
   .bm-cmp-h { font-size: 22px; }

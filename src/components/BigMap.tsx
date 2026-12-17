@@ -8,6 +8,7 @@ import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { ORD_TYPE, SEOUL_STATUS, sealOf as sealFor, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
 import { baseDisabled, initialBase, type Basemap } from "@/lib/basemap";
+import { areaLine } from "@/lib/area";
 
 type Role = "owner" | "guest" | "gu";
 const ROLE_LABEL: Record<Role, string> = { owner: "사장님", guest: "손님", gu: "구청" };
@@ -62,6 +63,8 @@ const OWN: [string, string, string][] = [
 const ROAD = "#fbfaf6";
 const WATER = "#b7d3e6";
 const SHOW_SHOPS = 13;
+/** 서울 경계 상자 [서남, 동북] — public/boundary/seoul.geojson 의 최소·최대 좌표 (「서울 전체 보기」) */
+const SEOUL_BOUNDS: [[number, number], [number, number]] = [[126.7644, 37.4282], [127.1838, 37.7015]];
 const NONE: Ord = { type: "none", name: "", label: "옥외영업 조례 없음" };
 
 function fillExpr(mode: Mode): ML.ExpressionSpecification {
@@ -86,6 +89,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const [role, setRole] = useState<Role>("owner");
   const [cmp, setCmp] = useState<Sel | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
+  /** ②줄 바깥 자리 면적 입력 — 화면 안 계산만, 가게가 바뀌면 비운다 */
+  const [area, setArea] = useState("");
   const [legendOpen, setLegendOpen] = useState(!initialId);
   const [cmpDist, setCmpDist] = useState(0);
   const [partnerPt, setPartnerPt] = useState<{ lon: number; lat: number } | null>(null);
@@ -145,12 +150,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         f.properties.t = o?.type ?? "none";
         f.properties.txt = `${f.properties.name}\n${ORD_TYPE[o?.type ?? "none"].label}\n음식점 ${n.toLocaleString()}곳`;
       }
-      const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), "rgba(0,0,0,0)"] as unknown as ML.ExpressionSpecification;
+      const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), ORD_TYPE.none.color] as unknown as ML.ExpressionSpecification;
 
       const m = new maplibregl.Map({
         container: el.current,
-        center: [center[1], center[0]], zoom: initialId ? 18 : 16.5, minZoom: 9.5, maxZoom: 19,
-        maxBounds: [[126.45, 37.28], [127.45, 37.85]],
+        center: [center[1], center[0]], zoom: initialId ? 18 : 16.5, minZoom: 9, maxZoom: 19,
+        // 휴대폰 세로 화면에서도 서울 전체(「서울 전체 보기」)가 들어오도록 위아래를 넉넉히 — 서울 밖은 mask 가 덮는다
+        maxBounds: [[126.40, 37.15], [127.55, 38.0]],
         localIdeographFontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
         attributionControl: { compact: true, customAttribution: "서울 열린데이터광장 일반·휴게음식점 인허가 · 국토교통부 토지이용계획·토지소유·GIS건물통합정보 · 행정안전부 도로명주소 도로구간" },
         style: {
@@ -398,7 +404,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   function topPad() { return ((document.querySelector(".bm-title") as HTMLElement | null)?.offsetHeight ?? 0) + 24; }
   // 고른 가게가 바뀌면 확인 항목 체크를 비우고, 비교할 옆 가게 거리를 미리 잰다
   useEffect(() => {
-    setDone({});
+    setDone({}); setArea("");
     const m = mapRef.current, pid = sel ? pair[sel.id] : undefined;
     // 데스크톱에서 가게를 고르면 범례를 접는다. 「범례」 클릭의 toggle 이벤트가 아직 처리 전이면 state 는 이미 false 라
     // React 가 DOM 을 건드리지 않아 열린 채 남는다 → DOM 도 직접 닫는다 (뒤늦은 toggle 은 닫힌 상태를 읽는다)
@@ -433,11 +439,24 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     setCmp({ ...(f.properties as unknown as Sel), lon, lat });
   };
   const closeSel = () => { setSel(null); setCmp(null); };
+  // 서울 전체 보기 — 확인서·비교를 닫고 서울 경계 전체가 들어오게 (구별 조례 색이 보이는 줌)
+  const showAll = () => {
+    closeSel(); pending.current = null;
+    const m = mapRef.current;
+    if (!m) return;
+    const pad = window.innerWidth > 640 ? { top: 40, bottom: 40, left: 440, right: 40 } : { top: topPad(), bottom: 56, left: 16, right: 16 };
+    // 가게를 고를 때 easeTo 로 남은 여백(padding)이 계산에 더해져 휴대폰에선 맞추지 못하므로, 여백 없이 카메라를 직접 계산해 옮긴다
+    const zero = { top: 0, bottom: 0, left: 0, right: 0 };
+    m.setPadding(zero);
+    const cam = m.cameraForBounds(SEOUL_BOUNDS, { padding: pad });
+    if (cam) m.easeTo({ center: cam.center, zoom: Math.min(cam.zoom ?? 10, SHOW_SHOPS - 1), padding: zero, duration: 700 });
+  };
   const verdictOf = (s: Sel) => { const o = ordOf(s.gu); return seoulVerdict(s.st, o.name || "이 구", o.label, s.z); };
 
   const isLimit = (st: SeoulStatus) => st === "limit23" || st === "limit22";
   const toggle = (k: string) => setDone((d) => ({ ...d, [k]: !d[k] }));
   const sealOf = sel ? sealFor(sel.st) : null;
+  const areaRes = areaLine(area, sel?.fa);
 
   return (
     <div className="bm" style={{ top }}>
@@ -481,6 +500,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             <button className={mode === "own" ? "on" : ""} aria-pressed={mode === "own"} onClick={() => setMode("own")}>땅 소유</button>
           </div>
         )}
+        <div className="bm-tools">
+          <button type="button" onClick={showAll}>서울 전체 보기</button>
+          <a href="/sources">데이터 출처</a>
+        </div>
       </div>
 
       <details ref={legendRef} className={`bm-legend${sel ? " has-sel" : ""}`} open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)}>
@@ -573,7 +596,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                   <tr className={done.a ? "done" : ""}>
                     <td className="k"><label><input type="checkbox" checked={!!done.a} onChange={() => toggle("a")} /><span><span className="no">②</span>영업장 면적 변경신고</span></label></td>
                     <td><a href={GOV24} target="_blank" rel="noreferrer">정부24에서 신청</a>
-                      <span className="sub">바깥 자리를 영업장에 넣으려면 신고하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조).{sel.fa ? ` 인허가에 등록된 면적 ${sel.fa}㎡ (참고).` : ""}</span></td>
+                      <span className="sub">바깥 자리를 영업장에 넣으려면 신고하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조).{sel.fa ? ` 인허가에 등록된 면적 ${sel.fa}㎡ (참고).` : ""}</span>
+                      <label className="bm-area"><span>바깥 자리 면적</span>
+                        <input type="text" inputMode="decimal" autoComplete="off" value={area} onChange={(e) => setArea(e.target.value)} aria-describedby="bm-area-out" />㎡</label>
+                      <span id="bm-area-out" className={`bm-area-out${areaRes.ok ? " ok" : ""}`} aria-live="polite">{areaRes.text}</span></td>
                   </tr>
                   <tr className={done.l ? "done" : ""}>
                     <td className="k"><label><input type="checkbox" checked={!!done.l} onChange={() => toggle("l")} /><span><span className="no">③</span>바깥 자리 땅 주인</span></label></td>
@@ -584,6 +610,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                       </dl>
                       <span className="sub">준비 서류 후보: 가게 땅에 놓으면 그 땅을 쓸 권한(임대차·사용 승낙 등) / 도로에 놓으면 구청 도로점용 허가</span>
                     </td>
+                  </tr>
+                  <tr className={done.c ? "done" : ""}>
+                    <td className="k"><label><input type="checkbox" checked={!!done.c} onChange={() => toggle("c")} /><span><span className="no">④</span>상권 협약</span></label></td>
+                    <td>협약 확인 필요 — 달빛야장 같은 상권 사업 구역이면 상생협약 내용을 구청 상권 담당에 확인</td>
                   </tr>
                 </tbody>
               </table>

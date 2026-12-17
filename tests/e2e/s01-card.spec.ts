@@ -50,7 +50,7 @@ test.describe("확인서 @S-01", () => {
   test("REQ-D04 @S-01 확인할 항목 표 ①조례 시간 ②영업장 면적 변경신고 ③바깥 자리 땅 주인 + 체크하면 취소선", async ({ page }) => {
     await expect(panel(page).getByRole("heading", { name: "바깥 자리 준비: 확인할 항목" })).toBeVisible();
     const rows = page.locator("table.bm-check tr");
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4); // S-02 REQ-D05 가 ④상권 협약 줄을 더함 (④ 내용은 s02-card.spec.ts)
     await expect(rows.nth(0)).toContainText("①조례 시간");
     await expect(rows.nth(0)).toContainText("밤 11시 ~ 아침 7시 바깥 영업 금지");
     await expect(rows.nth(1)).toContainText("②영업장 면적 변경신고");

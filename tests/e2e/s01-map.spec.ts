@@ -54,17 +54,22 @@ test.describe("지도 @S-01", () => {
       for (let i = 2; i < expr.length - 1; i += 2) pairs[expr[i] as string] = expr[i + 1];
       const rendered = [...new Set(m.queryRenderedFeatures({ layers: ["gu-type"] }).map((f: any) => f.properties.code))] as string[];
       const byName = Object.fromEntries(gu.features.map((f: any) => [f.properties.name, f.properties.code]));
-      return { head: expr.slice(0, 2), pairs, rendered, types: Object.fromEntries(rendered.map((k) => [k, st.ordinances[k]?.type])), byName };
+      return { head: expr.slice(0, 2), fallback: expr[expr.length - 1], pairs, rendered, types: Object.fromEntries(rendered.map((k) => [k, st.ordinances[k]?.type])), byName };
     });
     expect(c.head).toEqual(["match", ["get", "code"]]);
     expect(c.types[c.byName["관악구"]]).toBe("auto");
     expect(c.pairs[c.byName["관악구"]]).toBe(ORD_TYPE.auto.color);
     expect(c.types[c.byName["노원구"]]).toBe("disc");
     expect(c.pairs[c.byName["노원구"]]).toBe(ORD_TYPE.disc.color);
-    // 조례가 있는 구(5곳)는 모두 그 유형 색. 조례 없는 구(20곳)는 표현식 기본값으로 칠해진다 — 범례 「옥외영업 조례 없음」 색과의 관계는 갭으로 기록(progress S-01 리뷰 반영)
+    // 조례가 있는 구(5곳)는 모두 그 유형 색. 조례 없는 구(20곳)는 표현식 기본값
     const withOrd = c.rendered.filter((k) => c.types[k]);
     expect(withOrd).toHaveLength(5);
     for (const code of withOrd) expect(c.pairs[code], code).toBe(ORD_TYPE[c.types[code]].color);
+    // 조례 없는 구(20곳)는 표현식 기본값 = 범례 「옥외영업 조례 없음」 색 (투명 아님 — S-02 에서 고침)
+    const noOrd = c.rendered.filter((k) => !c.types[k]);
+    expect(noOrd).toHaveLength(20);
+    expect(c.pairs[noOrd[0]]).toBeUndefined();
+    expect(c.fallback).toBe(ORD_TYPE.none.color);
     const legend = page.locator("details.bm-legend");
     if (!(await legend.evaluate((d) => (d as HTMLDetailsElement).open))) await legend.locator("summary").click();
     await expect(legend.locator(".bm-lh")).toHaveText("구별 옥외영업(야장) 조례");
