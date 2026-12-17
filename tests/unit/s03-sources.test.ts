@@ -8,10 +8,11 @@ const stats = JSON.parse(readFileSync("public/boundary/seoul-shops-stats.json", 
 
 describe("S-03 데이터 출처 단일 소스", () => {
   it("REQ-G02 출처마다 이름·제공 기관·받는 방식·쓰는 곳이 있고, 기준일 칸이 있다", () => {
-    expect(SOURCES.length).toBeGreaterThanOrEqual(14);
+    expect(SOURCES.length).toBeGreaterThanOrEqual(15);
+    expect(SOURCES.map((s) => s.id)).toContain("food_sanitation_rule");
     for (const s of SOURCES) {
       for (const k of ["name", "org", "method", "usedFor"] as const) expect(s[k].trim(), `${s.id}.${k}`).not.toBe("");
-      expect(typeof s.at).toBe("string");
+      expect(s.at.trim(), `${s.id}.at`).not.toBe("");
     }
     expect(new Set(SOURCES.map((s) => s.id)).size).toBe(SOURCES.length);
   });

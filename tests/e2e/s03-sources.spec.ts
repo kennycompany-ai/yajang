@@ -24,6 +24,13 @@ test.describe("데이터 출처 @S-03", () => {
       await expect(row).toContainText(s.name);
       await expect(row).toContainText(s.org);
       await expect(row).toContainText(s.usedFor);
+      for (const k of [2, 3]) {
+        const t = (await row.locator("td").nth(k).innerText()).trim();
+        expect(t, `${s.id} 칸 ${k}`).not.toBe("");
+        expect(t, `${s.id} 칸 ${k}`).not.toBe("—");
+      }
+      await expect(row.locator("td").nth(2)).toHaveText(s.method);
+      await expect(row.locator("td").nth(3)).toHaveText(s.at);
       await expect(row.getByText("서울 열린데이터", { exact: true })).toHaveCount(s.seoulOpenData ? 1 : 0);
     }
     await expect(page.getByRole("link", { name: "지도로 돌아가기" })).toHaveAttribute("href", "/");

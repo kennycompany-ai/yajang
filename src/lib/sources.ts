@@ -1,6 +1,6 @@
 // 데이터 출처 — /sources 화면·README 표·지도 출처 문구의 단일 소스 (CONSTITUTION §1)
 // 기준일·수집일은 레포 안 근거로만 적는다: public/boundary/seoul-shops-stats.json(fetched_at),
-// src/data/namhyeon.json(sources), data-pipeline/ 스크립트 주석·cache 파일. 근거가 없으면 빈 문자열.
+// src/data/namhyeon.json(sources), data-pipeline/ 스크립트 주석·cache 파일, 원본 파일 이름(지휘자 확인 2026-12-18).
 import { SEOUL_STATUS, type SeoulStatus } from "./seoul";
 
 export type Source = {
@@ -9,7 +9,7 @@ export type Source = {
   org: string;
   /** 받는 방식 */
   method: string;
-  /** 기준일·수집일 (근거 없으면 "") */
+  /** 기준일·수집일 */
   at: string;
   /** 쓰는 곳 */
   usedFor: string;
@@ -34,9 +34,9 @@ export const SOURCES: Source[] = [
     at: "2026-07-31 기준 · 2026-12-07 수집", usedFor: "구청 화면 시간대별 인구", seoulOpenData: true,
     url: "https://data.seoul.go.kr/dataList/OA-14991/S/1/datasetView.do" },
   { id: "subway_master", name: "서울시 역사마스터 정보 (subwayStationMaster)", org: SEOUL, method: "Open API",
-    at: "", usedFor: "지도 지하철역 위치", seoulOpenData: true },
+    at: "2026-12-18 수집", usedFor: "지도 지하철역 위치", seoulOpenData: true },
   { id: "subway_line", name: "노선별 지하철역 정보 (SearchSTNBySubwayLineInfo)", org: SEOUL, method: "Open API",
-    at: "", usedFor: "지도 지하철역 노선 표시", seoulOpenData: true },
+    at: "2026-12-18 수집", usedFor: "지도 지하철역 노선 표시", seoulOpenData: true },
   { id: "landuse", name: "토지이용계획정보 (용도지역)", org: "국토교통부 (브이월드 공간정보 다운로드)", method: "파일 내려받기 (CSV)",
     at: "2026-12-09 기준", usedFor: "가게 자리 용도지역 — 판정 기준 · 지도 용도지역 색", seoulOpenData: false,
     url: "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=14" },
@@ -44,14 +44,17 @@ export const SOURCES: Source[] = [
     at: "2026-10-27 기준", usedFor: "땅 주인 구분 · 가게 앞 땅과 맞닿은 도로", seoulOpenData: false,
     url: "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=12" },
   { id: "gis_building", name: "GIS건물통합정보", org: "국토교통부 (브이월드 공간정보 다운로드)", method: "파일 내려받기 (SHP)",
-    at: "", usedFor: "지도 건물", seoulOpenData: false },
+    at: "2026-12-09 기준", usedFor: "지도 건물", seoulOpenData: false },
   { id: "building_ledger", name: "건축물대장 지역지구구역 (getBrJijiguInfo)", org: "국토교통부 (공공데이터포털)", method: "Open API",
     at: "남현동 2026-12-07 · 중구 예시 2026-12-17 수집", usedFor: "용도지역 대조 (사례 검증)", seoulOpenData: false,
     url: "https://www.data.go.kr/data/15134735/openapi.do" },
   { id: "road", name: "도로명주소 도로구간", org: "행정안전부", method: "파일 내려받기 (SHP)",
-    at: "", usedFor: "지도 도로 이름·선", seoulOpenData: false },
+    at: "2026-12월분 기준", usedFor: "지도 도로 이름·선", seoulOpenData: false },
   { id: "ordinance", name: "자치법규 — 구별 식품접객업 옥외영업 조례", org: "법제처 (국가법령정보센터)", method: "자치법규 검색 · Open API(조례 원문)",
     at: "2026-12-17 확인 · 관악구 원문 2026-12-07 수집", usedFor: "구별 조례 유형 · 판정 시간 · 근거 조문", seoulOpenData: false },
+  { id: "food_sanitation_rule", name: "식품위생법 시행규칙 (2026-09-01 시행)", org: "법제처 (국가법령정보센터)", method: "Open API (법령 원문)",
+    at: "2026-12-07 수집", usedFor: "옥외영업 관련 조문 (제42조①13호·제43조①2호)", seoulOpenData: false,
+    url: "https://www.law.go.kr/법령/식품위생법시행규칙" },
   { id: "seongdong_notice", name: "성동구 식품접객업 옥외영업 조례 제정 입법예고", org: "성동구", method: "입법예고 공고 확인",
     at: "2026-12-17 입법예고 (의견 2027-01-06까지)", usedFor: "성동구 「조례 제정 예고 중」 판정", seoulOpenData: false },
   { id: "vworld_base", name: "브이월드 배경지도 (일반·항공사진)", org: "국토교통부 (브이월드)", method: "WMTS — 지도 볼 때 받음",

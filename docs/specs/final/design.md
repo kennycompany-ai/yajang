@@ -80,3 +80,5 @@ yajang/
 | S-01 | `src/lib/basemap.ts` 에 `initialBase` 만 | `baseDisabled(b, key)` 도 추가, BigMap 바탕 버튼 disabled·title 에 사용 | C03 「브이월드 두 버튼 누를 수 없음」을 unit 으로 확인. 동작 동일 | 지휘자 2026-12-18 |
 | S-01 | BigMap 변경 없음(회귀 테스트만) | BigMap 최소 수정 — 시작 바탕 `initialBase`·버튼 `baseDisabled`·`window.__bm`(NODE_ENV≠production 에서만)·도장 `sealOf`(seoul.ts) 사용. S-02 는 이 위에서 시작 | 테스트가 지도 상태를 읽고 C03·D02 를 unit 으로 확인 | 지휘자 2026-12-18 |
 | S-01 | D10 검사 = seoul.ts·BigMap.tsx | D10 검사 범위 = `src/app/**`·`src/components/**` 의 .ts/.tsx 전체 + `src/lib/seoul.ts` (주석 포함). `/gu/rules` 문구 「옥외영업 가능 여부」→「옥외영업을 할 수 있는지」 | 화면 문구 전체에 금지어가 없음을 보장 | 지휘자 2026-12-18 |
+| S-03 | `/sources` 에 판정 상태별 가게 수 (SEOUL_STATUS 전체) | `seoul-shops-stats.json` `total` 에 있는 상태만 표시 — 현재 limit22 없음 → 6개 | stats 값 그대로(G03·G04). 없는 상태를 0으로 지어내지 않음 | 지휘자 2026-12-18 |
+| S-03 | 스크린샷 별도 저장 | e2e 가 `SCREENS=1` 일 때만 `docs/screens/S-03-*.png` 저장 | 평소 검증에서 추적 파일이 바뀌지 않게 | 지휘자 2026-12-18 |
