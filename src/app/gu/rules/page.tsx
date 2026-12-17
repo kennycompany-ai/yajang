@@ -110,7 +110,7 @@ export default async function RulesPage({
                 <p className="muted">용도지역 {e.zones.join(" · ")} (건축물대장)</p>
                 <p>{after.text}</p>
                 {changed && before.text !== after.text && <p className="muted">초안 그대로라면: {before.text}</p>}
-                <p className="muted">옥외영업 가능 여부(신고·시설기준 별표 1·2)는 별도 확인</p>
+                <p className="muted">옥외영업을 할 수 있는지(신고·시설기준 별표 1·2)는 별도 확인</p>
               </div>
             );
           })}

@@ -6,9 +6,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { ORD_TYPE, SEOUL_STATUS, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
+import { ORD_TYPE, SEOUL_STATUS, sealOf as sealFor, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
+import { baseDisabled, initialBase, type Basemap } from "@/lib/basemap";
 
-type Basemap = "vworld" | "satellite" | "own";
 type Role = "owner" | "guest" | "gu";
 const ROLE_LABEL: Record<Role, string> = { owner: "사장님", guest: "손님", gu: "구청" };
 const GOV24 = "https://www.gov.kr/search?srhQuery=" + encodeURIComponent("식품관련영업 신고사항 변경신고");
@@ -89,11 +89,12 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const [legendOpen, setLegendOpen] = useState(!initialId);
   const [cmpDist, setCmpDist] = useState(0);
   const [partnerPt, setPartnerPt] = useState<{ lon: number; lat: number } | null>(null);
-  const [base, setBase] = useState<Basemap>(vworldKey ? defaultBasemap : "own");
+  const [base, setBase] = useState<Basemap>(initialBase(vworldKey, defaultBasemap));
   const [notice, setNotice] = useState("");
   const baseRef = useRef(base);
   baseRef.current = base;
   const el = useRef<HTMLDivElement>(null);
+  const legendRef = useRef<HTMLDetailsElement>(null);
   const mapRef = useRef<ML.Map | null>(null);
   const [mode, setMode] = useState<Mode>("zone");
   const [sel, setSel] = useState<Sel | null>(null);
@@ -333,7 +334,11 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         }
       });
       m.on("sourcedata", (e) => { if (e.sourceId?.startsWith("v-") && e.isSourceLoaded) vErr = 0; });
-      m.on("load", () => { mapRef.current = m; setReady(true); });
+      m.on("load", () => {
+        mapRef.current = m; setReady(true);
+        // 테스트가 줌·중심·레이어를 읽는 조회용 핸들 (design.md §8) — 운영 빌드에는 두지 않는다
+        if (process.env.NODE_ENV !== "production") (window as unknown as { __bm?: unknown }).__bm = { map: m, ready: true };
+      });
     })();
     return () => { map?.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -395,7 +400,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   useEffect(() => {
     setDone({});
     const m = mapRef.current, pid = sel ? pair[sel.id] : undefined;
-    if (sel && window.innerWidth > 640) setLegendOpen(false);
+    // 데스크톱에서 가게를 고르면 범례를 접는다. 「범례」 클릭의 toggle 이벤트가 아직 처리 전이면 state 는 이미 false 라
+    // React 가 DOM 을 건드리지 않아 열린 채 남는다 → DOM 도 직접 닫는다 (뒤늦은 toggle 은 닫힌 상태를 읽는다)
+    if (sel && window.innerWidth > 640) { setLegendOpen(false); if (legendRef.current) legendRef.current.open = false; }
     if (!m || !sel || !pid) { setCmpDist(0); setPartnerPt(null); return; }
     const f = m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], pid] })[0];
     if (!f) { setCmpDist(0); setPartnerPt(null); return; }
@@ -429,10 +436,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const verdictOf = (s: Sel) => { const o = ordOf(s.gu); return seoulVerdict(s.st, o.name || "이 구", o.label, s.z); };
 
   const isLimit = (st: SeoulStatus) => st === "limit23" || st === "limit22";
-  const seal = (st: SeoulStatus): [string, boolean] | null =>
-    isLimit(st) ? ["조례상", true] : st === "disc" ? ["재량", false] : st === "plan" ? ["예고", false] : st === "unknown" ? ["확인 필요", false] : null;
   const toggle = (k: string) => setDone((d) => ({ ...d, [k]: !d[k] }));
-  const sealOf = sel ? seal(sel.st) : null;
+  const sealOf = sel ? sealFor(sel.st) : null;
 
   return (
     <div className="bm" style={{ top }}>
@@ -443,8 +448,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
 
       <div className="bm-base" role="group" aria-label="바탕지도">
         {(["vworld", "satellite", "own"] as Basemap[]).map((b) => (
-          <button key={b} className={base === b ? "on" : ""} aria-pressed={base === b} disabled={b !== "own" && !vworldKey}
-            title={b !== "own" && !vworldKey ? "브이월드 인증키 설정 전" : undefined}
+          <button key={b} className={base === b ? "on" : ""} aria-pressed={base === b} disabled={baseDisabled(b, vworldKey)}
+            title={baseDisabled(b, vworldKey) ? "브이월드 인증키 설정 전" : undefined}
             onClick={() => { setNotice(""); setBase(b); }}>{BASE_LABEL[b]}</button>
         ))}
       </div>
@@ -478,7 +483,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         )}
       </div>
 
-      <details className={`bm-legend${sel ? " has-sel" : ""}`} open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)}>
+      <details ref={legendRef} className={`bm-legend${sel ? " has-sel" : ""}`} open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)}>
         <summary>범례</summary>
         <div className="body">
           {showShops ? (

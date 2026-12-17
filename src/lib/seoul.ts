@@ -31,3 +31,12 @@ export function seoulVerdict(st: SeoulStatus, guName: string, ordLabel: string |
     default: return { head: "확인 필요", basis: `${guName} 조례는 용도지역에 따라 다른데, 이 자리의 용도지역을 찾지 못함 — 구청 확인 필요` };
   }
 }
+
+/** 확인서 도장 — [글자, 주홍(금지)인가]. 제한 없음·조례 없음은 도장 없음 (REQ-D02) */
+export function sealOf(st: SeoulStatus): [string, boolean] | null {
+  if (st === "limit23" || st === "limit22") return ["조례상", true];
+  if (st === "disc") return ["재량", false];
+  if (st === "plan") return ["예고", false];
+  if (st === "unknown") return ["확인 필요", false];
+  return null;
+}
