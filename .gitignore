@@ -39,3 +39,5 @@ next-env.d.ts
 data-pipeline/cache/parcels.json
 data-pipeline/cache/licensed_*.json
 basemap/*.pmtiles
+data-pipeline/cache/seoul_shops_all.json
+basemap/shops-index.json

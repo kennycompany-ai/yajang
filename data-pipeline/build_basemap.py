@@ -56,7 +56,7 @@ T = tf(5186)
 def parcels():
     for sr in shapefile.Reader(own_shp, encoding="cp949").iterShapeRecords():
         r = sr.record
-        yield T(shape(sr.shape.__geo_interface__)), {"j": r[5], "jm": r[20], "o": own(r[8] or "", int(r[9] or 0)), "z": zone(r[0])}
+        yield T(shape(sr.shape.__geo_interface__)), {"p": r[0], "j": r[5], "jm": r[20], "o": own(r[8] or "", int(r[9] or 0)), "z": zone(r[0])}
 dump("parcels.geojsonl", parcels())
 
 # 3) 건물 (EPSG:5186) — 주용도·지상층수

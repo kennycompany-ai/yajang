@@ -1,19 +1,24 @@
 "use client";
 // 전체 화면 지도 — 끌기·확대·필지 강조가 필요한 실시간 상호작용이라 클라이언트 컴포넌트 예외.
-// 바탕 = 우리 서버가 공공 SHP(필지·건물·도로명주소 도로구간)로 구운 벡터 타일(/tiles). 외부 지도 서버 없음.
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+// 바탕·가게 = 우리 서버가 공공 SHP·서울 열린데이터로 구운 벡터 타일(/tiles). 외부 지도 서버 없음.
+// 축소: 25개 구를 옥외영업 조례 유형 색으로 / 확대(13~): 서울 전체 일반·휴게음식점 점.
+import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { ORD_TYPE, SEOUL_STATUS, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
 
-export type MapShop = {
-  id: string; name: string; biz: string; lat: number; lon: number; st: string; addr: string;
-  zones: string[]; head: string; basis: string; lic: string | null;
-  land: {
-    pnu: string; jibun: string; jimok: string; own: string; area: number;
-    roads: { jibun: string; own: string }[]; note: string | null; geo: GeoJSON.Geometry[];
-  } | null;
-};
 type Mode = "zone" | "own";
+type Ord = { type: string; name: string; label: string };
+type Stats = {
+  fetched_at: string; mapped: number; total: Record<string, number>;
+  by_gu: Record<string, Record<string, number>>; ordinances: Record<string, Ord>;
+  services: Record<string, { kind: string; open: number }>;
+};
+type Sel = {
+  id: string; n: string; k: string; b: string; st: SeoulStatus; gu: string; z: string; p: string; j: string;
+  jm: string; o: string; ar: number; rd: string; nt: string; fa: string; a: string; lon: number; lat: number;
+};
+type Hit = { id: string; n: string; a: string; lon: number; lat: number; st: SeoulStatus; k: string };
 
 const ZONE: [string, string, string][] = [
   ["il", "일반주거지역", "#f6d860"],
@@ -34,78 +39,102 @@ const OWN: [string, string, string][] = [
 ];
 const ROAD = "#ffffff";
 const WATER = "#b7d3e6";
+const SHOW_SHOPS = 13;
+const NONE: Ord = { type: "none", name: "", label: "옥외영업 조례 없음" };
 
 function fillExpr(mode: Mode): ML.ExpressionSpecification {
+  const water = ["in", ["get", "jm"], ["literal", ["하천", "유지"]]];
   if (mode === "zone") {
-    return ["case", ["==", ["get", "jm"], "도로"], ROAD, ["in", ["get", "jm"], ["literal", ["하천", "유지"]]], WATER,
+    return ["case", ["==", ["get", "jm"], "도로"], ROAD, water, WATER,
       ["match", ["get", "z"], ...ZONE.flatMap(([k, , c]) => [k, c]), "#e4e1da"]] as unknown as ML.ExpressionSpecification;
   }
-  return ["case", ["in", ["get", "jm"], ["literal", ["하천", "유지"]]], WATER, ["match", ["get", "o"], ...OWN.flatMap(([k, , c]) => [k, c]), "#dcdcdc"]] as unknown as ML.ExpressionSpecification;
+  return ["case", water, WATER, ["match", ["get", "o"], ...OWN.flatMap(([k, , c]) => [k, c]), "#dcdcdc"]] as unknown as ML.ExpressionSpecification;
+}
+const stColor = ["match", ["get", "st"], ...Object.entries(SEOUL_STATUS).flatMap(([k, v]) => [k, v.color]), "#999"] as unknown as ML.ExpressionSpecification;
+
+function roadsOf(rd: string) {
+  return rd ? rd.split(";").map((x) => { const [p, j, o] = x.split("|"); return { p, j, o }; }) : [];
 }
 
-export default function BigMap({
-  shops, status, counts, center, examples,
-}: {
-  shops: MapShop[]; status: Record<string, { label: string; color: string }>;
-  counts: Record<string, number>; center: [number, number]; examples: string[]; area?: string;
-}) {
+export default function BigMap({ detailIds, center }: { detailIds: string[]; center: [number, number] }) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<ML.Map | null>(null);
   const [mode, setMode] = useState<Mode>("zone");
-  const [sel, setSel] = useState<MapShop | null>(null);
+  const [sel, setSel] = useState<Sel | null>(null);
   const [q, setQ] = useState("");
+  const [hits, setHits] = useState<Hit[]>([]);
   const [top, setTop] = useState(50);
   const [ready, setReady] = useState(false);
-  const byId = useMemo(() => new Map(shops.map((s) => [s.id, s])), [shops]);
+  const [zoom, setZoom] = useState(16.5);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const pending = useRef<string | null>(null);
+  const detail = useRef(new Set(detailIds));
 
-  const hits = useMemo(() => {
-    const t = q.replace(/\s+/g, "").toLowerCase();
-    if (!t) return [];
-    return shops.filter((s) => (s.name + s.addr + s.biz).replace(/\s+/g, "").toLowerCase().includes(t)).slice(0, 8);
-  }, [q, shops]);
+  const ordOf = (gu: string): Ord => stats?.ordinances[gu] ?? NONE;
+
+  // 검색 — 서울 전체 색인(서버)
+  useEffect(() => {
+    const t = q.trim();
+    if (!t) { setHits([]); return; }
+    const h = setTimeout(async () => {
+      try { const r = await fetch(`/api/search?q=${encodeURIComponent(t)}`); setHits(r.ok ? await r.json() : []); } catch { setHits([]); }
+    }, 200);
+    return () => clearTimeout(h);
+  }, [q]);
 
   useEffect(() => {
     const h = document.querySelector("header") as HTMLElement | null;
     if (h) setTop(h.offsetHeight);
     let map: ML.Map | undefined;
     (async () => {
+      const st: Stats = await fetch("/boundary/seoul-shops-stats.json").then((r) => r.json());
+      setStats(st);
       const maplibregl = await import("maplibre-gl");
       // 번들러가 worker 상대경로를 못 찾아서, public 에 둔 같은 버전 worker 를 지정 (maplibre-gl 6.22.0)
       maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
       if (!el.current) return;
       const origin = window.location.origin;
+      // 구 이름표: 조례 유형 + 가게 수
+      const gl = await fetch("/boundary/seoul-gu-label.geojson").then((r) => r.json());
+      const nameToCode = Object.fromEntries(
+        ((await fetch("/boundary/seoul-gu.geojson").then((r) => r.json())).features as { properties: { code: string; name: string } }[])
+          .map((f) => [f.properties.name, f.properties.code]));
+      for (const f of gl.features) {
+        const code = nameToCode[f.properties.name];
+        const o = st.ordinances[code];
+        const c = st.by_gu[code] ?? {};
+        const n = Object.entries(c).filter(([k]) => !k.startsWith("k:")).reduce((a, [, v]) => a + v, 0);
+        f.properties.t = o?.type ?? "none";
+        f.properties.txt = `${f.properties.name}\n${ORD_TYPE[o?.type ?? "none"].label}\n음식점 ${n.toLocaleString()}곳`;
+      }
+      const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), ORD_TYPE.none.color] as unknown as ML.ExpressionSpecification;
+
       const m = new maplibregl.Map({
         container: el.current,
         center: [center[1], center[0]], zoom: 16.5, minZoom: 9.5, maxZoom: 19,
         maxBounds: [[126.45, 37.28], [127.45, 37.85]],
         localIdeographFontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
-        attributionControl: { compact: true, customAttribution: "바탕: 국토교통부 토지소유·GIS건물통합정보, 행정안전부 도로명주소 도로구간" },
+        attributionControl: { compact: true, customAttribution: "서울 열린데이터광장 일반·휴게음식점 인허가 · 국토교통부 토지이용계획·토지소유·GIS건물통합정보 · 행정안전부 도로명주소 도로구간" },
         style: {
           version: 8,
           glyphs: `${origin}/fonts/{fontstack}/{range}.pbf`,
           sources: {
             base: { type: "vector", tiles: [`${origin}/tiles/{z}/{x}/{y}`], minzoom: 10, maxzoom: 16 },
-            shops: {
-              type: "geojson",
-              data: { type: "FeatureCollection", features: shops.map((s) => ({
-                type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] },
-                properties: { id: s.id, name: s.name, st: s.st, ex: examples.includes(s.id) ? 1 : 0 },
-              })) },
-            },
-            hi: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
             // 서울·구 경계 — 토지소유 필지를 구별로 합쳐 만든 것 (data-pipeline/build_boundary.py)
             seoul: { type: "geojson", data: `${origin}/boundary/seoul.geojson` },
             mask: { type: "geojson", data: `${origin}/boundary/seoul-mask.geojson` },
             gu: { type: "geojson", data: `${origin}/boundary/seoul-gu.geojson` },
+            gulabel: { type: "geojson", data: gl },
             water: { type: "geojson", data: `${origin}/boundary/seoul-water.geojson` },
-            gulabel: { type: "geojson", data: `${origin}/boundary/seoul-gu-label.geojson` },
           },
           layers: [
             { id: "bg", type: "background", paint: { "background-color": "#dedad2" } },
             { id: "seoul-fill", type: "fill", source: "seoul", paint: { "fill-color": "#f7f5f0" } },
-            { id: "water", type: "fill", source: "water", paint: { "fill-color": "#b7d3e6" } },
-            { id: "parcel-fill", type: "fill", source: "base", "source-layer": "parcels",
-              paint: { "fill-color": fillExpr("zone"), "fill-opacity": 0.55 } },
+            { id: "gu-type", type: "fill", source: "gu", maxzoom: SHOW_SHOPS + 0.5,
+              paint: { "fill-color": guTypeExpr, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.85, SHOW_SHOPS + 0.5, 0] } },
+            { id: "water", type: "fill", source: "water", paint: { "fill-color": WATER } },
+            { id: "parcel-fill", type: "fill", source: "base", "source-layer": "parcels", minzoom: SHOW_SHOPS,
+              paint: { "fill-color": fillExpr("zone"), "fill-opacity": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, SHOW_SHOPS + 0.7, 0.55] } },
             { id: "parcel-line", type: "line", source: "base", "source-layer": "parcels", minzoom: 15,
               paint: { "line-color": "#8a8478", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.2, 18, 0.8], "line-opacity": 0.6 } },
             { id: "bldg", type: "fill", source: "base", "source-layer": "bldg", minzoom: 14,
@@ -119,50 +148,69 @@ export default function BigMap({
               paint: { "line-color": "#6b655a", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 15, 1.6], "line-dasharray": [3, 2], "line-opacity": 0.8 } },
             { id: "seoul-line", type: "line", source: "seoul",
               paint: { "line-color": "#2f2b25", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 4] } },
-            { id: "hi-fill", type: "fill", source: "hi", filter: ["==", ["get", "k"], "road"], paint: { "fill-color": "#2f6fdb", "fill-opacity": 0.18 } },
-            { id: "hi-road", type: "line", source: "hi", filter: ["==", ["get", "k"], "road"], paint: { "line-color": "#2f6fdb", "line-width": 3, "line-dasharray": [2, 1.5] } },
-            { id: "hi-own", type: "line", source: "hi", filter: ["==", ["get", "k"], "own"], paint: { "line-color": "#111", "line-width": 3.5 } },
-            { id: "road-name", type: "symbol", source: "base", "source-layer": "roads",
+            { id: "hi-road-fill", type: "fill", source: "base", "source-layer": "parcels", filter: ["in", ["get", "p"], ["literal", []]],
+              paint: { "fill-color": "#2f6fdb", "fill-opacity": 0.18 } },
+            { id: "hi-road", type: "line", source: "base", "source-layer": "parcels", filter: ["in", ["get", "p"], ["literal", []]],
+              paint: { "line-color": "#2f6fdb", "line-width": 3, "line-dasharray": [2, 1.5] } },
+            { id: "hi-own", type: "line", source: "base", "source-layer": "parcels", filter: ["==", ["get", "p"], ""],
+              paint: { "line-color": "#111", "line-width": 3.5 } },
+            { id: "road-name", type: "symbol", source: "base", "source-layer": "roads", minzoom: 12,
               filter: ["<=", ["get", "c"], ["step", ["zoom"], 2, 14, 3, 16, 4]],
               layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["sans"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 18, 14], "symbol-spacing": 400 },
               paint: { "text-color": "#4a463f", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
-            { id: "gu-name", type: "symbol", source: "gulabel", maxzoom: 14,
-              layout: { "text-field": ["get", "name"], "text-font": ["sans"], "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 13, 16] },
-              paint: { "text-color": "#3a362f", "text-halo-color": "#fff", "text-halo-width": 2 } },
-            { id: "shop", type: "circle", source: "shops",
+            { id: "shop", type: "circle", source: "base", "source-layer": "shops", minzoom: SHOW_SHOPS,
               paint: {
-                "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2.5, 16, ["case", ["==", ["get", "ex"], 1], 8, 6], 19, 10],
-                "circle-color": ["match", ["get", "st"], ...Object.entries(status).flatMap(([k, v]) => [k, v.color]), "#999"] as unknown as ML.ExpressionSpecification,
-                "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
+                "circle-radius": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 1.6, 15, 3.5, 17, 6, 19, 9],
+                "circle-color": stColor,
+                "circle-stroke-color": "#fff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, 15, 1, 17, 1.5],
               } },
-            { id: "shop-name", type: "symbol", source: "shops", minzoom: 17.5,
-              layout: { "text-field": ["get", "name"], "text-font": ["sans"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
+            { id: "shop-sel", type: "circle", source: "base", "source-layer": "shops", filter: ["==", ["get", "id"], ""],
+              paint: { "circle-radius": 10, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 3 } },
+            { id: "shop-name", type: "symbol", source: "base", "source-layer": "shops", minzoom: 17.5,
+              layout: { "text-field": ["get", "n"], "text-font": ["sans"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
               paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
+            { id: "gu-name", type: "symbol", source: "gulabel", maxzoom: SHOW_SHOPS,
+              layout: { "text-field": ["step", ["zoom"], ["get", "name"], 11, ["get", "txt"]], "text-font": ["sans"],
+                "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 12.5, 15], "text-line-height": 1.3 },
+              paint: { "text-color": "#2f2b25", "text-halo-color": "#fff", "text-halo-width": 2 } },
           ],
         },
       });
       map = m;
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-      m.on("click", "shop", (e) => {
-        const id = e.features?.[0]?.properties?.id as string | undefined;
-        const s = id ? byId.get(id) : undefined;
-        if (s) { setSel(s); e.preventDefault(); }
+      const toSel = (f: ML.MapGeoJSONFeature): Sel => {
+        const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
+        return { ...(f.properties as unknown as Sel), lon, lat };
+      };
+      m.on("click", "shop", (e) => { const f = e.features?.[0]; if (f) { setSel(toSel(f)); e.preventDefault(); } });
+      m.on("click", "gu-type", (e) => {
+        if (e.defaultPrevented) return;
+        m.easeTo({ center: e.lngLat, zoom: Math.max(m.getZoom() + 2, SHOW_SHOPS + 1), duration: 600 });
+        e.preventDefault();
       });
       m.on("click", (e) => { if (!e.defaultPrevented) setSel(null); });
       m.on("mouseenter", "shop", () => { m.getCanvas().style.cursor = "pointer"; });
       m.on("mouseleave", "shop", () => { m.getCanvas().style.cursor = ""; });
+      m.on("zoom", () => setZoom(m.getZoom()));
       const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "bm-tip", offset: 8 });
       m.on("zoomstart", () => tip.remove());
       m.on("mousemove", (e) => {
         const f = m.queryRenderedFeatures(e.point, { layers: ["shop", "parcel-fill"] });
         const shop = f.find((x) => x.layer.id === "shop");
         const p = f.find((x) => x.layer.id === "parcel-fill");
-        if (shop) tip.setLngLat(e.lngLat).setHTML(`<b>${shop.properties.name}</b>`).addTo(m);
+        if (shop) tip.setLngLat(e.lngLat).setHTML(`<b>${shop.properties.n}</b> · ${shop.properties.b}`).addTo(m);
         else if (p && m.getZoom() >= 15) {
           const z = ZONE.find(([k]) => k === p.properties.z)?.[1] ?? "용도지역 정보 없음";
           tip.setLngLat(e.lngLat).setHTML(`<b>${p.properties.j}</b> · ${p.properties.jm}<br>${z}<br>소유: ${p.properties.o}`).addTo(m);
         } else tip.remove();
+      });
+      // 검색으로 고른 가게: 이동이 끝나면 타일에서 찾아 선택
+      m.on("idle", () => {
+        const id = pending.current;
+        if (!id) return;
+        const f = m.queryRenderedFeatures({ layers: ["shop"], filter: ["==", ["get", "id"], id] })[0];
+        if (f) { pending.current = null; setSel(toSel(f)); }
       });
       m.on("load", () => { mapRef.current = m; setReady(true); });
     })();
@@ -171,87 +219,109 @@ export default function BigMap({
   }, []);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (map) map.setPaintProperty("parcel-fill", "fill-color", fillExpr(mode));
-    if (map) map.setPaintProperty("parcel-fill", "fill-opacity", mode === "zone" ? 0.55 : 0.7);
+    const m = mapRef.current;
+    if (!m) return;
+    m.setPaintProperty("parcel-fill", "fill-color", fillExpr(mode));
   }, [mode, ready]);
 
+  // 선택한 가게의 땅(검은 선)·맞닿은 도로(파란 점선) 강조 — 필지 번호로 바탕 타일에서 바로 찾는다
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const src = map.getSource("hi") as ML.GeoJSONSource;
-    const geo = sel?.land?.geo ?? [];
-    src.setData({ type: "FeatureCollection", features: geo.map((g, i) => ({ type: "Feature", geometry: g, properties: { k: i === 0 ? "own" : "road" } })) });
+    const m = mapRef.current;
+    if (!m) return;
+    const roads = sel ? roadsOf(sel.rd).map((r) => r.p) : [];
+    m.setFilter("hi-own", ["==", ["get", "p"], sel?.p ?? ""]);
+    m.setFilter("hi-road", ["in", ["get", "p"], ["literal", roads]]);
+    m.setFilter("hi-road-fill", ["in", ["get", "p"], ["literal", roads]]);
+    m.setFilter("shop-sel", ["==", ["get", "id"], sel?.id ?? ""]);
     if (!sel) return;
-    let [w, s, e, n] = [sel.lon, sel.lat, sel.lon, sel.lat];
-    const walk = (c: unknown): void => {
-      if (Array.isArray(c) && typeof c[0] === "number") { const [x, y] = c as number[]; w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
-      else if (Array.isArray(c)) c.forEach(walk);
-    };
-    geo.slice(0, 1).forEach((g) => walk((g as GeoJSON.Polygon).coordinates));
     const pad = window.innerWidth > 640 ? { top: 80, bottom: 80, left: 80, right: 420 } : { top: 80, bottom: window.innerHeight * 0.6, left: 40, right: 40 };
-    map.fitBounds([[w, s], [e, n]], { padding: pad, maxZoom: 18.5, duration: 600 });
+    if (m.getZoom() < 17.5) m.easeTo({ center: [sel.lon, sel.lat], zoom: 18, padding: pad, duration: 600 });
+    else m.easeTo({ center: [sel.lon, sel.lat], padding: pad, duration: 400 });
   }, [sel, ready]);
 
-  const pick = (s: MapShop) => { setSel(s); setQ(""); };
+  const pick = (h: Hit) => {
+    setQ(""); setHits([]);
+    pending.current = h.id;
+    mapRef.current?.flyTo({ center: [h.lon, h.lat], zoom: 18, duration: 900 });
+  };
+
+  const ord = sel ? ordOf(sel.gu) : null;
+  const v = sel && ord ? seoulVerdict(sel.st, ord.name || "이 구", ord.label, sel.z) : null;
+  const roads = sel ? roadsOf(sel.rd) : [];
+  const showShops = zoom >= SHOW_SHOPS;
 
   return (
     <div className="bm" style={{ top }}>
       <div ref={el} className="bm-map" />
 
       <div className="bm-search">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="가게 이름·주소 찾기 (예: 치킨)" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="서울 음식점·카페 이름이나 주소 찾기" />
         {hits.length > 0 && (
           <div className="bm-hits">
             {hits.map((s) => (
               <button key={s.id} onClick={() => pick(s)}>
-                <i style={{ background: status[s.st]?.color }} /> <b>{s.name}</b> <span>{s.addr}</span>
+                <i style={{ background: SEOUL_STATUS[s.st]?.color }} /> <b>{s.n}</b> <span>{s.a}</span>
               </button>
             ))}
           </div>
         )}
-        <div className="bm-mode">
-          <button className={mode === "zone" ? "on" : ""} onClick={() => setMode("zone")}>용도지역</button>
-          <button className={mode === "own" ? "on" : ""} onClick={() => setMode("own")}>땅 소유</button>
-        </div>
+        {showShops && (
+          <div className="bm-mode">
+            <button className={mode === "zone" ? "on" : ""} onClick={() => setMode("zone")}>용도지역</button>
+            <button className={mode === "own" ? "on" : ""} onClick={() => setMode("own")}>땅 소유</button>
+          </div>
+        )}
       </div>
 
       <div className="bm-legend">
-        <div className="bm-lh">가게 ({shops.length}곳 · 조례 판정)</div>
-        {(["limit23", "limit22", "free", "limit23est", "unknown"] as const).filter((k) => counts[k]).map((k) => (
-          <div key={k}><i className="dot" style={{ background: status[k].color }} />{status[k].label} <b>{counts[k]}</b></div>
-        ))}
-        <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역 (서울 전체)" : "바탕 = 땅 소유 (서울 전체)"}</div>
-        {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
-          <div key={k}><i className="sq" style={{ background: c }} />{label}</div>
-        ))}
+        {showShops ? (
+          <>
+            <div className="bm-lh">가게 (서울 {stats?.mapped.toLocaleString() ?? "…"}곳)</div>
+            {(Object.keys(SEOUL_STATUS) as SeoulStatus[]).filter((k) => stats?.total[k]).map((k) => (
+              <div key={k}><i className="dot" style={{ background: SEOUL_STATUS[k].color }} />{SEOUL_STATUS[k].label} <b>{stats?.total[k]?.toLocaleString()}</b></div>
+            ))}
+            <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역" : "바탕 = 땅 소유"}</div>
+            {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
+              <div key={k}><i className="sq" style={{ background: c }} />{label}</div>
+            ))}
+          </>
+        ) : (
+          <>
+            <div className="bm-lh">구별 옥외영업(야장) 조례</div>
+            {Object.entries(ORD_TYPE).map(([k, o]) => (
+              <div key={k}><i className="sq" style={{ background: o.color }} />{o.label}</div>
+            ))}
+            <div className="muted small">확대하면 서울 음식점·카페 {stats?.mapped.toLocaleString() ?? "…"}곳이 보입니다</div>
+          </>
+        )}
       </div>
 
-      {sel && (
+      {sel && v && (
         <aside className="bm-panel">
           <button className="bm-x" onClick={() => setSel(null)} aria-label="닫기">×</button>
-          <div className="bm-tag" style={{ background: status[sel.st]?.color }}>{status[sel.st]?.label}</div>
-          <h2>{sel.name}</h2>
-          <p className="muted">{sel.biz} · {sel.addr}</p>
-          <p className="bm-head">{sel.head}</p>
-          <p className="muted">{sel.basis}</p>
-          {sel.land && (
-            <>
-              <h3>가게 자리 땅 <span className="muted">(검은 선)</span></h3>
-              <dl>
-                <dt>지번</dt><dd>남현동 {sel.land.jibun} ({sel.land.jimok}, {Math.round(sel.land.area)}㎡)</dd>
-                <dt>소유</dt><dd>{sel.land.own}</dd>
-                <dt>용도지역</dt><dd>{sel.zones.join(" · ") || "-"}</dd>
-              </dl>
-              <h3>맞닿은 도로 <span className="muted">(파란 점선 = 그 도로 필지 전체)</span></h3>
-              {sel.land.roads.length === 0 ? <p className="muted">1m 안에 맞닿은 도로 필지 없음</p> : (
-                <dl>{sel.land.roads.map((r) => (<Fragment key={r.jibun}><dt>{r.jibun}</dt><dd>{r.own}</dd></Fragment>))}</dl>
-              )}
-              {sel.land.note && <p className="bm-note">{sel.land.note}</p>}
-              <p className="muted small">가게 앞 바깥 자리에 쓸 땅의 후보입니다. 실제 사용 권한은 구청 확인이 필요합니다.</p>
-            </>
+          <div className="bm-tag" style={{ background: SEOUL_STATUS[sel.st]?.color }}>{SEOUL_STATUS[sel.st]?.label}</div>
+          <h2>{sel.n}</h2>
+          <p className="muted">{sel.k} · {sel.b} · {sel.a}</p>
+          <p className="bm-head">{v.head}</p>
+          <p className="muted">{v.basis}</p>
+
+          <h3>바깥 자리를 쓰려면</h3>
+          <p className="small">구 조례와 관계없이 <b>신고해야 합법</b>입니다 — 기존 가게는 「영업장 면적 변경신고」에 바깥 자리를 넣고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조). 신고 없이 바깥에서 영업하면 「신고면적 외 영업」 위반입니다.</p>
+
+          <h3>가게 자리 땅 <span className="muted">(검은 선)</span></h3>
+          <dl>
+            <dt>지번</dt><dd>{sel.j} ({sel.jm}, {Math.round(sel.ar)}㎡)</dd>
+            <dt>소유</dt><dd>{sel.o}</dd>
+            <dt>용도지역</dt><dd>{sel.z || "-"}</dd>
+            {sel.fa && <><dt>신고 면적</dt><dd>{sel.fa}㎡ (인허가)</dd></>}
+          </dl>
+          <h3>맞닿은 도로 <span className="muted">(파란 점선 = 그 도로 필지 전체)</span></h3>
+          {roads.length === 0 ? <p className="muted">1m 안에 맞닿은 도로 필지 없음</p> : (
+            <dl>{roads.map((r) => (<Fragment key={r.p}><dt>{r.j}</dt><dd>{r.o}</dd></Fragment>))}</dl>
           )}
-          <a className="btn" href={`/shop/${encodeURIComponent(sel.id)}`}>근거 조문·자세히 →</a>
+          {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
+          <p className="muted small">가게 앞 바깥 자리에 쓸 땅의 후보입니다. 도로 위라면 도로점용 허가가 필요하며, 실제 사용 권한은 구청 확인이 필요합니다.</p>
+          {detail.current.has(sel.id) && <a className="btn" href={`/shop/${encodeURIComponent(sel.id)}`}>근거 조문·자세히 →</a>}
         </aside>
       )}
     </div>
