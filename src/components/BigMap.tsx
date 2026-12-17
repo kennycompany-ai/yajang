@@ -1,59 +1,61 @@
 "use client";
 // 전체 화면 지도 — 끌기·확대·필지 강조가 필요한 실시간 상호작용이라 클라이언트 컴포넌트 예외.
+// 바탕 = 우리 서버가 공공 SHP(필지·건물·도로명주소 도로구간)로 구운 벡터 타일(/tiles). 외부 지도 서버 없음.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import type * as LT from "leaflet";
-import "leaflet/dist/leaflet.css";
+import type * as ML from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
 
 export type MapShop = {
   id: string; name: string; biz: string; lat: number; lon: number; st: string; addr: string;
   zones: string[]; head: string; basis: string; lic: string | null;
-  land: { pnu: string; jibun: string; jimok: string; own: string; area: number; roads: { jibun: string; own: string }[]; note: string | null } | null;
+  land: {
+    pnu: string; jibun: string; jimok: string; own: string; area: number;
+    roads: { jibun: string; own: string }[]; note: string | null; geo: GeoJSON.Geometry[];
+  } | null;
 };
 type Mode = "zone" | "own";
-type PProps = { j: string; jm: string; o: string; z: string; zn: string; a: number };
 
-const ZONE: Record<string, { label: string; color: string }> = {
-  il: { label: "일반주거지역", color: "#f6d860" },
-  jeon: { label: "전용주거지역", color: "#e9a23b" },
-  jun: { label: "준주거지역", color: "#f0a868" },
-  sang: { label: "상업지역", color: "#ef8fb4" },
-  nok: { label: "녹지지역", color: "#9fd8a4" },
-  mix: { label: "두 용도지역에 걸침", color: "#c7b8ea" },
-  etc: { label: "정보 없음", color: "#d9d9d9" },
-};
-const OWN: { key: string; label: string; color: string }[] = [
-  { key: "구 소유", label: "구 소유", color: "#2f6fdb" },
-  { key: "시 소유", label: "시 소유", color: "#7b4fd6" },
-  { key: "국가 소유", label: "국가 소유", color: "#1d9bb2" },
-  { key: "개인", label: "개인", color: "#f1e3c8" },
-  { key: "공동", label: "공동 소유", color: "#e8d3a8" },
-  { key: "법인", label: "법인", color: "#c9b79c" },
-  { key: "기타", label: "종교단체·종중 등", color: "#cfcfcf" },
+const ZONE: [string, string, string][] = [
+  ["il", "일반주거지역", "#f6d860"],
+  ["jeon", "전용주거지역", "#e9a23b"],
+  ["jun", "준주거지역", "#f0a868"],
+  ["sang", "상업지역", "#ef8fb4"],
+  ["gong", "공업지역", "#b9a3d9"],
+  ["nok", "녹지지역", "#a8dcab"],
+  ["mix", "두 용도지역에 걸침", "#d6cfe6"],
 ];
-function ownColor(o: string) {
-  if (o.startsWith("공동")) return "#e8d3a8";
-  return OWN.find((x) => x.key === o)?.color ?? "#cfcfcf";
+const OWN: [string, string, string][] = [
+  ["구 소유", "구 소유", "#2f6fdb"],
+  ["시 소유", "시 소유", "#7b4fd6"],
+  ["국가 소유", "국가 소유", "#1d9bb2"],
+  ["개인", "개인", "#f1e3c8"],
+  ["공동 소유", "공동 소유", "#e8d3a8"],
+  ["법인", "법인", "#c9b79c"],
+];
+const ROAD = "#ffffff";
+
+function fillExpr(mode: Mode): ML.ExpressionSpecification {
+  if (mode === "zone") {
+    return ["case", ["==", ["get", "jm"], "도로"], ROAD,
+      ["match", ["get", "z"], ...ZONE.flatMap(([k, , c]) => [k, c]), "#e4e1da"]] as unknown as ML.ExpressionSpecification;
+  }
+  return ["match", ["get", "o"], ...OWN.flatMap(([k, , c]) => [k, c]), "#dcdcdc"] as unknown as ML.ExpressionSpecification;
 }
-const ROAD = "#bfc3c9";
 
 export default function BigMap({
-  shops, status, counts, center, examples, area,
+  shops, status, counts, center, examples,
 }: {
   shops: MapShop[]; status: Record<string, { label: string; color: string }>;
-  counts: Record<string, number>; center: [number, number]; examples: string[]; area: string;
+  counts: Record<string, number>; center: [number, number]; examples: string[]; area?: string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<LT.Map | null>(null);
-  const LRef = useRef<typeof LT | null>(null);
-  const parcelsRef = useRef<LT.GeoJSON | null>(null);
-  const hiRef = useRef<LT.LayerGroup | null>(null);
-  const markers = useRef(new Map<string, LT.CircleMarker>());
+  const mapRef = useRef<ML.Map | null>(null);
   const [mode, setMode] = useState<Mode>("zone");
   const [sel, setSel] = useState<MapShop | null>(null);
   const [q, setQ] = useState("");
   const [top, setTop] = useState(50);
   const [ready, setReady] = useState(false);
+  const byId = useMemo(() => new Map(shops.map((s) => [s.id, s])), [shops]);
 
   const hits = useMemo(() => {
     const t = q.replace(/\s+/g, "").toLowerCase();
@@ -61,94 +63,122 @@ export default function BigMap({
     return shops.filter((s) => (s.name + s.addr + s.biz).replace(/\s+/g, "").toLowerCase().includes(t)).slice(0, 8);
   }, [q, shops]);
 
-  // 지도 1회 생성
   useEffect(() => {
     const h = document.querySelector("header") as HTMLElement | null;
     if (h) setTop(h.offsetHeight);
-    let cancelled = false;
+    let map: ML.Map | undefined;
     (async () => {
-      const L = (await import("leaflet")).default;
-      if (cancelled || !el.current) return;
-      LRef.current = L;
-      const map = L.map(el.current, { preferCanvas: true, zoomControl: false }).setView(center, 17);
-      L.control.zoom({ position: "bottomright" }).addTo(map);
-      mapRef.current = map;
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
-      map.createPane("parcels").style.zIndex = "350";
-      map.createPane("hi").style.zIndex = "390";
-
-      const gj = await fetch("/data/namhyeon-parcels.geojson").then((r) => r.json());
-      if (cancelled) return;
-      parcelsRef.current = L.geoJSON(gj, {
-        pane: "parcels",
-        style: () => ({}),
-        onEachFeature: (f, layer) => {
-          const p = f.properties as PProps;
-          layer.bindTooltip(
-            `<b>${p.j}</b> · ${p.jm} · ${Math.round(p.a)}㎡<br>${p.zn || "용도지역 정보 없음"}<br>소유: ${p.o}`,
-            { sticky: true, direction: "top", opacity: 0.95 },
-          );
+      const maplibregl = await import("maplibre-gl");
+      // 번들러가 worker 상대경로를 못 찾아서, public 에 둔 같은 버전 worker 를 지정 (maplibre-gl 6.22.0)
+      maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
+      if (!el.current) return;
+      const origin = window.location.origin;
+      const m = new maplibregl.Map({
+        container: el.current,
+        center: [center[1], center[0]], zoom: 16.5, minZoom: 10, maxZoom: 19,
+        maxBounds: [[126.6, 37.35], [127.3, 37.75]],
+        localIdeographFontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
+        attributionControl: { compact: true, customAttribution: "바탕: 국토교통부 토지소유·GIS건물통합정보, 행정안전부 도로명주소 도로구간" },
+        style: {
+          version: 8,
+          glyphs: `${origin}/fonts/{fontstack}/{range}.pbf`,
+          sources: {
+            base: { type: "vector", tiles: [`${origin}/tiles/{z}/{x}/{y}`], minzoom: 10, maxzoom: 16 },
+            shops: {
+              type: "geojson",
+              data: { type: "FeatureCollection", features: shops.map((s) => ({
+                type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] },
+                properties: { id: s.id, name: s.name, st: s.st, ex: examples.includes(s.id) ? 1 : 0 },
+              })) },
+            },
+            hi: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+          },
+          layers: [
+            { id: "bg", type: "background", paint: { "background-color": "#f4f2ee" } },
+            { id: "parcel-fill", type: "fill", source: "base", "source-layer": "parcels",
+              paint: { "fill-color": fillExpr("zone"), "fill-opacity": 0.55 } },
+            { id: "parcel-line", type: "line", source: "base", "source-layer": "parcels", minzoom: 15,
+              paint: { "line-color": "#8a8478", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.2, 18, 0.8], "line-opacity": 0.6 } },
+            { id: "bldg", type: "fill", source: "base", "source-layer": "bldg", minzoom: 14,
+              paint: { "fill-color": "#cfc9bd", "fill-opacity": 0.55, "fill-outline-color": "#a59e90" } },
+            { id: "road-line", type: "line", source: "base", "source-layer": "roads",
+              filter: ["<=", ["get", "c"], ["step", ["zoom"], 2, 13, 3, 15, 4]],
+              paint: { "line-color": "#ffffff", "line-opacity": 0.9,
+                "line-width": ["interpolate", ["linear"], ["zoom"], 10, ["match", ["get", "c"], 1, 2, 2, 1.5, 0.5], 17, ["match", ["get", "c"], 1, 14, 2, 10, 3, 6, 3]] } },
+            { id: "hi-fill", type: "fill", source: "hi", filter: ["==", ["get", "k"], "road"], paint: { "fill-color": "#2f6fdb", "fill-opacity": 0.18 } },
+            { id: "hi-road", type: "line", source: "hi", filter: ["==", ["get", "k"], "road"], paint: { "line-color": "#2f6fdb", "line-width": 3, "line-dasharray": [2, 1.5] } },
+            { id: "hi-own", type: "line", source: "hi", filter: ["==", ["get", "k"], "own"], paint: { "line-color": "#111", "line-width": 3.5 } },
+            { id: "road-name", type: "symbol", source: "base", "source-layer": "roads",
+              filter: ["<=", ["get", "c"], ["step", ["zoom"], 2, 14, 3, 16, 4]],
+              layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["sans"],
+                "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 18, 14], "symbol-spacing": 400 },
+              paint: { "text-color": "#4a463f", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
+            { id: "shop", type: "circle", source: "shops",
+              paint: {
+                "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 2.5, 16, ["case", ["==", ["get", "ex"], 1], 8, 6], 19, 10],
+                "circle-color": ["match", ["get", "st"], ...Object.entries(status).flatMap(([k, v]) => [k, v.color]), "#999"] as unknown as ML.ExpressionSpecification,
+                "circle-stroke-color": "#fff", "circle-stroke-width": 1.5,
+              } },
+            { id: "shop-name", type: "symbol", source: "shops", minzoom: 17.5,
+              layout: { "text-field": ["get", "name"], "text-font": ["sans"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
+              paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
+          ],
         },
-      }).addTo(map);
-      hiRef.current = L.layerGroup().addTo(map);
-
-      for (const s of shops) {
-        const ex = examples.includes(s.id);
-        const m = L.circleMarker([s.lat, s.lon], {
-          radius: ex ? 8 : 6, color: "#fff", weight: 1.5,
-          fillColor: status[s.st]?.color ?? "#999", fillOpacity: 0.95,
-        }).addTo(map);
-        m.bindTooltip(s.name, { direction: "top", offset: [0, -4] });
-        m.on("click", () => setSel(s));
-        markers.current.set(s.id, m);
-      }
-      map.on("click", () => setSel(null));
-      setReady(true);
+      });
+      map = m;
+      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+      m.on("click", "shop", (e) => {
+        const id = e.features?.[0]?.properties?.id as string | undefined;
+        const s = id ? byId.get(id) : undefined;
+        if (s) { setSel(s); e.preventDefault(); }
+      });
+      m.on("click", (e) => { if (!e.defaultPrevented) setSel(null); });
+      m.on("mouseenter", "shop", () => { m.getCanvas().style.cursor = "pointer"; });
+      m.on("mouseleave", "shop", () => { m.getCanvas().style.cursor = ""; });
+      const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "bm-tip", offset: 8 });
+      m.on("mousemove", (e) => {
+        const f = m.queryRenderedFeatures(e.point, { layers: ["shop", "parcel-fill"] });
+        const shop = f.find((x) => x.layer.id === "shop");
+        const p = f.find((x) => x.layer.id === "parcel-fill");
+        if (shop) tip.setLngLat(e.lngLat).setHTML(`<b>${shop.properties.name}</b>`).addTo(m);
+        else if (p && m.getZoom() >= 15) {
+          const z = ZONE.find(([k]) => k === p.properties.z)?.[1] ?? "용도지역 정보 없음";
+          tip.setLngLat(e.lngLat).setHTML(`<b>${p.properties.j}</b> · ${p.properties.jm}<br>${z}<br>소유: ${p.properties.o}`).addTo(m);
+        } else tip.remove();
+      });
+      m.on("load", () => { mapRef.current = m; setReady(true); });
     })();
-    return () => { cancelled = true; mapRef.current?.remove(); mapRef.current = null; markers.current.clear(); };
+    return () => { map?.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 배경 색칠 방식 전환
   useEffect(() => {
-    const g = parcelsRef.current;
-    if (!g) return;
-    g.setStyle((f) => {
-      const p = f?.properties as PProps;
-      const road = p.jm === "도로";
-      const fill = mode === "zone" ? (road ? ROAD : ZONE[p.z]?.color ?? "#ddd") : ownColor(p.o);
-      return { color: "#666", weight: 0.5, opacity: 0.5, fillColor: fill, fillOpacity: mode === "zone" ? (road ? 0.35 : 0.45) : 0.6 };
-    });
+    const map = mapRef.current;
+    if (map) map.setPaintProperty("parcel-fill", "fill-color", fillExpr(mode));
+    if (map) map.setPaintProperty("parcel-fill", "fill-opacity", mode === "zone" ? 0.55 : 0.7);
   }, [mode, ready]);
 
-  // 선택한 가게의 땅·맞닿은 도로 강조
   useEffect(() => {
-    const L = LRef.current, g = parcelsRef.current, hi = hiRef.current, map = mapRef.current;
-    if (!L || !g || !hi || !map) return;
-    hi.clearLayers();
-    markers.current.forEach((m, id) => m.setStyle({ color: id === sel?.id ? "#111" : "#fff", weight: id === sel?.id ? 3 : 1.5 }));
-    if (!sel?.land) return;
-    const want = new Map<string, string>([[sel.land.jibun, "own"], ...sel.land.roads.map((r) => [r.jibun, "road"] as [string, string])]);
-    const bounds = L.latLngBounds([[sel.lat, sel.lon], [sel.lat, sel.lon]]);
-    g.eachLayer((ly) => {
-      const f = (ly as LT.Polygon).feature as GeoJSON.Feature;
-      const kind = want.get((f.properties as PProps).j);
-      if (!kind) return;
-      const shape = L.geoJSON(f, {
-        pane: "hi", interactive: false,
-        style: kind === "own"
-          ? { color: "#111", weight: 3, fillOpacity: 0 }
-          : { color: "#2f6fdb", weight: 3, dashArray: "6 4", fillColor: "#2f6fdb", fillOpacity: 0.15 },
-      }).addTo(hi);
-      bounds.extend(shape.getBounds());
-    });
-    map.fitBounds(bounds.pad(0.6), { maxZoom: 19 });
-  }, [sel]);
+    const map = mapRef.current;
+    if (!map) return;
+    const src = map.getSource("hi") as ML.GeoJSONSource;
+    const geo = sel?.land?.geo ?? [];
+    src.setData({ type: "FeatureCollection", features: geo.map((g, i) => ({ type: "Feature", geometry: g, properties: { k: i === 0 ? "own" : "road" } })) });
+    if (!sel) return;
+    let [w, s, e, n] = [sel.lon, sel.lat, sel.lon, sel.lat];
+    const walk = (c: unknown): void => {
+      if (Array.isArray(c) && typeof c[0] === "number") { const [x, y] = c as number[]; w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+      else if (Array.isArray(c)) c.forEach(walk);
+    };
+    geo.slice(0, 1).forEach((g) => walk((g as GeoJSON.Polygon).coordinates));
+    const pad = window.innerWidth > 640 ? { top: 80, bottom: 80, left: 80, right: 420 } : { top: 80, bottom: window.innerHeight * 0.6, left: 40, right: 40 };
+    map.fitBounds([[w, s], [e, n]], { padding: pad, maxZoom: 18.5, duration: 600 });
+  }, [sel, ready]);
 
   const pick = (s: MapShop) => { setSel(s); setQ(""); };
 
   return (
-    <div ref={box} className="bm" style={{ top }}>
+    <div className="bm" style={{ top }}>
       <div ref={el} className="bm-map" />
 
       <div className="bm-search">
@@ -173,12 +203,10 @@ export default function BigMap({
         {(["limit23", "limit22", "free", "limit23est", "unknown"] as const).filter((k) => counts[k]).map((k) => (
           <div key={k}><i className="dot" style={{ background: status[k].color }} />{status[k].label} <b>{counts[k]}</b></div>
         ))}
-        <div className="bm-lh">{mode === "zone" ? "바탕 = 토지이용계획 용도지역" : "바탕 = 토지소유 구분"}</div>
-        {mode === "zone"
-          ? (["il", "jun", "sang", "nok", "mix"] as const).map((k) => (
-              <div key={k}><i className="sq" style={{ background: ZONE[k].color }} />{ZONE[k].label}</div>
-            )).concat(<div key="road"><i className="sq" style={{ background: ROAD }} />도로(지목)</div>)
-          : OWN.map((o) => <div key={o.key}><i className="sq" style={{ background: o.color }} />{o.label}</div>)}
+        <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역 (서울 전체)" : "바탕 = 땅 소유 (서울 전체)"}</div>
+        {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
+          <div key={k}><i className="sq" style={{ background: c }} />{label}</div>
+        ))}
       </div>
 
       {sel && (
@@ -191,7 +219,7 @@ export default function BigMap({
           <p className="muted">{sel.basis}</p>
           {sel.land && (
             <>
-              <h3>가게 자리 땅</h3>
+              <h3>가게 자리 땅 <span className="muted">(검은 선)</span></h3>
               <dl>
                 <dt>지번</dt><dd>남현동 {sel.land.jibun} ({sel.land.jimok}, {Math.round(sel.land.area)}㎡)</dd>
                 <dt>소유</dt><dd>{sel.land.own}</dd>

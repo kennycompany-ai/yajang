@@ -6,13 +6,11 @@ export const metadata = { title: "지도 — 야장 길잡이" };
 export default function MapPage() {
   const list: MapShop[] = shops.map((s) => {
     const v = verdict(s);
-    const { geo: _g, ...land } = s.land ?? ({} as NonNullable<typeof s.land>);
-    void _g;
     return {
       id: s.id, name: s.name, biz: s.biz, lat: s.lat, lon: s.lon, st: s.st,
       addr: s.addr.replace("서울특별시 관악구 ", "").replace(/\s*\(.*\)$/, ""),
       zones: s.zones, head: v.head, basis: v.basis, lic: s.lic_ymd,
-      land: s.land ? land : null,
+      land: s.land ? { ...s.land, geo: s.land.geo as GeoJSON.Geometry[] } : null,
     };
   });
   const status = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, { label: v.short, color: v.color }]));
