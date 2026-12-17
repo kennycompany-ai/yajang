@@ -1,5 +1,6 @@
 // S-01 가게 검색
 import { test, expect } from "@playwright/test";
+import { SEOUL_STATUS, type SeoulStatus } from "@/lib/seoul";
 import { onScreen, openMap, pickBySearch, shopOf } from "./s01-helpers";
 
 const norm = (s: string) => s.replace(/\s+/g, "").toLowerCase();
@@ -11,6 +12,13 @@ test.describe("검색 @S-01", () => {
     const hits = page.locator(".bm-hits button");
     await expect(hits.first()).toBeVisible();
     expect(await hits.count()).toBe(20); // 「치킨」은 20곳을 넘는다 → 최대 20
+    const res = await (await page.request.get(`/api/search?q=${encodeURIComponent("치킨")}`)).json() as { n: string; st: SeoulStatus }[];
+    expect(res).toHaveLength(20);
+    await expect(hits.locator("b")).toHaveText(res.map((x) => x.n));
+    const hex = (c: string) => `rgb(${[1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).join(", ")})`;
+    const dots = await hits.locator("i").evaluateAll((es) => es.map((e) => getComputedStyle(e).backgroundColor));
+    expect(dots).toEqual(res.map((x) => hex(SEOUL_STATUS[x.st].color)));
+    expect(new Set(res.map((x) => x.st)).size).toBeGreaterThanOrEqual(1);
     for (const h of await hits.all()) {
       const n = await h.locator("b").textContent();
       const a = await h.locator("span").textContent();

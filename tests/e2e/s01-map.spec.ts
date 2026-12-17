@@ -1,5 +1,6 @@
 // S-01 지도 첫 화면·줌별 표시·가게/빈 곳/역 클릭·범례 (데스크톱 1440×900)
 import { test, expect } from "@playwright/test";
+import { ORD_TYPE } from "@/lib/seoul";
 import { INITIAL, PARTNER, clickableShop, clickableStation, emptySpot, layerVis, mapDo, onScreen, openMap, waitIdle } from "./s01-helpers";
 
 
@@ -43,6 +44,27 @@ test.describe("지도 @S-01", () => {
     });
     expect(r.codes).toBe(25);
     expect(r.shops).toBe(0);
+    // 칠하는 색 = 구 코드 → 조례 유형 → ORD_TYPE 색 (관악구 auto · 노원구 disc 등 25개 전부)
+    const c = await page.evaluate(async () => {
+      const m = (window as any).__bm.map;
+      const gu = await (await fetch("/boundary/seoul-gu.geojson")).json();
+      const st = await (await fetch("/boundary/seoul-shops-stats.json")).json();
+      const expr = m.getPaintProperty("gu-type", "fill-color") as unknown[];
+      const pairs: Record<string, unknown> = {};
+      for (let i = 2; i < expr.length - 1; i += 2) pairs[expr[i] as string] = expr[i + 1];
+      const rendered = [...new Set(m.queryRenderedFeatures({ layers: ["gu-type"] }).map((f: any) => f.properties.code))] as string[];
+      const byName = Object.fromEntries(gu.features.map((f: any) => [f.properties.name, f.properties.code]));
+      return { head: expr.slice(0, 2), pairs, rendered, types: Object.fromEntries(rendered.map((k) => [k, st.ordinances[k]?.type])), byName };
+    });
+    expect(c.head).toEqual(["match", ["get", "code"]]);
+    expect(c.types[c.byName["관악구"]]).toBe("auto");
+    expect(c.pairs[c.byName["관악구"]]).toBe(ORD_TYPE.auto.color);
+    expect(c.types[c.byName["노원구"]]).toBe("disc");
+    expect(c.pairs[c.byName["노원구"]]).toBe(ORD_TYPE.disc.color);
+    // 조례가 있는 구(5곳)는 모두 그 유형 색. 조례 없는 구(20곳)는 표현식 기본값으로 칠해진다 — 범례 「옥외영업 조례 없음」 색과의 관계는 갭으로 기록(progress S-01 리뷰 반영)
+    const withOrd = c.rendered.filter((k) => c.types[k]);
+    expect(withOrd).toHaveLength(5);
+    for (const code of withOrd) expect(c.pairs[code], code).toBe(ORD_TYPE[c.types[code]].color);
     const legend = page.locator("details.bm-legend");
     if (!(await legend.evaluate((d) => (d as HTMLDetailsElement).open))) await legend.locator("summary").click();
     await expect(legend.locator(".bm-lh")).toHaveText("구별 옥외영업(야장) 조례");

@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { ORD_TYPE, SEOUL_STATUS, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
+import { ORD_TYPE, SEOUL_STATUS, sealOf as sealFor, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
 import { baseDisabled, initialBase, type Basemap } from "@/lib/basemap";
 
 type Role = "owner" | "guest" | "gu";
@@ -433,10 +433,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const verdictOf = (s: Sel) => { const o = ordOf(s.gu); return seoulVerdict(s.st, o.name || "이 구", o.label, s.z); };
 
   const isLimit = (st: SeoulStatus) => st === "limit23" || st === "limit22";
-  const seal = (st: SeoulStatus): [string, boolean] | null =>
-    isLimit(st) ? ["조례상", true] : st === "disc" ? ["재량", false] : st === "plan" ? ["예고", false] : st === "unknown" ? ["확인 필요", false] : null;
   const toggle = (k: string) => setDone((d) => ({ ...d, [k]: !d[k] }));
-  const sealOf = sel ? seal(sel.st) : null;
+  const sealOf = sel ? sealFor(sel.st) : null;
 
   return (
     <div className="bm" style={{ top }}>
