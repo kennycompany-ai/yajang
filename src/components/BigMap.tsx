@@ -88,6 +88,7 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
     let map: ML.Map | undefined;
     (async () => {
       const st: Stats = await fetch("/boundary/seoul-shops-stats.json").then((r) => r.json());
+      const colors: Record<string, string> = await fetch("/boundary/line-colors.json").then((r) => r.json());
       setStats(st);
       const maplibregl = await import("maplibre-gl");
       // 번들러가 worker 상대경로를 못 찾아서, public 에 둔 같은 버전 worker 를 지정 (maplibre-gl 6.22.0)
@@ -181,14 +182,25 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
               paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
             { id: "station-dot", type: "circle", source: "stations", minzoom: 10.5,
               filter: [">=", ["get", "n"], ["step", ["zoom"], 2, 12, 1]],
-              paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10.5, 3, 16, 7], "circle-color": "#fff",
-                "circle-stroke-color": "#1f3a5f", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10.5, 1.5, 16, 3] } },
+              paint: {
+                "circle-radius": ["interpolate", ["linear"], ["zoom"], 10.5, ["case", [">=", ["get", "n"], 2], 3.5, 2.5], 16, ["case", [">=", ["get", "n"], 2], 9, 7]],
+                "circle-color": "#fff",
+                "circle-stroke-color": ["case", [">=", ["get", "n"], 2], "#333", ["get", "c1"]],
+                "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10.5, 1.5, 16, 3.5] } },
             { id: "station-name", type: "symbol", source: "stations", minzoom: 11.5,
               filter: [">=", ["get", "n"], ["step", ["zoom"], 2, 12.5, 1]],
-              layout: { "text-field": ["step", ["zoom"], ["get", "name"], 15, ["format", ["get", "name"], {}, "\n", {}, ["get", "lines"], { "font-scale": 0.75 }]],
+              layout: {
+                // 역 이름 + 노선 번호(노선색) — 서울 열린데이터 역사마스터·노선별 역 정보
+                "text-field": ["step", ["zoom"], ["get", "name"], 13.5, ["format",
+                  ["get", "name"], {}, "\n", {},
+                  ["get", "b1"], { "text-color": ["get", "c1"], "font-scale": 0.85 },
+                  ["get", "b2"], { "text-color": ["get", "c2"], "font-scale": 0.85 },
+                  ["get", "b3"], { "text-color": ["get", "c3"], "font-scale": 0.85 },
+                  ["get", "b4"], { "text-color": ["get", "c4"], "font-scale": 0.85 },
+                  ["get", "b5"], { "text-color": ["get", "c5"], "font-scale": 0.85 }]],
                 "text-font": ["sans"], "text-size": ["interpolate", ["linear"], ["zoom"], 11.5, 11, 16, 14],
                 "text-offset": [0, 0.9], "text-anchor": "top", "symbol-sort-key": ["-", 0, ["get", "n"]] },
-              paint: { "text-color": "#1f3a5f", "text-halo-color": "#fff", "text-halo-width": 2 } },
+              paint: { "text-color": "#1f2a37", "text-halo-color": "#fff", "text-halo-width": 2 } },
             { id: "gu-name", type: "symbol", source: "gulabel", maxzoom: SHOW_SHOPS,
               layout: { "text-field": ["step", ["zoom"], ["get", "name"], 11, ["get", "txt"]], "text-font": ["sans"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 12.5, 15], "text-line-height": 1.3 },
@@ -202,6 +214,19 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
         const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
         return { ...(f.properties as unknown as Sel), lon, lat };
       };
+      const stPop = new maplibregl.Popup({ closeButton: true, className: "bm-st", offset: 10 });
+      m.on("click", "station-dot", (e) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        e.preventDefault();
+        const pr = f.properties as Record<string, string>;
+        const cols = colors;
+        const chips = pr.lines.split("|").map((l) => `<span class="chip" style="background:${cols[l] ?? "#555"}">${l}</span>`).join("");
+        stPop.setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
+          .setHTML(`<b>${pr.name}</b>${Number(pr.n) > 1 ? ` <span class="muted">환승 ${pr.n}개 노선</span>` : ""}<div class="chips">${chips}</div>`).addTo(m);
+      });
+      m.on("mouseenter", "station-dot", () => { m.getCanvas().style.cursor = "pointer"; });
+      m.on("mouseleave", "station-dot", () => { m.getCanvas().style.cursor = ""; });
       m.on("click", "shop", (e) => { const f = e.features?.[0]; if (f) { setSel(toSel(f)); e.preventDefault(); } });
       m.on("click", "gu-type", (e) => {
         if (e.defaultPrevented) return;
