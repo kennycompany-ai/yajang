@@ -107,7 +107,7 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
         f.properties.t = o?.type ?? "none";
         f.properties.txt = `${f.properties.name}\n${ORD_TYPE[o?.type ?? "none"].label}\n음식점 ${n.toLocaleString()}곳`;
       }
-      const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), ORD_TYPE.none.color] as unknown as ML.ExpressionSpecification;
+      const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), "rgba(0,0,0,0)"] as unknown as ML.ExpressionSpecification;
 
       const m = new maplibregl.Map({
         container: el.current,
@@ -126,12 +126,16 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
             gu: { type: "geojson", data: `${origin}/boundary/seoul-gu.geojson` },
             gulabel: { type: "geojson", data: gl },
             water: { type: "geojson", data: `${origin}/boundary/seoul-water.geojson` },
+            // 길 찾기 표지 — 공원·산(토지소유 지목 공원·임야), 지하철역(서울 열린데이터 역사마스터)
+            green: { type: "geojson", data: `${origin}/boundary/seoul-green.geojson` },
+            stations: { type: "geojson", data: `${origin}/boundary/stations.geojson` },
           },
           layers: [
             { id: "bg", type: "background", paint: { "background-color": "#dedad2" } },
             { id: "seoul-fill", type: "fill", source: "seoul", paint: { "fill-color": "#f7f5f0" } },
+            { id: "green", type: "fill", source: "green", paint: { "fill-color": "#cde3c2" } },
             { id: "gu-type", type: "fill", source: "gu", maxzoom: SHOW_SHOPS + 0.5,
-              paint: { "fill-color": guTypeExpr, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.85, SHOW_SHOPS + 0.5, 0] } },
+              paint: { "fill-color": guTypeExpr, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.7, SHOW_SHOPS + 0.5, 0] } },
             { id: "water", type: "fill", source: "water", paint: { "fill-color": WATER } },
             { id: "parcel-fill", type: "fill", source: "base", "source-layer": "parcels", minzoom: SHOW_SHOPS,
               paint: { "fill-color": fillExpr("zone"), "fill-opacity": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, SHOW_SHOPS + 0.7, 0.55] } },
@@ -159,6 +163,11 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
               layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["sans"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 12, 10, 18, 14], "symbol-spacing": 400 },
               paint: { "text-color": "#4a463f", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
+            { id: "bldg-name", type: "symbol", source: "base", "source-layer": "bldg", minzoom: 15.5,
+              filter: ["all", ["has", "nm"], [">=", ["get", "sa"], ["step", ["zoom"], 1500, 16.5, 300, 17.5, 0]]],
+              layout: { "text-field": ["get", "nm"], "text-font": ["sans"], "text-size": 11, "symbol-sort-key": ["-", 0, ["get", "sa"]],
+                "text-max-width": 8, "text-padding": 4 },
+              paint: { "text-color": "#6b6355", "text-halo-color": "rgba(255,255,255,0.9)", "text-halo-width": 1.5 } },
             { id: "shop", type: "circle", source: "base", "source-layer": "shops", minzoom: SHOW_SHOPS,
               paint: {
                 "circle-radius": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 1.6, 15, 3.5, 17, 6, 19, 9],
@@ -170,6 +179,16 @@ export default function BigMap({ detailIds, center }: { detailIds: string[]; cen
             { id: "shop-name", type: "symbol", source: "base", "source-layer": "shops", minzoom: 17.5,
               layout: { "text-field": ["get", "n"], "text-font": ["sans"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
               paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
+            { id: "station-dot", type: "circle", source: "stations", minzoom: 10.5,
+              filter: [">=", ["get", "n"], ["step", ["zoom"], 2, 12, 1]],
+              paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10.5, 3, 16, 7], "circle-color": "#fff",
+                "circle-stroke-color": "#1f3a5f", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10.5, 1.5, 16, 3] } },
+            { id: "station-name", type: "symbol", source: "stations", minzoom: 11.5,
+              filter: [">=", ["get", "n"], ["step", ["zoom"], 2, 12.5, 1]],
+              layout: { "text-field": ["step", ["zoom"], ["get", "name"], 15, ["format", ["get", "name"], {}, "\n", {}, ["get", "lines"], { "font-scale": 0.75 }]],
+                "text-font": ["sans"], "text-size": ["interpolate", ["linear"], ["zoom"], 11.5, 11, 16, 14],
+                "text-offset": [0, 0.9], "text-anchor": "top", "symbol-sort-key": ["-", 0, ["get", "n"]] },
+              paint: { "text-color": "#1f3a5f", "text-halo-color": "#fff", "text-halo-width": 2 } },
             { id: "gu-name", type: "symbol", source: "gulabel", maxzoom: SHOW_SHOPS,
               layout: { "text-field": ["step", ["zoom"], ["get", "name"], 11, ["get", "txt"]], "text-font": ["sans"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 12.5, 15], "text-line-height": 1.3 },
