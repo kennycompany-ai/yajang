@@ -49,3 +49,6 @@ var/
 .next-e2e/
 test-results/
 playwright-report/
+
+# 디자인 도구 작업 메모 (내부용 — 공개 레포에 넣지 않음)
+.impeccable/

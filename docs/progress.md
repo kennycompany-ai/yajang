@@ -72,3 +72,19 @@
 
 **다음**: S-03 데이터 출처 페이지 `/sources` (이 슬라이스 링크의 대상)
 - 리뷰 반영(S-02): develop(S-03 병합) 위로 rebase · design §9 에 S-02 편차 5행(지도 범위·최소 줌 / 서울 전체 보기 = 여백 초기화+cameraForBounds+easeTo·줌 상한 12 / `.bm-tools` 위치 / owns 밖 테스트 2개 / D06 문구 정정) · requirements REQ-D06 「1~999 사이」→「0 초과 999 이하」 · G01 e2e 가 /sources 응답 200 + h1 「데이터 출처」까지 확인 · 성수돈가스 전제 실패 메시지에 「데이터 갱신 탓」 명시 · D07 unit 의 소스 글자 검사는 남겨 두지만 약한 검사이고, 「서버로 안 보냄·저장 안 함」의 실제 보장은 e2e(D07: 요청·localStorage·sessionStorage·cookie 검사) · features.json S-01 gaps 에서 A03 삭제(해소), S-02 passes true
+
+## 2026-12-18 — S-04 제출 준비 (README · 비밀·내부 경로 점검 · 로그인 없이 열기)
+
+**한 일**
+- README 새로 씀: 화면 경로 표 6개 · 데이터 출처 표(`src/lib/sources.ts` 그대로, 16행) · 판정 방식 요약 · 실행(환경변수 이름만) · 라이선스(Pretendard OFL) · 「확인 출발점, 증명 아님」
+- `sources.ts` 에 「행정안전부_식품_일반음식점 조회서비스」 행 추가 — `/gu/rules` 중구 예시 가게가 쓰는 데이터인데 목록에 없었음(출처 16개)
+- 비밀·내부 경로 정리: 디자인 도구 메모 폴더 추적 해제 + gitignore(로컬 파일 유지) · `.env.production.example` → `docs/deploy/env.production.example`(배포 폴더 예시 `/srv/myproject`) · setup.sh 배포 경로 기본값 `${HOME}/…` · data-pipeline 키 읽기를 `data-pipeline/keys.py`(`api_key`: 환경변수 → `DATA_ENV_FILE`, 기본 `.env`)로 통일 · `.env.example` 에 `OPENDATA_API_KEY`·`BASEMAP_SRC` 이름 · requirements REQ-I04 문구 일반화
+- 테스트: unit `s04-repo.test.ts` 9개(I02×4 · I03×3 · I04×2) · e2e `s04-open.spec.ts` 1개(I05). unit 은 구현 전 7개 실패 확인, 키 모양 검사는 가짜 키 파일을 잠시 추적시켜 걸리는 것 확인, e2e 는 기대값을 일부러 틀려 실패 확인 후 되돌림
+
+**함정**
+- 추적 파일 검사는 `git ls-files` 기준 — 새 파일은 `git add` 해야 검사 대상이 된다(커밋 전 검증 때 주의)
+- 「키 근처 긴 덩어리」 규칙은 URL 경로(`/json/subwayStationMaster/1/1000/`)에 오탐 → 덩어리에 `/` 불가 + 숫자·글자 섞임 조건
+- `.env` 실제 키 값이 추적 파일에 있는지도 대조(.env 없으면 그 대조만 건너뜀)
+- git 이력: `.env` 커밋·실제 키 값은 없음. 개발 PC 경로는 과거 커밋 5개에, 디자인 도구 메모 폴더도 이력에 남아 있음 → 공개 전 이력 정리(범위 밖)
+
+**다음**: 리뷰 → passes true. 공개 전환 시 이력 정리

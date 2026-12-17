@@ -2,13 +2,13 @@
 """서울 열린데이터광장 「서울시 일반음식점 인허가 정보」(LOCALDATA_072404) 전체를 받아
 시연 지역(법정동) 영업 중 가게만 cache/seoul_licensed.json 에 저장. 키는 출력·저장하지 않는다."""
 import json, os, time, urllib.request
+from keys import api_key  # 같은 폴더 keys.py (스크립트 폴더가 sys.path 첫 자리)
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 KST = timezone(timedelta(hours=9)); HERE = os.path.dirname(os.path.abspath(__file__))
 DONGS = ["관악구 남현동", "성동구 성수동1가", "성동구 성수동2가", "중구 을지로3가", "중구 신당동"]
 def key():
-    for line in open(os.path.expanduser("~/.config/kenny/opendata.env"), encoding="utf-8"):
-        if line.startswith("SEOUL_OPENAPI_KEY="): return line.split("=", 1)[1].strip().strip('"\'')
+    return api_key("SEOUL_OPENAPI_KEY")
 K = key(); SVC = "LOCALDATA_072404"; N = 1000
 def page(i):
     s, e = i * N + 1, (i + 1) * N

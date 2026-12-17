@@ -249,7 +249,7 @@ if [ "$MODE" = "interactive" ]; then
     ask_port DEV_WEB_PORT   "Dev web port"                     "3000"
     ask_port PROD_WEB_PORT  "Prod web port"                    "3001"
     ask_port DEV_DB_PORT    "Dev DB external port"             "5432"
-    ask_valid PROD_DEPLOY_PATH "Prod deploy path on ops-server" "/home/kenny/${PROJECT_NAME}" \
+    ask_valid PROD_DEPLOY_PATH "Prod deploy path on ops-server" "${HOME}/${PROJECT_NAME}" \
       "$RE_ABS_PATH" "절대경로, 영숫자·.·_·-·/ 만"
   else
     ask_valid WEB_CONTAINER "Web container name (= https://<이름>.dev.kennycompany.co.kr)" "$PROJECT_NAME" \
@@ -577,7 +577,7 @@ COPY ${MONOREPO_APP_DIR}/package.json ${MONOREPO_APP_DIR}/"
       echo "  ✓ Dockerfile.prod.dockerignore (허용 목록) · next.config.ts (outputFileTracingRoot=${REPO_REL})"
     fi
     # internal 에는 ops-server 배포·dev 이미지가 없다 (CI build-only 워크플로우는 유지)
-    for f in docker-compose.prod.yml .env.production.example .github/workflows/deploy.yml Dockerfile; do
+    for f in docker-compose.prod.yml docs/deploy/env.production.example .github/workflows/deploy.yml Dockerfile; do
       [ -e "$f" ] && rm -f "$f" && echo "  ✓ 제거: $f"
     done
   fi

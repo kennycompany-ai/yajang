@@ -2,11 +2,12 @@
 """남현동 일반음식점 지번 → 국토교통부 건축HUB 건축물대장정보 서비스 getBrJijiguInfo(지역지구구역) → cache/zoning.json
 키 값은 출력·저장하지 않는다."""
 import json, os, re, sys, time, urllib.parse, urllib.request
+from keys import api_key  # 같은 폴더 keys.py (스크립트 폴더가 sys.path 첫 자리)
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 KST = timezone(timedelta(hours=9)); HERE = os.path.dirname(os.path.abspath(__file__))
 SIGUNGU, BJDONG = "11620", "10300"  # 관악구, 남현동 (법정동코드 1162010300)
-key = next(l.split("=", 1)[1].strip().strip('"\'') for l in open(os.path.expanduser("~/.config/kenny/opendata.env"), encoding="utf-8") if l.startswith("OPENDATA_API_KEY="))
+key = api_key("OPENDATA_API_KEY")
 lic = json.load(open(os.path.join(HERE, "cache", "licensed_3200000.json"), encoding="utf-8"))
 def jibun(addr):
     m = re.search(r"남현동\s+(산\s*)?(\d+)(?:-(\d+))?", addr or "")
