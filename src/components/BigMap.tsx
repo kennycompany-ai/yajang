@@ -9,6 +9,21 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { ORD_TYPE, SEOUL_STATUS, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
 
 type Basemap = "vworld" | "satellite" | "own";
+type Role = "owner" | "guest" | "gu";
+const ROLE_LABEL: Record<Role, string> = { owner: "사장님", guest: "손님", gu: "구청" };
+const GOV24 = "https://www.gov.kr/search?srhQuery=" + encodeURIComponent("식품관련영업 신고사항 변경신고");
+function distM(a: { lon: number; lat: number }, b: { lon: number; lat: number }) {
+  const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
+  return Math.round(Math.sqrt(x * x + y * y) * 6371000);
+}
+/** 손님 보기 한 줄 — 규칙 근거 없이 */
+function guestLine(st: SeoulStatus) {
+  if (st === "limit23") return "조례상 밤 11시 ~ 아침 7시에는 바깥 자리 영업을 할 수 없는 곳";
+  if (st === "limit22") return "조례상 밤 10시 ~ 아침 6시에는 바깥 자리 영업을 할 수 없는 곳";
+  if (st === "disc") return "평소엔 시간 제한 없음 · 민원이 많으면 구청이 시간을 제한할 수 있는 곳";
+  if (st === "unknown") return "바깥 자리 시간 규칙 확인 중";
+  return "조례상 바깥 자리 시간 제한 없는 곳";
+}
 const BASE_LABEL: Record<Basemap, string> = { vworld: "일반지도", satellite: "항공사진", own: "공공데이터 지도" };
 // 자체 지도에서만 보이는 바탕 레이어 — 브이월드 위에서는 숨긴다
 const OWN_ONLY = ["bg", "seoul-fill", "green", "water", "bldg", "road-line", "road-name", "bldg-name", "station-dot", "station-name"];
@@ -63,9 +78,13 @@ function roadsOf(rd: string) {
   return rd ? rd.split(";").map((x) => { const [p, j, o] = x.split("|"); return { p, j, o }; }) : [];
 }
 
-export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }: {
+export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, initialId, pair = {} }: {
   detailIds: string[]; center: [number, number]; vworldKey: string; defaultBasemap: Basemap;
+  /** 처음 열 때 선택해 둘 가게(대표 사례) */ initialId?: string;
+  /** 「옆 가게와 비교」 짝 — 가게 id → 비교할 가게 id */ pair?: Record<string, string>;
 }) {
+  const [role, setRole] = useState<Role>("owner");
+  const [cmp, setCmp] = useState<Sel | null>(null);
   const [base, setBase] = useState<Basemap>(vworldKey ? defaultBasemap : "own");
   const [notice, setNotice] = useState("");
   const baseRef = useRef(base);
@@ -80,7 +99,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }:
   const [ready, setReady] = useState(false);
   const [zoom, setZoom] = useState(16.5);
   const [stats, setStats] = useState<Stats | null>(null);
-  const pending = useRef<string | null>(null);
+  const pending = useRef<string | null>(initialId ?? null);
   const detail = useRef(new Set(detailIds));
 
   const ordOf = (gu: string): Ord => stats?.ordinances[gu] ?? NONE;
@@ -125,7 +144,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }:
 
       const m = new maplibregl.Map({
         container: el.current,
-        center: [center[1], center[0]], zoom: 16.5, minZoom: 9.5, maxZoom: 19,
+        center: [center[1], center[0]], zoom: initialId ? 18 : 16.5, minZoom: 9.5, maxZoom: 19,
         maxBounds: [[126.45, 37.28], [127.45, 37.85]],
         localIdeographFontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
         attributionControl: { compact: true, customAttribution: "서울 열린데이터광장 일반·휴게음식점 인허가 · 국토교통부 토지이용계획·토지소유·GIS건물통합정보 · 행정안전부 도로명주소 도로구간" },
@@ -252,13 +271,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }:
       });
       m.on("mouseenter", "station-dot", () => { m.getCanvas().style.cursor = "pointer"; });
       m.on("mouseleave", "station-dot", () => { m.getCanvas().style.cursor = ""; });
-      m.on("click", "shop", (e) => { const f = e.features?.[0]; if (f) { setSel(toSel(f)); e.preventDefault(); } });
+      m.on("click", "shop", (e) => { const f = e.features?.[0]; if (f) { setCmp(null); setSel(toSel(f)); e.preventDefault(); } });
       m.on("click", "gu-type", (e) => {
         if (e.defaultPrevented) return;
         m.easeTo({ center: e.lngLat, zoom: Math.max(m.getZoom() + 2, SHOW_SHOPS + 1), duration: 600 });
         e.preventDefault();
       });
-      m.on("click", (e) => { if (!e.defaultPrevented) setSel(null); });
+      m.on("click", (e) => { if (!e.defaultPrevented) { setSel(null); setCmp(null); } });
       m.on("mouseenter", "shop", () => { m.getCanvas().style.cursor = "pointer"; });
       m.on("mouseleave", "shop", () => { m.getCanvas().style.cursor = ""; });
       m.on("zoom", () => setZoom(m.getZoom()));
@@ -330,15 +349,20 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }:
     m.setFilter("hi-own", ["==", ["get", "p"], sel?.p ?? ""]);
     m.setFilter("hi-road", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("hi-road-fill", ["in", ["get", "p"], ["literal", roads]]);
-    m.setFilter("shop-sel", ["==", ["get", "id"], sel?.id ?? ""]);
+    m.setFilter("shop-sel", ["in", ["get", "id"], ["literal", [sel?.id ?? "", cmp?.id ?? ""]]]);
     if (!sel) return;
+    if (cmp) {
+      m.fitBounds([[Math.min(sel.lon, cmp.lon), Math.min(sel.lat, cmp.lat)], [Math.max(sel.lon, cmp.lon), Math.max(sel.lat, cmp.lat)]],
+        { padding: window.innerWidth > 640 ? { top: 120, bottom: 120, left: 120, right: 460 } : { top: 80, bottom: window.innerHeight * 0.6, left: 60, right: 60 }, maxZoom: 18.5, duration: 600 });
+      return;
+    }
     const pad = window.innerWidth > 640 ? { top: 80, bottom: 80, left: 80, right: 420 } : { top: 80, bottom: window.innerHeight * 0.6, left: 40, right: 40 };
     if (m.getZoom() < 17.5) m.easeTo({ center: [sel.lon, sel.lat], zoom: 18, padding: pad, duration: 600 });
     else m.easeTo({ center: [sel.lon, sel.lat], padding: pad, duration: 400 });
-  }, [sel, ready]);
+  }, [sel, cmp, ready]);
 
   const pick = (h: Hit) => {
-    setQ(""); setHits([]);
+    setQ(""); setHits([]); setCmp(null);
     pending.current = h.id;
     mapRef.current?.flyTo({ center: [h.lon, h.lat], zoom: 18, duration: 900 });
   };
@@ -347,6 +371,17 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }:
   const v = sel && ord ? seoulVerdict(sel.st, ord.name || "이 구", ord.label, sel.z) : null;
   const roads = sel ? roadsOf(sel.rd) : [];
   const showShops = zoom >= SHOW_SHOPS;
+  const partnerId = sel ? pair[sel.id] : undefined;
+  const compare = () => {
+    const m = mapRef.current;
+    if (!m || !partnerId) return;
+    const f = m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], partnerId] })[0];
+    if (!f) return;
+    const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
+    setCmp({ ...(f.properties as unknown as Sel), lon, lat });
+  };
+  const closeSel = () => { setSel(null); setCmp(null); };
+  const verdictOf = (s: Sel) => { const o = ordOf(s.gu); return seoulVerdict(s.st, o.name || "이 구", o.label, s.z); };
 
   return (
     <div className="bm" style={{ top }}>
@@ -372,7 +407,12 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }:
             ))}
           </div>
         )}
-        {showShops && (
+        <div className="bm-role" role="tablist" aria-label="보기">
+          {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+            <button key={r} role="tab" aria-selected={role === r} className={role === r ? "on" : ""} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</button>
+          ))}
+        </div>
+        {showShops && role !== "guest" && (
           <div className="bm-mode">
             <button className={mode === "zone" ? "on" : ""} onClick={() => setMode("zone")}>용도지역</button>
             <button className={mode === "own" ? "on" : ""} onClick={() => setMode("own")}>땅 소유</button>
@@ -380,7 +420,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }:
         )}
       </div>
 
-      <div className="bm-legend">
+      <div className={`bm-legend${sel ? " has-sel" : ""}`}>
         {showShops ? (
           <>
             <div className="bm-lh">가게 (서울 {stats?.mapped.toLocaleString() ?? "…"}곳)</div>
@@ -403,32 +443,91 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap }:
         )}
       </div>
 
-      {sel && v && (
+      {sel && v && cmp && (
         <aside className="bm-panel">
-          <button className="bm-x" onClick={() => setSel(null)} aria-label="닫기">×</button>
+          <button className="bm-x" onClick={closeSel} aria-label="닫기">×</button>
+          <h2>같은 골목, {distM(sel, cmp)}m 차이</h2>
+          <p className="muted small">두 가게 자리의 용도지역이 달라 {ordOf(sel.gu).name || "구"} 옥외영업 조례상 시간 규칙이 다릅니다.</p>
+          <div className="bm-cmp">
+            {[sel, cmp].map((s) => { const vv = verdictOf(s); return (
+              <div key={s.id}>
+                <div className="bm-tag" style={{ background: SEOUL_STATUS[s.st]?.color }}>{SEOUL_STATUS[s.st]?.label}</div>
+                <b>{s.n}</b>
+                <p className="bm-head">{vv.head}</p>
+                <p className="muted small">용도지역 {s.z || "-"}</p>
+                {detail.current.has(s.id) && <a className="small" href={`/shop/${encodeURIComponent(s.id)}`}>조문 원문 →</a>}
+              </div>
+            ); })}
+          </div>
+          <button className="btn" onClick={() => setCmp(null)}>← {sel.n} 바깥 자리 준비로</button>
+        </aside>
+      )}
+
+      {sel && v && !cmp && (
+        <aside className="bm-panel">
+          <button className="bm-x" onClick={closeSel} aria-label="닫기">×</button>
+          {sel.id === initialId && <div className="muted small">예시 가게 · 관악구 남현동 (사당역 인근)</div>}
           <div className="bm-tag" style={{ background: SEOUL_STATUS[sel.st]?.color }}>{SEOUL_STATUS[sel.st]?.label}</div>
           <h2>{sel.n}</h2>
           <p className="muted">{sel.k} · {sel.b} · {sel.a}</p>
-          <p className="bm-head">{v.head}</p>
-          <p className="muted">{v.basis}</p>
 
-          <h3>바깥 자리를 쓰려면</h3>
-          <p className="small">구 조례와 관계없이 <b>신고해야 합법</b>입니다 — 기존 가게는 「영업장 면적 변경신고」에 바깥 자리를 넣고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조). 신고 없이 바깥에서 영업하면 「신고면적 외 영업」 위반입니다.</p>
-
-          <h3>가게 자리 땅 <span className="muted">(검은 선)</span></h3>
-          <dl>
-            <dt>지번</dt><dd>{sel.j} ({sel.jm}, {Math.round(sel.ar)}㎡)</dd>
-            <dt>소유</dt><dd>{sel.o}</dd>
-            <dt>용도지역</dt><dd>{sel.z || "-"}</dd>
-            {sel.fa && <><dt>신고 면적</dt><dd>{sel.fa}㎡ (인허가)</dd></>}
-          </dl>
-          <h3>맞닿은 도로 <span className="muted">(파란 점선 = 그 도로 필지 전체)</span></h3>
-          {roads.length === 0 ? <p className="muted">1m 안에 맞닿은 도로 필지 없음</p> : (
-            <dl>{roads.map((r) => (<Fragment key={r.p}><dt>{r.j}</dt><dd>{r.o}</dd></Fragment>))}</dl>
+          {role === "guest" ? (
+            <>
+              <p className="bm-head">{guestLine(sel.st)}</p>
+              <p className="muted small">바깥 자리를 실제로 운영하는지는 가게마다 다릅니다.</p>
+            </>
+          ) : (
+            <>
+              <p className="bm-head">{v.head}</p>
+              <p className="muted">{v.basis}</p>
+              {partnerId && <button className="btn" onClick={compare}>21m 옆 가게와 비교 →</button>}
+            </>
           )}
-          {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
-          <p className="muted small">가게 앞 바깥 자리에 쓸 땅의 후보입니다. 도로 위라면 도로점용 허가가 필요하며, 실제 사용 권한은 구청 확인이 필요합니다.</p>
-          {detail.current.has(sel.id) && <a className="btn" href={`/shop/${encodeURIComponent(sel.id)}`}>근거 조문·자세히 →</a>}
+
+          {role === "owner" && (
+            <>
+              <h3>바깥 자리 준비: 확인할 항목</h3>
+              <ol className="bm-check">
+                <li>
+                  <b>조례 시간</b> — {v.head}
+                  {detail.current.has(sel.id) && <> · <a href={`/shop/${encodeURIComponent(sel.id)}`}>조문 원문</a></>}
+                </li>
+                <li>
+                  <b>영업장 면적 변경신고</b> — 바깥 자리를 영업장에 넣으려면 신고하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조).
+                  {sel.fa && <> 인허가에 등록된 면적 {sel.fa}㎡ (참고).</>}{" "}
+                  <a href={GOV24} target="_blank" rel="noreferrer">정부24 「식품관련영업 신고사항 변경신고」 찾기</a>
+                </li>
+                <li>
+                  <b>바깥 자리 땅 주인</b>
+                  <dl>
+                    <dt>가게 땅 <span className="muted">(검은 선)</span></dt><dd>{sel.j} · {sel.jm} · {sel.o}</dd>
+                    {roads.map((r) => (<Fragment key={r.p}><dt>맞닿은 도로 <span className="muted">(파란 점선)</span></dt><dd>{r.j} · {r.o}</dd></Fragment>))}
+                  </dl>
+                  <span className="small">준비 서류 후보: 가게 땅에 놓으면 그 땅을 쓸 권한(임대차·사용 승낙 등) / 도로에 놓으면 구청 도로점용 허가</span>
+                </li>
+              </ol>
+              {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
+              <p className="muted small">땅 구분은 확인의 출발점입니다 — 사용권한이나 점용허가를 증명하지 않습니다. 실제 가능 여부와 필요한 서류는 구청에 확인하세요.</p>
+            </>
+          )}
+
+          {role === "gu" && (
+            <>
+              <h3>가게 자리 땅 <span className="muted">(검은 선)</span></h3>
+              <dl>
+                <dt>지번</dt><dd>{sel.j} ({sel.jm}, {Math.round(sel.ar)}㎡)</dd>
+                <dt>소유</dt><dd>{sel.o}</dd>
+                <dt>용도지역</dt><dd>{sel.z || "-"}</dd>
+                {sel.fa && <><dt>인허가 면적</dt><dd>{sel.fa}㎡</dd></>}
+              </dl>
+              <h3>맞닿은 도로 <span className="muted">(파란 점선)</span></h3>
+              {roads.length === 0 ? <p className="muted">1m 안에 맞닿은 도로 필지 없음</p> : (
+                <dl>{roads.map((r) => (<Fragment key={r.p}><dt>{r.j}</dt><dd>{r.o}</dd></Fragment>))}</dl>
+              )}
+              {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
+              <a className="btn" href="/gu">구청 화면 (상권 목록·체크인) →</a>
+            </>
+          )}
         </aside>
       )}
     </div>
