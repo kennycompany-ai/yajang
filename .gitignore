@@ -27,7 +27,7 @@ npm-debug.log*
 Thumbs.db
 
 # data
-data/
+/data/
 backups/
 logs/
 
