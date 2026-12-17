@@ -6,9 +6,10 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { ORD_TYPE, SEOUL_STATUS, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
+import { ORD_TYPE, SEOUL_STATUS, sealOf as sealFor, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
+import { baseDisabled, initialBase, type Basemap } from "@/lib/basemap";
+import { areaLine } from "@/lib/area";
 
-type Basemap = "vworld" | "satellite" | "own";
 type Role = "owner" | "guest" | "gu";
 const ROLE_LABEL: Record<Role, string> = { owner: "사장님", guest: "손님", gu: "구청" };
 const GOV24 = "https://www.gov.kr/search?srhQuery=" + encodeURIComponent("식품관련영업 신고사항 변경신고");
@@ -43,13 +44,13 @@ type Sel = {
 type Hit = { id: string; n: string; a: string; lon: number; lat: number; st: SeoulStatus; k: string };
 
 const ZONE: [string, string, string][] = [
-  ["il", "일반주거지역", "#f6d860"],
-  ["jeon", "전용주거지역", "#e9a23b"],
-  ["jun", "준주거지역", "#f0a868"],
-  ["sang", "상업지역", "#ef8fb4"],
-  ["gong", "공업지역", "#b9a3d9"],
-  ["nok", "녹지지역", "#a8dcab"],
-  ["mix", "두 용도지역에 걸침", "#d6cfe6"],
+  ["il", "일반주거지역", "#f2e3a0"],
+  ["jeon", "전용주거지역", "#e8c48a"],
+  ["jun", "준주거지역", "#f0cfa6"],
+  ["sang", "상업지역", "#f0c2cc"],
+  ["gong", "공업지역", "#d6cbe6"],
+  ["nok", "녹지지역", "#cfe2c4"],
+  ["mix", "두 용도지역에 걸침", "#ddd8e4"],
 ];
 const OWN: [string, string, string][] = [
   ["구 소유", "구 소유", "#2f6fdb"],
@@ -59,9 +60,11 @@ const OWN: [string, string, string][] = [
   ["공동 소유", "공동 소유", "#e8d3a8"],
   ["법인", "법인", "#c9b79c"],
 ];
-const ROAD = "#ffffff";
+const ROAD = "#fbfaf6";
 const WATER = "#b7d3e6";
 const SHOW_SHOPS = 13;
+/** 서울 경계 상자 [서남, 동북] — public/boundary/seoul.geojson 의 최소·최대 좌표 (「서울 전체 보기」) */
+const SEOUL_BOUNDS: [[number, number], [number, number]] = [[126.7644, 37.4282], [127.1838, 37.7015]];
 const NONE: Ord = { type: "none", name: "", label: "옥외영업 조례 없음" };
 
 function fillExpr(mode: Mode): ML.ExpressionSpecification {
@@ -85,11 +88,18 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
 }) {
   const [role, setRole] = useState<Role>("owner");
   const [cmp, setCmp] = useState<Sel | null>(null);
-  const [base, setBase] = useState<Basemap>(vworldKey ? defaultBasemap : "own");
+  const [done, setDone] = useState<Record<string, boolean>>({});
+  /** ②줄 바깥 자리 면적 입력 — 화면 안 계산만, 가게가 바뀌면 비운다 */
+  const [area, setArea] = useState("");
+  const [legendOpen, setLegendOpen] = useState(!initialId);
+  const [cmpDist, setCmpDist] = useState(0);
+  const [partnerPt, setPartnerPt] = useState<{ lon: number; lat: number } | null>(null);
+  const [base, setBase] = useState<Basemap>(initialBase(vworldKey, defaultBasemap));
   const [notice, setNotice] = useState("");
   const baseRef = useRef(base);
   baseRef.current = base;
   const el = useRef<HTMLDivElement>(null);
+  const legendRef = useRef<HTMLDetailsElement>(null);
   const mapRef = useRef<ML.Map | null>(null);
   const [mode, setMode] = useState<Mode>("zone");
   const [sel, setSel] = useState<Sel | null>(null);
@@ -140,12 +150,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         f.properties.t = o?.type ?? "none";
         f.properties.txt = `${f.properties.name}\n${ORD_TYPE[o?.type ?? "none"].label}\n음식점 ${n.toLocaleString()}곳`;
       }
-      const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), "rgba(0,0,0,0)"] as unknown as ML.ExpressionSpecification;
+      const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), ORD_TYPE.none.color] as unknown as ML.ExpressionSpecification;
 
       const m = new maplibregl.Map({
         container: el.current,
-        center: [center[1], center[0]], zoom: initialId ? 18 : 16.5, minZoom: 9.5, maxZoom: 19,
-        maxBounds: [[126.45, 37.28], [127.45, 37.85]],
+        center: [center[1], center[0]], zoom: initialId ? 18 : 16.5, minZoom: 9, maxZoom: 19,
+        // 휴대폰 세로 화면에서도 서울 전체(「서울 전체 보기」)가 들어오도록 위아래를 넉넉히 — 서울 밖은 mask 가 덮는다
+        maxBounds: [[126.40, 37.15], [127.55, 38.0]],
         localIdeographFontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
         attributionControl: { compact: true, customAttribution: "서울 열린데이터광장 일반·휴게음식점 인허가 · 국토교통부 토지이용계획·토지소유·GIS건물통합정보 · 행정안전부 도로명주소 도로구간" },
         style: {
@@ -162,6 +173,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             // 길 찾기 표지 — 공원·산(토지소유 지목 공원·임야), 지하철역(서울 열린데이터 역사마스터)
             green: { type: "geojson", data: `${origin}/boundary/seoul-green.geojson` },
             stations: { type: "geojson", data: `${origin}/boundary/stations.geojson` },
+            // 옆 가게 비교 — 두 가게를 잇는 거리선
+            cmpline: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
             // 브이월드 배경지도 (국토교통부 WMTS) — 키가 있을 때만
             ...(vworldKey ? {
               "v-base": { type: "raster", tiles: [VW(vworldKey, "Base", "png")], tileSize: 256, minzoom: 6, maxzoom: 19, attribution: "배경지도 © 국토교통부 브이월드" },
@@ -171,38 +184,44 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
           },
           layers: [
             { id: "bg-v", type: "background", paint: { "background-color": "#e9e7e1" } },
-            { id: "bg", type: "background", paint: { "background-color": "#dedad2" } },
+            { id: "bg", type: "background", paint: { "background-color": "#e6e3da" } },
             ...(vworldKey ? [
-              { id: "v-base", type: "raster", source: "v-base", layout: { visibility: "none" } },
+              { id: "v-base", type: "raster", source: "v-base", layout: { visibility: "none" }, paint: { "raster-saturation": -0.5, "raster-contrast": -0.15 } },
               { id: "v-sat", type: "raster", source: "v-sat", layout: { visibility: "none" } },
             ] as ML.LayerSpecification[] : []),
-            { id: "seoul-fill", type: "fill", source: "seoul", paint: { "fill-color": "#f7f5f0" } },
+            { id: "seoul-fill", type: "fill", source: "seoul", paint: { "fill-color": "#f4f2ec" } },
             { id: "green", type: "fill", source: "green", paint: { "fill-color": "#cde3c2" } },
             { id: "gu-type", type: "fill", source: "gu", maxzoom: SHOW_SHOPS + 0.5,
               paint: { "fill-color": guTypeExpr, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.7, SHOW_SHOPS + 0.5, 0] } },
             { id: "water", type: "fill", source: "water", paint: { "fill-color": WATER } },
             { id: "parcel-fill", type: "fill", source: "base", "source-layer": "parcels", minzoom: SHOW_SHOPS,
-              paint: { "fill-color": fillExpr("zone"), "fill-opacity": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, SHOW_SHOPS + 0.7, 0.55] } },
+              paint: { "fill-color": fillExpr("zone"), "fill-opacity": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, SHOW_SHOPS + 0.7, 0.85] } },
             { id: "parcel-line", type: "line", source: "base", "source-layer": "parcels", minzoom: 15,
-              paint: { "line-color": "#8a8478", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.2, 18, 0.8], "line-opacity": 0.6 } },
+              paint: { "line-color": "#3a3833", "line-width": ["interpolate", ["linear"], ["zoom"], 15, 0.2, 18, 0.9], "line-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0.3, 17, 0.6] } },
+            { id: "parcel-label", type: "symbol", source: "base", "source-layer": "parcels", minzoom: 17.6,
+              filter: ["!=", ["get", "jm"], "도로"],
+              layout: { "text-field": ["get", "j"], "text-font": ["sans"], "text-size": 10.5, "text-padding": 2, "text-anchor": "bottom", "text-offset": [0, -0.9] },
+              paint: { "text-color": "#6a655b", "text-halo-color": "rgba(244,242,236,0.85)", "text-halo-width": 1 } },
             { id: "bldg", type: "fill", source: "base", "source-layer": "bldg", minzoom: 14,
-              paint: { "fill-color": "#cfc9bd", "fill-opacity": 0.55, "fill-outline-color": "#a59e90" } },
+              paint: { "fill-color": "#d9d4c8", "fill-opacity": 0.45, "fill-outline-color": "#8e8779" } },
             { id: "road-line", type: "line", source: "base", "source-layer": "roads",
               filter: ["<=", ["get", "c"], ["step", ["zoom"], 2, 13, 3, 15, 4]],
               paint: { "line-color": "#ffffff", "line-opacity": 0.9,
                 "line-width": ["interpolate", ["linear"], ["zoom"], 10, ["match", ["get", "c"], 1, 2, 2, 1.5, 0.5], 17, ["match", ["get", "c"], 1, 14, 2, 10, 3, 6, 3]] } },
-            { id: "mask", type: "fill", source: "mask", paint: { "fill-color": "#dedad2", "fill-opacity": 0.92 } },
+            { id: "mask", type: "fill", source: "mask", paint: { "fill-color": "#e6e3da", "fill-opacity": 0.92 } },
             { id: "gu-line", type: "line", source: "gu",
               paint: { "line-color": "#6b655a", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 15, 1.6], "line-dasharray": [3, 2], "line-opacity": 0.8 } },
             { id: "seoul-line", type: "line", source: "seoul",
               paint: { "line-color": "#2f2b25", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 4] } },
             ...(vworldKey ? [{ id: "v-hyb", type: "raster", source: "v-hyb", layout: { visibility: "none" } }] as ML.LayerSpecification[] : []),
             { id: "hi-road-fill", type: "fill", source: "base", "source-layer": "parcels", filter: ["in", ["get", "p"], ["literal", []]],
-              paint: { "fill-color": "#2f6fdb", "fill-opacity": 0.18 } },
+              paint: { "fill-color": "#2753b8", "fill-opacity": 0.12 } },
             { id: "hi-road", type: "line", source: "base", "source-layer": "parcels", filter: ["in", ["get", "p"], ["literal", []]],
-              paint: { "line-color": "#2f6fdb", "line-width": 3, "line-dasharray": [2, 1.5] } },
+              paint: { "line-color": "#2753b8", "line-width": 2.5, "line-dasharray": [1.6, 1.2] } },
             { id: "hi-own", type: "line", source: "base", "source-layer": "parcels", filter: ["==", ["get", "p"], ""],
-              paint: { "line-color": "#111", "line-width": 3.5 } },
+              paint: { "line-color": "#1c1d1f", "line-width": 4 } },
+            { id: "cmp-line", type: "line", source: "cmpline", paint: { "line-color": "#1c1d1f", "line-width": 2 } },
+
             { id: "road-name", type: "symbol", source: "base", "source-layer": "roads", minzoom: 12,
               filter: ["<=", ["get", "c"], ["step", ["zoom"], 2, 14, 3, 16, 4]],
               layout: { "symbol-placement": "line", "text-field": ["get", "n"], "text-font": ["sans"],
@@ -220,7 +239,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                 "circle-stroke-color": "#fff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, 15, 1, 17, 1.5],
               } },
             { id: "shop-sel", type: "circle", source: "base", "source-layer": "shops", filter: ["==", ["get", "id"], ""],
-              paint: { "circle-radius": 10, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 3 } },
+              paint: { "circle-radius": 10, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#1c1d1f", "circle-stroke-width": 3 } },
             { id: "shop-name", type: "symbol", source: "base", "source-layer": "shops", minzoom: 17.5,
               layout: { "text-field": ["get", "n"], "text-font": ["sans"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
               paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
@@ -249,6 +268,15 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               layout: { "text-field": ["step", ["zoom"], ["get", "name"], 11, ["get", "txt"]], "text-font": ["sans"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 12.5, 15], "text-line-height": 1.3 },
               paint: { "text-color": "#2f2b25", "text-halo-color": "#fff", "text-halo-width": 2 } },
+            // 맨 위 글자 = 자리 우선: 거리 → 고른 가게 이름 (다른 가게 이름은 겹치면 숨는다)
+            { id: "cmp-label", type: "symbol", source: "cmpline",
+              layout: { "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["sans"], "text-size": 16,
+                "text-rotation-alignment": "viewport", "text-anchor": "left", "text-offset": [0.7, 0], "text-allow-overlap": true },
+              paint: { "text-color": "#1c1d1f", "text-halo-color": "#f4f2ec", "text-halo-width": 2.5 } },
+            { id: "shop-sel-name", type: "symbol", source: "base", "source-layer": "shops", filter: ["in", ["get", "id"], ["literal", []]],
+              layout: { "text-field": ["get", "n"], "text-font": ["sans"], "text-size": 16,
+                "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1.1, "text-justify": "auto" },
+              paint: { "text-color": "#1c1d1f", "text-halo-color": "#f4f2ec", "text-halo-width": 3 } },
           ],
         },
       });
@@ -312,7 +340,11 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         }
       });
       m.on("sourcedata", (e) => { if (e.sourceId?.startsWith("v-") && e.isSourceLoaded) vErr = 0; });
-      m.on("load", () => { mapRef.current = m; setReady(true); });
+      m.on("load", () => {
+        mapRef.current = m; setReady(true);
+        // 테스트가 줌·중심·레이어를 읽는 조회용 핸들 (design.md §8) — 운영 빌드에는 두지 않는다
+        if (process.env.NODE_ENV !== "production") (window as unknown as { __bm?: unknown }).__bm = { map: m, ready: true };
+      });
     })();
     return () => { map?.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -337,8 +369,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     // 브이월드 위에서는 덮개를 옅게 — 바탕 글자가 읽히도록
     m.setPaintProperty("mask", "fill-opacity", own ? 0.92 : 0.5);
     m.setPaintProperty("gu-type", "fill-opacity", ["interpolate", ["linear"], ["zoom"], 12, own ? 0.7 : 0.45, SHOW_SHOPS + 0.5, 0]);
-    m.setPaintProperty("parcel-fill", "fill-opacity", ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, SHOW_SHOPS + 0.7, own ? 0.55 : base === "satellite" ? 0.25 : 0.35]);
-    m.setPaintProperty("parcel-line", "line-color", base === "satellite" ? "#ffffff" : "#8a8478");
+    m.setPaintProperty("parcel-fill", "fill-opacity", ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, SHOW_SHOPS + 0.7, own ? 0.85 : base === "satellite" ? 0.25 : 0.35]);
+    m.setPaintProperty("parcel-line", "line-color", base === "satellite" ? "#ffffff" : "#3a3833");
   }, [base, ready, vworldKey]);
 
   // 선택한 가게의 땅(검은 선)·맞닿은 도로(파란 점선) 강조 — 필지 번호로 바탕 타일에서 바로 찾는다
@@ -350,16 +382,42 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     m.setFilter("hi-road", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("hi-road-fill", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("shop-sel", ["in", ["get", "id"], ["literal", [sel?.id ?? "", cmp?.id ?? ""]]]);
+    const other = cmp ?? (role !== "guest" ? partnerPt : null);
+    (m.getSource("cmpline") as ML.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: sel && other ? [{
+      type: "Feature", properties: { t: `${distM(sel, other)}m` },
+      geometry: { type: "LineString", coordinates: [[sel.lon, sel.lat], [other.lon, other.lat]] } }] : [] });
+    const named = [sel?.id ?? "", cmp?.id ?? "", sel && role !== "guest" ? (pair[sel.id] ?? "") : ""];
+    m.setFilter("shop-sel-name", ["in", ["get", "id"], ["literal", named]]);
+    m.setFilter("shop-name", ["!", ["in", ["get", "id"], ["literal", named]]]);
     if (!sel) return;
     if (cmp) {
       m.fitBounds([[Math.min(sel.lon, cmp.lon), Math.min(sel.lat, cmp.lat)], [Math.max(sel.lon, cmp.lon), Math.max(sel.lat, cmp.lat)]],
-        { padding: window.innerWidth > 640 ? { top: 120, bottom: 120, left: 120, right: 460 } : { top: 80, bottom: window.innerHeight * 0.6, left: 60, right: 60 }, maxZoom: 18.5, duration: 600 });
+        { padding: window.innerWidth > 640 ? { top: 120, bottom: 120, left: 440, right: 480 } : { top: topPad() + 30, bottom: window.innerHeight * 0.55, left: 50, right: 50 }, maxZoom: 18.5, duration: 600 });
       return;
     }
-    const pad = window.innerWidth > 640 ? { top: 80, bottom: 80, left: 80, right: 420 } : { top: 80, bottom: window.innerHeight * 0.6, left: 40, right: 40 };
+    const pad = window.innerWidth > 640 ? { top: 80, bottom: 80, left: 80, right: 460 } : { top: topPad(), bottom: window.innerHeight * 0.55, left: 40, right: 40 };
     if (m.getZoom() < 17.5) m.easeTo({ center: [sel.lon, sel.lat], zoom: 18, padding: pad, duration: 600 });
     else m.easeTo({ center: [sel.lon, sel.lat], padding: pad, duration: 400 });
-  }, [sel, cmp, ready]);
+  }, [sel, cmp, ready, partnerPt, role]);
+
+  // 휴대폰: 위쪽 제목칸(검색·탭)에 가려지는 만큼 지도 여백을 둔다
+  function topPad() { return ((document.querySelector(".bm-title") as HTMLElement | null)?.offsetHeight ?? 0) + 24; }
+  // 고른 가게가 바뀌면 확인 항목 체크를 비우고, 비교할 옆 가게 거리를 미리 잰다
+  useEffect(() => {
+    setDone({}); setArea("");
+    const m = mapRef.current, pid = sel ? pair[sel.id] : undefined;
+    // 데스크톱에서 가게를 고르면 범례를 접는다. 「범례」 클릭의 toggle 이벤트가 아직 처리 전이면 state 는 이미 false 라
+    // React 가 DOM 을 건드리지 않아 열린 채 남는다 → DOM 도 직접 닫는다 (뒤늦은 toggle 은 닫힌 상태를 읽는다)
+    if (sel && window.innerWidth > 640) { setLegendOpen(false); if (legendRef.current) legendRef.current.open = false; }
+    if (!m || !sel || !pid) { setCmpDist(0); setPartnerPt(null); return; }
+    const f = m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], pid] })[0];
+    if (!f) { setCmpDist(0); setPartnerPt(null); return; }
+    const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
+    setCmpDist(distM(sel, { lon, lat }));
+    setPartnerPt({ lon, lat });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel?.id, ready]);
+  useEffect(() => { if (window.innerWidth <= 640) setLegendOpen(false); }, []);
 
   const pick = (h: Hit) => {
     setQ(""); setHits([]); setCmp(null);
@@ -381,32 +439,55 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     setCmp({ ...(f.properties as unknown as Sel), lon, lat });
   };
   const closeSel = () => { setSel(null); setCmp(null); };
+  // 서울 전체 보기 — 확인서·비교를 닫고 서울 경계 전체가 들어오게 (구별 조례 색이 보이는 줌)
+  const showAll = () => {
+    closeSel(); pending.current = null;
+    const m = mapRef.current;
+    if (!m) return;
+    const pad = window.innerWidth > 640 ? { top: 40, bottom: 40, left: 440, right: 40 } : { top: topPad(), bottom: 56, left: 16, right: 16 };
+    // 가게를 고를 때 easeTo 로 남은 여백(padding)이 계산에 더해져 휴대폰에선 맞추지 못하므로, 여백 없이 카메라를 직접 계산해 옮긴다
+    const zero = { top: 0, bottom: 0, left: 0, right: 0 };
+    m.setPadding(zero);
+    const cam = m.cameraForBounds(SEOUL_BOUNDS, { padding: pad });
+    if (cam) m.easeTo({ center: cam.center, zoom: Math.min(cam.zoom ?? 10, SHOW_SHOPS - 1), padding: zero, duration: 700 });
+  };
   const verdictOf = (s: Sel) => { const o = ordOf(s.gu); return seoulVerdict(s.st, o.name || "이 구", o.label, s.z); };
+
+  const isLimit = (st: SeoulStatus) => st === "limit23" || st === "limit22";
+  const toggle = (k: string) => setDone((d) => ({ ...d, [k]: !d[k] }));
+  const sealOf = sel ? sealFor(sel.st) : null;
+  const areaRes = areaLine(area, sel?.fa);
 
   return (
     <div className="bm" style={{ top }}>
       <div ref={el} className="bm-map" />
+      {(["tl", "tr", "bl", "br"] as const).map((k) => (
+        <svg key={k} className={`bm-reg ${k}`} viewBox="0 0 18 18" aria-hidden="true"><path d="M9 0v18M0 9h18" stroke="currentColor" strokeWidth="1.5" /></svg>
+      ))}
 
-      <div className="bm-base">
+      <div className="bm-base" role="group" aria-label="바탕지도">
         {(["vworld", "satellite", "own"] as Basemap[]).map((b) => (
-          <button key={b} className={base === b ? "on" : ""} disabled={b !== "own" && !vworldKey}
-            title={b !== "own" && !vworldKey ? "브이월드 인증키 설정 전" : undefined}
+          <button key={b} className={base === b ? "on" : ""} aria-pressed={base === b} disabled={baseDisabled(b, vworldKey)}
+            title={baseDisabled(b, vworldKey) ? "브이월드 인증키 설정 전" : undefined}
             onClick={() => { setNotice(""); setBase(b); }}>{BASE_LABEL[b]}</button>
         ))}
       </div>
-      {notice && <div className="bm-notice" onClick={() => setNotice("")}>{notice}</div>}
+      {notice && <button className="bm-notice" onClick={() => setNotice("")}>{notice}</button>}
 
-      <div className="bm-search">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="서울 음식점·카페 이름이나 주소 찾기" />
-        {hits.length > 0 && (
-          <div className="bm-hits">
-            {hits.map((s) => (
-              <button key={s.id} onClick={() => pick(s)}>
-                <i style={{ background: SEOUL_STATUS[s.st]?.color }} /> <b>{s.n}</b> <span>{s.a}</span>
-              </button>
-            ))}
-          </div>
-        )}
+      <div className={`bm-title${sel ? " has-sel" : ""}`}>
+        <div className="bm-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" strokeLinecap="square" /></svg>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="서울 음식점·카페 이름이나 주소 찾기" aria-label="가게 찾기" />
+          {hits.length > 0 && (
+            <div className="bm-hits">
+              {hits.map((s) => (
+                <button key={s.id} onClick={() => pick(s)}>
+                  <i style={{ background: SEOUL_STATUS[s.st]?.color }} /><b>{s.n}</b><span>{s.a}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="bm-role" role="tablist" aria-label="보기">
           {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
             <button key={r} role="tab" aria-selected={role === r} className={role === r ? "on" : ""} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</button>
@@ -414,118 +495,151 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         </div>
         {showShops && role !== "guest" && (
           <div className="bm-mode">
-            <button className={mode === "zone" ? "on" : ""} onClick={() => setMode("zone")}>용도지역</button>
-            <button className={mode === "own" ? "on" : ""} onClick={() => setMode("own")}>땅 소유</button>
+            <span>바탕 색</span>
+            <button className={mode === "zone" ? "on" : ""} aria-pressed={mode === "zone"} onClick={() => setMode("zone")}>용도지역</button>
+            <button className={mode === "own" ? "on" : ""} aria-pressed={mode === "own"} onClick={() => setMode("own")}>땅 소유</button>
           </div>
         )}
+        <div className="bm-tools">
+          <button type="button" onClick={showAll}>서울 전체 보기</button>
+          <a href="/sources">데이터 출처</a>
+        </div>
       </div>
 
-      <div className={`bm-legend${sel ? " has-sel" : ""}`}>
-        {showShops ? (
-          <>
-            <div className="bm-lh">가게 (서울 {stats?.mapped.toLocaleString() ?? "…"}곳)</div>
-            {(Object.keys(SEOUL_STATUS) as SeoulStatus[]).filter((k) => stats?.total[k]).map((k) => (
-              <div key={k}><i className="dot" style={{ background: SEOUL_STATUS[k].color }} />{SEOUL_STATUS[k].label} <b>{stats?.total[k]?.toLocaleString()}</b></div>
-            ))}
-            <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역" : "바탕 = 땅 소유"}</div>
-            {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
-              <div key={k}><i className="sq" style={{ background: c }} />{label}</div>
-            ))}
-          </>
-        ) : (
-          <>
-            <div className="bm-lh">구별 옥외영업(야장) 조례</div>
-            {Object.entries(ORD_TYPE).map(([k, o]) => (
-              <div key={k}><i className="sq" style={{ background: o.color }} />{o.label}</div>
-            ))}
-            <div className="muted small">확대하면 서울 음식점·카페 {stats?.mapped.toLocaleString() ?? "…"}곳이 보입니다</div>
-          </>
-        )}
-      </div>
+      <details ref={legendRef} className={`bm-legend${sel ? " has-sel" : ""}`} open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)}>
+        <summary>범례</summary>
+        <div className="body">
+          {showShops ? (
+            <>
+              <div className="bm-lh">가게 점 · 서울 {stats?.mapped.toLocaleString() ?? "…"}곳</div>
+              {(Object.keys(SEOUL_STATUS) as SeoulStatus[]).filter((k) => stats?.total[k]).map((k) => (
+                <div className="r" key={k}><i className="dot" style={{ background: SEOUL_STATUS[k].color }} />{SEOUL_STATUS[k].label}<b>{stats?.total[k]?.toLocaleString()}</b></div>
+              ))}
+              <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역" : "바탕 = 땅 소유"}</div>
+              {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
+                <div className="r" key={k}><i className="sq" style={{ background: c }} />{label}</div>
+              ))}
+              <div className="bm-lh">선택한 가게</div>
+              <div className="r"><span className="bm-key own" />가게 땅</div>
+              <div className="r"><span className="bm-key road" />맞닿은 도로</div>
+            </>
+          ) : (
+            <>
+              <div className="bm-lh">구별 옥외영업(야장) 조례</div>
+              {Object.entries(ORD_TYPE).map(([k, o]) => (
+                <div className="r" key={k}><i className="sq" style={{ background: o.color }} />{o.label}</div>
+              ))}
+              <p className="muted small" style={{ margin: "6px 0 0" }}>확대하면 서울 음식점·카페 {stats?.mapped.toLocaleString() ?? "…"}곳이 보입니다</p>
+            </>
+          )}
+        </div>
+      </details>
 
       {sel && v && cmp && (
-        <aside className="bm-panel">
-          <button className="bm-x" onClick={closeSel} aria-label="닫기">×</button>
-          <h2>같은 골목, {distM(sel, cmp)}m 차이</h2>
-          <p className="muted small">두 가게 자리의 용도지역이 달라 {ordOf(sel.gu).name || "구"} 옥외영업 조례상 시간 규칙이 다릅니다.</p>
+        <aside className="bm-panel with-base" aria-label="옆 가게와 비교">
+          <button className="bm-x" onClick={closeSel} aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" stroke="currentColor" strokeWidth="2" /></svg></button>
+          <h2 className="bm-cmp-h">{distM(sel, cmp)}m 사이, 규칙이 다릅니다</h2>
+          <p className="bm-basis">두 가게 자리의 용도지역이 달라 {ordOf(sel.gu).name || "구"} 옥외영업 조례상 시간 규칙이 다릅니다.</p>
           <div className="bm-cmp">
             {[sel, cmp].map((s) => { const vv = verdictOf(s); return (
               <div key={s.id}>
-                <div className="bm-tag" style={{ background: SEOUL_STATUS[s.st]?.color }}>{SEOUL_STATUS[s.st]?.label}</div>
-                <b>{s.n}</b>
-                <p className="bm-head">{vv.head}</p>
-                <p className="muted small">용도지역 {s.z || "-"}</p>
-                {detail.current.has(s.id) && <a className="small" href={`/shop/${encodeURIComponent(s.id)}`}>조문 원문 →</a>}
+                <div className="small"><i style={{ background: SEOUL_STATUS[s.st]?.color }} />{s.id === sel.id ? "고른 가게" : "옆 가게"}</div>
+                <div className="nm">{s.n}</div>
+                <p className={`hd${isLimit(s.st) ? " limit" : ""}`}>{vv.head}</p>
+                <p className="z">용도지역 {s.z || "-"}</p>
+                {detail.current.has(s.id) && <a className="small" href={`/shop/${encodeURIComponent(s.id)}`}>조문 원문 보기</a>}
               </div>
             ); })}
           </div>
-          <button className="btn" onClick={() => setCmp(null)}>← {sel.n} 바깥 자리 준비로</button>
+          <div className="bm-act"><button onClick={() => setCmp(null)}>{sel.n} 확인서로 돌아가기</button></div>
         </aside>
       )}
 
       {sel && v && !cmp && (
-        <aside className="bm-panel">
-          <button className="bm-x" onClick={closeSel} aria-label="닫기">×</button>
-          {sel.id === initialId && <div className="muted small">예시 가게 · 관악구 남현동 (사당역 인근)</div>}
-          <div className="bm-tag" style={{ background: SEOUL_STATUS[sel.st]?.color }}>{SEOUL_STATUS[sel.st]?.label}</div>
-          <h2>{sel.n}</h2>
-          <p className="muted">{sel.k} · {sel.b} · {sel.a}</p>
+        <aside className="bm-panel with-base" aria-label={`${sel.n} 확인서`}>
+          <button className="bm-x" onClick={closeSel} aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" stroke="currentColor" strokeWidth="2" /></svg></button>
+          <div className="bm-doc">
+            <p className="bm-meta">{sel.id === initialId ? "예시 가게 · 관악구 남현동 (사당역 인근)" : `${ordOf(sel.gu).name || ""} · ${sel.b}`}</p>
+            {role !== "guest" && sealOf && <div key={sel.id} className={`bm-seal${sealOf[1] ? "" : " ink"}`} aria-hidden="true">{sealOf[0]}</div>}
+            <p className={`bm-status${role !== "guest" && isLimit(sel.st) ? " limit" : ""}`}>
+              <i style={{ background: SEOUL_STATUS[sel.st]?.color }} />{role === "guest" ? guestLine(sel.st) : v.head}
+            </p>
+            <h2 className="bm-name">{sel.n}</h2>
+            <p className="bm-basis">{role === "guest" ? "바깥 자리를 실제로 운영하는지는 가게마다 다릅니다." : v.basis}</p>
+            {role !== "guest" && partnerId && <div className="bm-act"><button onClick={compare}>{cmpDist ? `${cmpDist}m ` : ""}옆 가게와 비교</button></div>}
+          </div>
 
-          {role === "guest" ? (
-            <>
-              <p className="bm-head">{guestLine(sel.st)}</p>
-              <p className="muted small">바깥 자리를 실제로 운영하는지는 가게마다 다릅니다.</p>
-            </>
-          ) : (
-            <>
-              <p className="bm-head">{v.head}</p>
-              <p className="muted">{v.basis}</p>
-              {partnerId && <button className="btn" onClick={compare}>21m 옆 가게와 비교 →</button>}
-            </>
+          {role !== "gu" && (
+            <table className="bm-tbl">
+              <tbody>
+                <tr><th scope="row">소재지</th><td>{sel.a}</td></tr>
+                {role === "owner" && <>
+                  <tr><th scope="row">지번</th><td>{sel.j}</td></tr>
+                  <tr><th scope="row">용도지역</th><td>{sel.z || "-"}</td></tr>
+                  <tr><th scope="row">조례</th><td>{ord?.name ? `${ord.name} — ${ord.label}` : ord?.label}</td></tr>
+                </>}
+                {role === "guest" && <tr><th scope="row">업종</th><td>{sel.k} · {sel.b}</td></tr>}
+              </tbody>
+            </table>
           )}
 
           {role === "owner" && (
             <>
               <h3>바깥 자리 준비: 확인할 항목</h3>
-              <ol className="bm-check">
-                <li>
-                  <b>조례 시간</b> — {v.head}
-                  {detail.current.has(sel.id) && <> · <a href={`/shop/${encodeURIComponent(sel.id)}`}>조문 원문</a></>}
-                </li>
-                <li>
-                  <b>영업장 면적 변경신고</b> — 바깥 자리를 영업장에 넣으려면 신고하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조).
-                  {sel.fa && <> 인허가에 등록된 면적 {sel.fa}㎡ (참고).</>}{" "}
-                  <a href={GOV24} target="_blank" rel="noreferrer">정부24 「식품관련영업 신고사항 변경신고」 찾기</a>
-                </li>
-                <li>
-                  <b>바깥 자리 땅 주인</b>
-                  <dl>
-                    <dt>가게 땅 <span className="muted">(검은 선)</span></dt><dd>{sel.j} · {sel.jm} · {sel.o}</dd>
-                    {roads.map((r) => (<Fragment key={r.p}><dt>맞닿은 도로 <span className="muted">(파란 점선)</span></dt><dd>{r.j} · {r.o}</dd></Fragment>))}
-                  </dl>
-                  <span className="small">준비 서류 후보: 가게 땅에 놓으면 그 땅을 쓸 권한(임대차·사용 승낙 등) / 도로에 놓으면 구청 도로점용 허가</span>
-                </li>
-              </ol>
+              <table className="bm-check">
+                <tbody>
+                  <tr className={done.t ? "done" : ""}>
+                    <td className="k"><label><input type="checkbox" checked={!!done.t} onChange={() => toggle("t")} /><span><span className="no">①</span>조례 시간</span></label></td>
+                    <td>{v.head.replace(/^조례상 /, "")}
+                      {detail.current.has(sel.id) && <span className="sub"><a href={`/shop/${encodeURIComponent(sel.id)}`}>조문 원문 보기</a></span>}</td>
+                  </tr>
+                  <tr className={done.a ? "done" : ""}>
+                    <td className="k"><label><input type="checkbox" checked={!!done.a} onChange={() => toggle("a")} /><span><span className="no">②</span>영업장 면적 변경신고</span></label></td>
+                    <td><a href={GOV24} target="_blank" rel="noreferrer">정부24에서 신청</a>
+                      <span className="sub">바깥 자리를 영업장에 넣으려면 신고하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조).{sel.fa ? ` 인허가에 등록된 면적 ${sel.fa}㎡ (참고).` : ""}</span>
+                      <label className="bm-area"><span>바깥 자리 면적</span>
+                        <input type="text" inputMode="decimal" autoComplete="off" value={area} onChange={(e) => setArea(e.target.value)} aria-describedby="bm-area-out" />㎡</label>
+                      <span id="bm-area-out" className={`bm-area-out${areaRes.ok ? " ok" : ""}`} aria-live="polite">{areaRes.text}</span></td>
+                  </tr>
+                  <tr className={done.l ? "done" : ""}>
+                    <td className="k"><label><input type="checkbox" checked={!!done.l} onChange={() => toggle("l")} /><span><span className="no">③</span>바깥 자리 땅 주인</span></label></td>
+                    <td>
+                      <dl className="land">
+                        <dt><span className="bm-key own" />가게 땅</dt><dd>{sel.j} · {sel.jm} · {sel.o}</dd>
+                        {roads.map((r) => (<Fragment key={r.p}><dt><span className="bm-key road" />앞 도로</dt><dd>{r.j} · {r.o}</dd></Fragment>))}
+                      </dl>
+                      <span className="sub">준비 서류 후보: 가게 땅에 놓으면 그 땅을 쓸 권한(임대차·사용 승낙 등) / 도로에 놓으면 구청 도로점용 허가</span>
+                    </td>
+                  </tr>
+                  <tr className={done.c ? "done" : ""}>
+                    <td className="k"><label><input type="checkbox" checked={!!done.c} onChange={() => toggle("c")} /><span><span className="no">④</span>상권 협약</span></label></td>
+                    <td>협약 확인 필요 — 달빛야장 같은 상권 사업 구역이면 상생협약 내용을 구청 상권 담당에 확인</td>
+                  </tr>
+                </tbody>
+              </table>
               {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
-              <p className="muted small">땅 구분은 확인의 출발점입니다 — 사용권한이나 점용허가를 증명하지 않습니다. 실제 가능 여부와 필요한 서류는 구청에 확인하세요.</p>
+              <p className="bm-disc">땅 구분은 확인의 출발점입니다 — 사용권한이나 점용허가를 증명하지 않습니다. 실제 가능 여부와 필요한 서류는 구청에 확인하세요.</p>
             </>
           )}
 
           {role === "gu" && (
             <>
-              <h3>가게 자리 땅 <span className="muted">(검은 선)</span></h3>
-              <dl>
-                <dt>지번</dt><dd>{sel.j} ({sel.jm}, {Math.round(sel.ar)}㎡)</dd>
-                <dt>소유</dt><dd>{sel.o}</dd>
-                <dt>용도지역</dt><dd>{sel.z || "-"}</dd>
-                {sel.fa && <><dt>인허가 면적</dt><dd>{sel.fa}㎡</dd></>}
-              </dl>
-              <h3>맞닿은 도로 <span className="muted">(파란 점선)</span></h3>
+              <h3><span className="bm-key own" />가게 자리 땅</h3>
+              <table className="bm-tbl">
+                <tbody>
+                  <tr><th scope="row">소재지</th><td>{sel.a}</td></tr>
+                  <tr><th scope="row">지번</th><td>{sel.j} ({sel.jm}, {Math.round(sel.ar)}㎡)</td></tr>
+                  <tr><th scope="row">소유</th><td>{sel.o}</td></tr>
+                  <tr><th scope="row">용도지역</th><td>{sel.z || "-"}</td></tr>
+                  {sel.fa && <tr><th scope="row">인허가 면적</th><td>{sel.fa}㎡</td></tr>}
+                </tbody>
+              </table>
+              <h3><span className="bm-key road" />맞닿은 도로</h3>
               {roads.length === 0 ? <p className="muted">1m 안에 맞닿은 도로 필지 없음</p> : (
-                <dl>{roads.map((r) => (<Fragment key={r.p}><dt>{r.j}</dt><dd>{r.o}</dd></Fragment>))}</dl>
+                <table className="bm-tbl"><tbody>{roads.map((r) => (<tr key={r.p}><th scope="row">{r.j}</th><td>{r.o}</td></tr>))}</tbody></table>
               )}
               {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
-              <a className="btn" href="/gu">구청 화면 (상권 목록·체크인) →</a>
+              <div className="bm-act" style={{ marginTop: 16 }}><a className="btn" href="/gu">구청 화면 (상권 목록·체크인)</a></div>
             </>
           )}
         </aside>

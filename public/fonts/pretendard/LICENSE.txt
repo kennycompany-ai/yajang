@@ -1,0 +1,3 @@
+Pretendard — Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard)
+SIL Open Font License, Version 1.1 — https://openfontlicense.org
+이 폴더의 woff2 는 원본 OTF 에서 한글·영문 범위만 남겨 줄인 것입니다.

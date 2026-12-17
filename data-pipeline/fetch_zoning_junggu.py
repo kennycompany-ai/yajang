@@ -2,12 +2,13 @@
 """중구 예시 가게 후보(을지로3가·신당동) 지번 → 건축물대장 지역지구구역(용도지역) → cache/zoning_junggu.json
 키 값은 출력·저장하지 않는다."""
 import json, os, re, time, urllib.parse, urllib.request
+from keys import api_key  # 같은 폴더 keys.py (스크립트 폴더가 sys.path 첫 자리)
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 KST = timezone(timedelta(hours=9)); HERE = os.path.dirname(os.path.abspath(__file__))
 SIGUNGU = "11140"
 DONGS = {"을지로3가": "15500", "신당동": "16200"}  # 국토교통부 법정동코드 1114015500·1114016200
-key = next(l.split("=", 1)[1].strip().strip('"\'') for l in open(os.path.expanduser("~/.config/kenny/opendata.env"), encoding="utf-8") if l.startswith("OPENDATA_API_KEY="))
+key = api_key("OPENDATA_API_KEY")
 lic = json.load(open(os.path.join(HERE, "cache", "licensed_3010000.json"), encoding="utf-8"))
 def jibun(addr):
     for dong, code in DONGS.items():

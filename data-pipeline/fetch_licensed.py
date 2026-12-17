@@ -2,14 +2,13 @@
 """관악구(3200000) 일반음식점 인허가 — 공공데이터포털 행정안전부_식품_일반음식점 조회서비스 → cache/licensed_raw.json
 키 값은 출력·저장하지 않는다."""
 import json, math, os, sys, time, urllib.parse, urllib.request
+from keys import api_key  # 같은 폴더 keys.py (스크립트 폴더가 sys.path 첫 자리)
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 KST = timezone(timedelta(hours=9)); HERE = os.path.dirname(os.path.abspath(__file__))
 GU = sys.argv[1] if len(sys.argv) > 1 else "3200000"
 def load_key():
-    for line in open(os.path.expanduser("~/.config/kenny/opendata.env"), encoding="utf-8"):
-        if line.startswith("OPENDATA_API_KEY="):
-            return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return api_key("OPENDATA_API_KEY")
 def get_json(url, tries=6):
     last = None
     for i in range(tries):
