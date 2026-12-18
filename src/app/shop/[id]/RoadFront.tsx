@@ -1,6 +1,6 @@
 // 가게 앞 바깥 자리 — 도로 모양·가게 앞 폭·비워 둘 띠·설치 검토 구역·예시 테이블 배치 (T-143, 기획 T-141·T-142)
 // 서버 컴포넌트 — 사장님이 가로·세로·테이블 크기를 바꾸면 GET 폼으로 다시 계산한다.
-import { fromUV, frontOf, HYD_R, KEEP, layout, PER_PERSON, ROADFRONT_SRC, toUV, type Front, type Pt } from "@/lib/roadfront";
+import { frontCheck, fromUV, frontOf, HYD_R, KEEP, layout, PER_PERSON, ROADFRONT_SRC, toUV, type Front, type Pt } from "@/lib/roadfront";
 import Link from "next/link";
 import Src from "@/components/Src";
 import s from "./roadfront.module.css";
@@ -16,7 +16,7 @@ function frontCached(id: string, lon: number, lat: number) {
 /** 가게 앞 도로 폭(계획도로 중앙값) — 가게 화면 카드 제목용. 도로를 못 찾으면 null */
 export function frontWidth(id: string, lon: number, lat: number): number | null {
   const f = frontCached(id, lon, lat);
-  return f ? f.width.med : null;
+  return f && frontCheck(f).ok ? f.width.med : null; // T-193 안전장치
 }
 
 function num(v: string | undefined, def: number, lo: number, hi: number) {
@@ -34,7 +34,17 @@ function view(cx: number, cy: number, span: number, px: number) {
 }
 
 export default function RoadFront({ id, lon, lat, sp }: { id: string; lon: number; lat: number; sp: RFParams }) {
-  const f = frontCached(id, lon, lat);
+  const f0 = frontCached(id, lon, lat);
+  const chk = frontCheck(f0);
+  if (!chk.ok && f0) {
+    return (
+      <section className="card" id="front" data-testid="rf-unsure">
+        <h2 className={s.h}>가게 앞 바깥 자리</h2>
+        <p>가게 앞 도로 정보가 없어요 — 줄자로 재 보시고 구청에 확인하세요 <Src k="upis_road" calc={`${chk.why}. 도시계획 도로 자료에 없는 골목이면 엉뚱한 도로를 잡을 수 있어 그림·예시 배치를 그리지 않아요`} /></p>
+      </section>
+    );
+  }
+  const f = f0;
   if (!f) {
     return (
       <section className="card" id="front">

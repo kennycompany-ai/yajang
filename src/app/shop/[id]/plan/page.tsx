@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getShopAny } from "@/lib/shops";
-import { fromUV, frontOf, HYD_R, KEEP, layout, toUV, type Front, type Pt } from "@/lib/roadfront";
+import { frontCheck, fromUV, frontOf, HYD_R, KEEP, layout, toUV, type Front, type Pt } from "@/lib/roadfront";
 import { ActionBar, More, OwnerPage } from "@/components/owner";
 import DocCode from "@/components/DocCode";
 import type { RFParams } from "../RoadFront";
@@ -26,7 +26,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const shop = await getShopAny(decodeURIComponent(id));
   if (!shop) notFound();
   if (!cache.has(shop.id)) cache.set(shop.id, frontOf(shop.lon, shop.lat));
-  const f = cache.get(shop.id)!;
+  const f0 = cache.get(shop.id)!;
+  const f = f0 && frontCheck(f0).ok ? f0 : null; // T-193 안전장치 — 엉뚱한 도로면 도면을 그리지 않음
   const back = `/shop/${encodeURIComponent(shop.id)}`;
   const today = new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
 
@@ -44,7 +45,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <main className={`wrap ${s.page}`}>
         <p className="noprint"><Link href={back} className="muted" style={{ fontSize: 18 }}>← 가게 화면</Link></p>
         {head}
-        <div className="card" data-testid="plan-none"><b>도면 준비 중</b> — 이 가게 근처 40m 안에서 도시계획 도로를 찾지 못했습니다. 가게 앞을 직접 재서 배치도를 그려 주세요.</div>
+        <div className="card" data-testid="plan-none"><b>가게 앞 도로 정보가 없어요</b> — 줄자로 재 보시고 구청에 확인하세요. 도시계획 도로 자료에 없는 골목일 수 있어 자동 도면을 그리지 않았어요.</div>
       </main>
     );
   }
