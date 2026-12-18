@@ -6,8 +6,10 @@
   --d-bad: #a4161a; --d-bad-3: #f4d6d3;
   --d-l1: #6fae84; --d-l2: #e2b33c; --d-l3: #dd7f2c; --d-l4: #b3261e;
 }
-.doc { background: #fff; border: 2px solid var(--ink); max-width: 860px; margin: 0 auto; box-sizing: border-box; font-size: 17px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.doc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: #fff; border: 2px solid var(--ink); max-width: 860px; margin: 0 auto; box-sizing: border-box; font-size: 17px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
 
+/* 칸 배치 — 휴대폰은 한 줄, PC·인쇄는 타임라인|인파 · 공기|내 가게 두 칸 */
+.doc > * { grid-column: 1 / -1; }
 /* 머리 띠 */
 .head { padding: 0 16px 14px; border-bottom: 3px double var(--ink); }
 .band { margin: 0 -16px 12px; padding: 8px 16px; background: var(--ink); color: var(--paper); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
@@ -178,6 +180,8 @@
 }
 
 @media (min-width: 720px) {
+  .doc > [data-sec="weather"], .doc > [data-sec="air"] { grid-column: 1; border-right: 1px solid var(--rule); }
+  .doc > [data-sec="crowd"], .doc > [data-sec="mine"] { grid-column: 2; }
   .cards { grid-template-columns: repeat(3, 1fr); }
   .vital { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
   .sec { padding: 18px 24px; }
@@ -188,7 +192,10 @@
 }
 
 @media print {
+  .doc > [data-sec="weather"], .doc > [data-sec="air"] { grid-column: 1; border-right: 1px solid var(--rule); }
+  .doc > [data-sec="crowd"], .doc > [data-sec="mine"] { grid-column: 2; }
   .page { padding: 0; }
+  .sec { break-inside: avoid; }
   .doc { border: 0; max-width: none; font-size: 10.5pt; }
   .band, .seg i, .zone, .okBand, .cbar, .sbar, .warn, .cmpFill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .title { font-size: 18pt; }
@@ -196,7 +203,7 @@
   .vital { grid-template-columns: 5fr 6fr; gap: 16px; }
   .cardW { font-size: 15pt; }
   .closeW b { font-size: 17pt; }
-  .sec { padding: 8px 0; }
+  .sec { padding: 8px 10px; }
   .head { padding: 0 0 8px; }
   .band { margin: 0 0 8px; }
   .more { display: none; }
