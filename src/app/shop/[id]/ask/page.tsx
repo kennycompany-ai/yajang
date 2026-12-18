@@ -16,7 +16,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
       <p><Link href={`/shop/${encodeURIComponent(s.id)}`} className="muted">← {s.name}</Link></p>
       <OwnerPage>
         <TwoSteps now={3} compact />
-        <p className="ask-done" data-testid="ask-done">✓ 야장 신청을 받았어요. <b>아래는 선택</b> — 추가로 알려 주시면 더 맞춰 드려요.</p>
+        <p className="ask-done" data-testid="ask-done">✓ 야장 신청 체크리스트를 시작했어요. <b>아래는 선택</b> — 추가로 알려 주시면 더 맞춰 드려요.</p>
         <OwnerHero q={`(선택) ${s.name}`}>
           가게 밖 자리, 구청에 <PlainTerm plain="신고" legal="옥외영업 신고 · 영업장 면적 변경신고 (식품위생법 시행규칙 제43조)" />하셨어요?
         </OwnerHero>

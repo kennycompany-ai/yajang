@@ -121,7 +121,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const [done, setDone] = useState<Record<string, boolean>>({});
   /** ②줄 바깥 자리 면적 입력 — 화면 안 계산만, 가게가 바뀌면 비운다 */
   const [area, setArea] = useState("");
-  const [legendOpen, setLegendOpen] = useState(!initialId);
+  const [legendOpen, setLegendOpen] = useState(false); // T-180: 첫 화면 검색칸이 커져 범례는 접어 둠
   const [cmpDist, setCmpDist] = useState(0);
   const [partnerPt, setPartnerPt] = useState<{ lon: number; lat: number } | null>(null);
   const [base, setBase] = useState<Basemap>(initialBase(vworldKey, defaultBasemap));
@@ -820,7 +820,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               <OwnerPage><OwnerFoot /></OwnerPage>
               {detail.current.has(sel.id) && !SAMPLE_BY_ID.has(sel.id) && (
                 <ActionBar sticky
-                  primary={{ label: "② 야장 신청", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
+                  primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
               )}
               {detail.current.has(sel.id) && !SAMPLE_BY_ID.has(sel.id) && <p className="yj-no-link"><a href={`/shop/${encodeURIComponent(sel.id)}/go?kind=no`}>야장 안 할래요</a></p>}
             </>

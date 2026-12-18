@@ -35,12 +35,12 @@ test.describe("사전 점검표·야장 체크 @S-10", () => {
 
   test("T-160 @S-10 첫 화면 = 단계·결론·신호등·아래 고정 버튼, 「할 일 보기」 → 신고 여부 한 화면 → /api/checkin", async ({ page }) => {
     await page.goto(`/shop/${MYEONGMUN}`);
-    await expect(page.getByTestId("two-steps").locator("[aria-current=step]")).toContainText("야장 신청"); // T-180 두 단계
+    await expect(page.getByTestId("two-steps").locator("[aria-current=step]")).toContainText("야장 신청 체크리스트"); // T-180 두 단계
     await expect(page.getByTestId("owner-hero")).toContainText("밤 11시~아침 7시엔 가게 밖 영업이 안 돼요");
     await expect(page.getByTestId("signal").first()).toContainText("안 돼요");
     await expect(page.getByTestId("signal").first()).toContainText("그럼 안에서 구워 내가세요.");
     const bar = page.getByTestId("action-bar");
-    await expect(bar.getByRole("link", { name: "② 야장 신청" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/ask`);
+    await expect(bar.getByRole("link", { name: "② 야장 신청 체크리스트" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/ask`);
     await expect(page.getByRole("link", { name: "야장 안 할래요" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/go?kind=no`);
     await expect(page.getByRole("link", { name: "가게 앞 참고 도면 보기" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/plan`);
     await page.goto(`/shop/${BOKDON}/ask`);
