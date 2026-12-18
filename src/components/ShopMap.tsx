@@ -21,7 +21,7 @@ export default function ShopMap({
     (async () => {
       const L = (await import("leaflet")).default;
       if (!el.current) return;
-      map = L.map(el.current, { scrollWheelZoom: false }).setView(center, zoom);
+      map = L.map(el.current, { scrollWheelZoom: false, preferCanvas: true }).setView(center, zoom); // 점 190개를 canvas 한 장에 (T-221)
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19, attribution: "© OpenStreetMap",
       }).addTo(map);
@@ -38,7 +38,8 @@ export default function ShopMap({
           fillOpacity: faded ? 0.15 : 0.9,
           opacity: faded ? 0.2 : 1,
         }).addTo(map);
-        m.bindTooltip(p.name, { permanent: isF && fset.size <= 2, direction: "top" });
+        if (isF) m.bindTooltip(p.name, { permanent: fset.size <= 2, direction: "top" });
+        else m.once("mouseover", () => m.bindTooltip(p.name, { direction: "top" }).openTooltip()); // 툴팁은 처음 올릴 때 만든다
         m.on("click", () => { window.location.href = link === "gu" ? `/gu?shop=${encodeURIComponent(p.id)}` : `/shop/${encodeURIComponent(p.id)}`; });
       }
     })();
