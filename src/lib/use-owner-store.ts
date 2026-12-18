@@ -1,7 +1,7 @@
 "use client";
 // owner-store 읽기 훅 — 서버 그림(SSR)에서는 빈 상태, 브라우저에서 저장값으로 다시 그린다. 다른 탭·같은 탭 저장 모두 반영.
 import { useSyncExternalStore } from "react";
-import { CHANGE_EVENT, DOCS_KEY, PREFIX, listShops, readDocs, readShop, shopKey, type DocEntry, type ShopRecord } from "./owner-store";
+import { CHANGE_EVENT, DOCS_KEY, INBOX_KEY, PREFIX, listShops, readDocs, readInbox, readShop, shopKey, type DocEntry, type InboxItem, type ShopRecord } from "./owner-store";
 
 function subscribe(cb: () => void) {
   window.addEventListener(CHANGE_EVENT, cb);
@@ -70,4 +70,11 @@ const shopsSnap = memo(() => listShops(), allKey);
 const EMPTY_SHOPS: { shopId: string; rec: ShopRecord }[] = [];
 export function useShops() {
   return useSyncExternalStore(subscribe, shopsSnap, () => EMPTY_SHOPS);
+}
+
+const inboxSnap = memo(() => readInbox(), () => raw(INBOX_KEY));
+const EMPTY_INBOX: InboxItem[] = [];
+/** 알림함 카드 (최근 것 먼저) */
+export function useInbox(): InboxItem[] {
+  return useSyncExternalStore(subscribe, inboxSnap, () => EMPTY_INBOX);
 }

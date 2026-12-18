@@ -1,11 +1,10 @@
 "use client";
 // 내 가게 목록 — owner-store 의 yj.v1.shop.* 전부. 알림 켠 가게는 이 화면이 열려 있는 동안 가게마다 영업일 기준으로 예약.
 import Link from "next/link";
-import { useEffect } from "react";
 import { ActionBar, Icon, ownerStyles as o } from "@/components/owner";
 import { kindOf, type ShopRecord } from "@/lib/owner-store";
-import { ALARM_TITLE, alarmBody, scheduleAt } from "@/lib/notify";
-import { closesBefore, korTime, nextAlarm, nextAt } from "@/lib/profile";
+import InboxBell from "@/components/owner/InboxBell";
+import { closesBefore, korTime, nextAlarm } from "@/lib/profile";
 import { useShops } from "@/lib/use-owner-store";
 import s from "./mine.module.css";
 
@@ -34,22 +33,10 @@ export default function MineList({ briefs }: { briefs: Record<string, Brief> }) 
   const all = useShops().map((x) => ({ ...x, b: (x.rec.name ? [x.rec.name, x.rec.alert ?? undefined, x.rec.stop ?? undefined] : briefs[x.shopId]) as Brief | undefined }))
     .filter((x): x is typeof x & { b: Brief } => !!x.b);
 
-  // 가게마다 다음 알림 예약 (화면이 열려 있거나 뒤에 있을 때)
-  const key = all.map((x) => `${x.shopId}:${x.rec.updatedAt}`).join("|");
-  useEffect(() => {
-    const cancels = all.flatMap(({ shopId, rec, b }) => {
-      const [, alert, stop] = b;
-      if (!alert || !stop || !rec.alarmOn || rec.yajang !== "yes" || !rec.filed || closesBefore(rec.info?.closeTime ?? null, alert)) return [];
-      const at = nextAt(alert, rec.info?.openDays.length ? rec.info.openDays : null);
-      const name = b[0];
-      return at ? [scheduleAt(at, `${ALARM_TITLE} · ${name}`, alarmBody(korTime(stop)), `/shop/${encodeURIComponent(shopId)}/report`)] : [];
-    });
-    return () => cancels.forEach((c) => c());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
 
   return (
     <>
+      <p className={s.bellRow}><InboxBell /></p>
       {all.length === 0 ? (
         <p className={s.empty} data-testid="mine-empty">아직 등록한 가게가 없어요. 아래 「가게 추가」를 눌러 가게를 찾아 주세요.</p>
       ) : (

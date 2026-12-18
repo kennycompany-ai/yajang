@@ -223,3 +223,31 @@ export function clearAll(st?: KV | null): boolean {
     return false;
   }
 }
+
+// ── 알림함 (T-189) — yj.v1.inbox = 데일리 브리핑·정리 알림 카드. 가게별, 최근 것 먼저, 최대 100개 ──
+export type InboxKind = "daily" | "close";
+export type InboxItem = { id: string; shopId: string; name: string; kind: InboxKind; date: string; at: string; title: string; body: string; read: boolean };
+export const INBOX_KEY = `${PREFIX}inbox`;
+const INBOX_MAX = 100;
+
+export function readInbox(st?: KV | null): InboxItem[] {
+  const v = readJson(INBOX_KEY, st);
+  if (!Array.isArray(v)) return [];
+  return v.filter((x): x is InboxItem => isObj(x) && typeof x.id === "string" && typeof x.shopId === "string" && (x.kind === "daily" || x.kind === "close") && typeof x.date === "string")
+    .map((x) => ({ ...x, name: String(x.name ?? ""), title: String(x.title ?? ""), body: String(x.body ?? ""), at: String(x.at ?? ""), read: x.read === true }));
+}
+
+/** 카드 추가 — 같은 id(가게·날짜·종류)는 한 번만. 새로 넣었으면 true */
+export function addInbox(item: Omit<InboxItem, "id" | "at" | "read"> & { at?: string }, st?: KV | null): boolean {
+  const id = `${item.kind}:${item.shopId}:${item.date}`;
+  const list = readInbox(st);
+  if (list.some((x) => x.id === id)) return false;
+  const next: InboxItem = { ...item, id, at: item.at ?? new Date().toISOString(), read: false };
+  return writeJson(INBOX_KEY, [next, ...list].slice(0, INBOX_MAX), st);
+}
+
+export function markRead(id?: string, st?: KV | null): boolean {
+  const list = readInbox(st);
+  if (!list.some((x) => !x.read && (!id || x.id === id))) return true;
+  return writeJson(INBOX_KEY, list.map((x) => (!id || x.id === id ? { ...x, read: true } : x)), st);
+}

@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActionButton, Icon, OwnerHero, ownerStyles as o, StepBar, TaskCard, type IconName } from "@/components/owner";
 import { answer, remember, setAlarm } from "@/lib/owner-store";
-import { closesBefore, hasGrill, hourText, korTime, nextAlarm, nextAt } from "@/lib/profile";
-import { ALARM_TITLE, alarmBody, askPermission, notify, scheduleAt, type Perm } from "@/lib/notify";
+import { closesBefore, hasGrill, hourText, korTime, nextAlarm } from "@/lib/profile";
+import { ALARM_TITLE, alarmBody, askPermission, notify, type Perm } from "@/lib/notify";
+import InboxBell from "@/components/owner/InboxBell";
 import { useShop } from "@/lib/use-owner-store";
 import s from "./page.module.css";
 
@@ -29,14 +30,7 @@ export default function OwnerTop({
   useEffect(() => { if (rec) remember(shopId, { name: shopName, alert: al?.alert ?? null, stop: al?.stop ?? null }); }, [rec, shopId, shopName, al]);
   const body = al ? alarmBody(korTime(al.stop)) : "";
 
-  // 정해진 시각 알림 — 이 화면이 열려 있거나 뒤에 있을 때만 (앱이 완전히 닫혀도 울리는 서버 알림은 다음 단계)
-  const days = info?.openDays.join("") ?? "";
-  const close = info?.closeTime ?? null;
-  useEffect(() => {
-    if (!filed || !alarmOn || !al || closesBefore(close, al.alert)) return;
-    const at = nextAt(al.alert, days ? days.split("") : null);
-    return at ? scheduleAt(at, ALARM_TITLE, body, url) : undefined;
-  }, [filed, alarmOn, al, days, close, body, url]);
+  // 정해진 시각 알림·데일리 브리핑 예약은 알림함 종(InboxBell)이 가게마다 한 곳에서 한다 (중복 알림 방지)
 
   async function turnOn() {
     setPerm(await askPermission()); // 버튼을 누른 순간 휴대폰이 「알림 허용」을 묻는다
@@ -91,6 +85,7 @@ export default function OwnerTop({
       <p className={s.profileLink}>
         <Link href={`${base}/profile`} data-testid="profile-link">{info ? "가게 정보 고치기" : "가게 정보 알려 주기 (1분)"}</Link>
         <Link href="/mine" data-testid="mine-link">내 가게 목록</Link>
+        <InboxBell />
       </p>
 
       {(done === "yes_filed" || done === "yes_unfiled") && <p className={s.ok} role="status">✓ 기록했어요</p>}
