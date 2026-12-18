@@ -136,14 +136,13 @@ test.describe("문서확인번호 @S-10", () => {
 });
 
 test.describe("시연용 예시 가게 @S-10 (T-174)", () => {
-  test("T-174 @S-10 예시 가게 화면 = 「시연용 예시」 안내, 야장 해요 버튼 없음 · 지도에 예시·내 가게 핀 층과 범례", async ({ page }) => {
+  test("T-174·182 @S-10 미리 넣은 가게 = 「야장 신고 완료」 표시, 야장 신청 버튼 없음 · 지도 핀 층·바깥 구역·범례", async ({ page }) => {
     const SAMPLE_SHOPS = (JSON.parse(readFileSync("src/data/sample-filed-shops.json", "utf-8")) as { shops: { shopId: string; status: string }[] }).shops;
     expect(SAMPLE_SHOPS.length).toBeGreaterThanOrEqual(12);
     expect(SAMPLE_SHOPS.map((s) => s.shopId)).not.toContain(MYEONGMUN);
     const filed = SAMPLE_SHOPS.find((s) => s.status === "filed")!;
     await page.goto(`/shop/${filed.shopId}`);
-    await expect(page.getByTestId("sample-note")).toContainText("시연용 예시");
-    await expect(page.getByTestId("sample-note")).toContainText("실제 신고 기록이 아니에요");
+    await expect(page.getByTestId("sample-note")).toContainText("야장 신고 완료"); // T-182 표기
     await expect(page.getByTestId("action-bar")).toHaveCount(0);
     await page.goto(`/shop/${MYEONGMUN}`);
     await expect(page.getByTestId("sample-note")).toHaveCount(0);
@@ -157,7 +156,10 @@ test.describe("시연용 예시 가게 @S-10 (T-174)", () => {
     await expect.poll(() => page.evaluate(() => !!(window as any).__bm.map.getLayer("marks-dot")), { timeout: 20_000 }).toBe(true);
     const n = await page.evaluate(() => ((window as any).__bm.map.getSource("marks")._data?.features ?? (window as any).__bm.map.getSource("marks")._data?.geojson?.features ?? []).length);
     expect(n).toBeGreaterThanOrEqual(0);
-    await expect(page.getByTestId("legend-sample")).toHaveCount(1);
+    await expect(page.getByTestId("legend-filed")).toHaveCount(1);
+    expect(await page.evaluate(() => !!(window as any).__bm.map.getLayer("zones-fill"))).toBe(true);
+    // T-184: 표시한 가게는 원래 가게 점에서 빠진다
+    expect(JSON.stringify(await page.evaluate(() => (window as any).__bm.map.getFilter("shop")))).toContain(SAMPLE_SHOPS[0].shopId);
   });
 });
 

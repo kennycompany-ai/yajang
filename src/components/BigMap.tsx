@@ -109,11 +109,12 @@ function roadsOf(rd: string) {
   return rd ? rd.split(";").map((x) => { const [p, j, o] = x.split("|"); return { p, j, o }; }) : [];
 }
 
-export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, initialId, pair = {}, pts = {} }: {
+export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, initialId, pair = {}, pts = {}, zones = [] }: {
   detailIds: string[]; center: [number, number]; vworldKey: string; defaultBasemap: Basemap;
   /** 처음 열 때 선택해 둘 가게(대표 사례) */ initialId?: string;
   /** 「옆 가게와 비교」 짝 — 가게 id → 비교할 가게 id */ pair?: Record<string, string>;
   /** 「내 가게」 핀 위치 — 가게 id → [경도, 위도] (T-174) */ pts?: Record<string, [number, number]>;
+  /** 신고한 바깥 구역 (T-182) */ zones?: { id: string; area: number; ring: [number, number][] }[];
 }) {
   const [role] = useState<Role>("owner"); // 지도는 사장님 보기 (T159 §10)
   const mine = useShops(); // 이 브라우저에 남긴 「내 가게」 (T-174)
@@ -121,7 +122,23 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const [done, setDone] = useState<Record<string, boolean>>({});
   /** ②줄 바깥 자리 면적 입력 — 화면 안 계산만, 가게가 바뀌면 비운다 */
   const [area, setArea] = useState("");
-  const [legendOpen, setLegendOpen] = useState(false); // T-180: 첫 화면 검색칸이 커져 범례는 접어 둠
+  const [legendOpen, setLegendOpen] = useState(false);
+  const [legendMax, setLegendMax] = useState<number | undefined>(undefined);
+  // 범례는 검색 패널 아래까지만 (T-185) — 펼쳐도 ① 상호명 검색을 덮지 않게
+  useEffect(() => {
+    const fit = () => {
+      const t = document.querySelector(".bm-title") as HTMLElement | null, b = document.querySelector(".bm") as HTMLElement | null;
+      const l = document.querySelector(".bm-legend") as HTMLElement | null;
+      if (!t || !b || !l) return;
+      const bottomGap = b.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom;
+      setLegendMax(Math.max(120, b.getBoundingClientRect().bottom - bottomGap - t.getBoundingClientRect().bottom - 12));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    const t = document.querySelector(".bm-title"); if (t) ro.observe(t);
+    window.addEventListener("resize", fit);
+    return () => { ro.disconnect(); window.removeEventListener("resize", fit); };
+  }, []); // T-180: 첫 화면 검색칸이 커져 범례는 접어 둠
   const [cmpDist, setCmpDist] = useState(0);
   const [partnerPt, setPartnerPt] = useState<{ lon: number; lat: number } | null>(null);
   const [base, setBase] = useState<Basemap>(initialBase(vworldKey, defaultBasemap));
@@ -398,17 +415,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       });
       m.on("click", (e) => { if (!e.defaultPrevented) { setSel(null); setCmp(null); } });
       m.on("zoom", () => setZoom(m.getZoom()));
-      const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "bm-tip", offset: 8 });
-      m.on("zoomstart", () => tip.remove());
+      // 마우스 올림 팝업 없음 (T-183) — 누르면 확인서. 커서만 누를 수 있는 곳에서 손가락
       m.on("mousemove", (e) => {
         const shop = nearestShop(e.point, HIT);
         m.getCanvas().style.cursor = shop || m.queryRenderedFeatures(e.point, { layers: ["station-dot"] }).length ? "pointer" : "";
-        const p = shop ? undefined : m.queryRenderedFeatures(e.point, { layers: ["parcel-fill"] })[0];
-        if (shop) tip.setLngLat(e.lngLat).setHTML(`<b>${shop.properties.n}</b> · ${shop.properties.b}`).addTo(m);
-        else if (p && m.getZoom() >= 15) {
-          const z = ZONE.find(([k]) => k === p.properties.z)?.[1] ?? "용도지역 정보 없음";
-          tip.setLngLat(e.lngLat).setHTML(`<b>${p.properties.j}</b> · ${p.properties.jm}<br>${z}<br>소유: ${p.properties.o}`).addTo(m);
-        } else tip.remove();
       });
       // 검색으로 고른 가게: 이동이 끝나면 타일에서 찾아 선택
       m.on("idle", () => {
@@ -572,37 +582,42 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const sealOf = sel ? sealFor(sel.st) : null;
   const areaRes = areaLine(area, sel?.fa);
 
-  // 야장 표시 핀 (T-174) — 「시연용 예시」(예) · 「내 가게」(내). 신고 완료 = 초록 테두리, 야장 해요·신고 전 = 주황 테두리
+  // 야장 표시 (T-174·182·184) — 신고 완료 = 초록 네모, 야장 해요·신고 전 = 주황 원. 크기는 가게 점과 같이 줌 따라.
+  // 표시한 가게는 원래 가게 점을 숨겨 두 번 그리지 않는다. 신고 완료는 신고한 바깥 구역(면)도 줌 17+ 에서.
   useEffect(() => {
     const m = mapRef.current;
     if (!m || !ready) return;
     const pos = new Map(SAMPLE_SHOPS.map((x) => [x.shopId, [x.lon, x.lat] as [number, number]]));
     const feats: GeoJSON.Feature[] = [];
-    for (const x of SAMPLE_SHOPS) feats.push({ type: "Feature", properties: { id: x.shopId, k: "s", f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
+    for (const x of SAMPLE_SHOPS) feats.push({ type: "Feature", properties: { id: x.shopId, f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
     for (const { shopId, rec } of mine) {
       if (rec.yajang !== "yes" || SAMPLE_BY_ID.has(shopId)) continue;
       const c = pos.get(shopId) ?? pts[shopId];
-      if (c) feats.push({ type: "Feature", properties: { id: shopId, k: "m", f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
+      if (c) feats.push({ type: "Feature", properties: { id: shopId, f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
+    const ids = feats.map((f) => f.properties!.id as string);
+    m.setFilter("shop", ["!", ["in", ["get", "id"], ["literal", ids]]]);
     const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: feats };
     const src = m.getSource("marks") as ML.GeoJSONSource | undefined;
     if (src) { src.setData(data); return; }
+    m.addSource("zones", { type: "geojson", data: { type: "FeatureCollection", features: zones.map((z) => ({ type: "Feature", properties: { id: z.id, a: z.area }, geometry: { type: "Polygon", coordinates: [z.ring] } })) } });
+    m.addLayer({ id: "zones-fill", type: "fill", source: "zones", minzoom: 17, paint: { "fill-color": "rgba(46,160,67,0.32)" } }, "shop");
+    m.addLayer({ id: "zones-line", type: "line", source: "zones", minzoom: 17, paint: { "line-color": "#2ea043", "line-width": 2 } }, "shop");
     m.addSource("marks", { type: "geojson", data });
-    // 신고 완료 = 네모(그림), 신고 전 = 원. 흰 바탕 = 시연용 예시, 검은 바탕 = 내 가게. 테두리 색은 그대로(초록 완료·주황 전)
-    const sq = (fill: string, stroke: string) => {
-      const n = 26, c = document.createElement("canvas"); c.width = c.height = n * 2;
-      const g = c.getContext("2d")!; g.scale(2, 2); g.fillStyle = fill; g.strokeStyle = stroke; g.lineWidth = 3;
-      g.fillRect(2, 2, n - 4, n - 4); g.strokeRect(2.5, 2.5, n - 5, n - 5);
-      return g.getImageData(0, 0, n * 2, n * 2);
-    };
-    if (!m.hasImage("sq-s")) m.addImage("sq-s", sq("#ffffff", "#2a9d8f"), { pixelRatio: 2 });
-    if (!m.hasImage("sq-m")) m.addImage("sq-m", sq("#1c1d1f", "#2a9d8f"), { pixelRatio: 2 });
-    m.addLayer({ id: "marks-dot", type: "circle", source: "marks", minzoom: 15, filter: ["==", ["get", "f"], 0],
-      paint: { "circle-radius": 10, "circle-color": ["case", ["==", ["get", "k"], "m"], "#1c1d1f", "#ffffff"],
-        "circle-stroke-width": 3, "circle-stroke-color": "#b07800" } });
-    m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: 15, filter: ["==", ["get", "f"], 1],
-      layout: { "icon-image": ["case", ["==", ["get", "k"], "m"], "sq-m", "sq-s"], "icon-allow-overlap": true, "icon-ignore-placement": true } });
-  }, [ready, mine, pts]);
+    const R: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 1.6, 15, 3.5, 17, 6, 19, 9];
+    const SW: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, 15, 1, 17, 1.5];
+    if (!m.hasImage("sq-filed")) {
+      const n = 40, c = document.createElement("canvas"); c.width = c.height = n;
+      const g = c.getContext("2d")!; g.fillStyle = "#ffffff"; g.fillRect(0, 0, n, n); g.fillStyle = "#2a9d8f"; g.fillRect(4, 4, n - 8, n - 8);
+      m.addImage("sq-filed", g.getImageData(0, 0, n, n), { pixelRatio: 2 }); // 20px 네모(흰 테두리)
+    }
+    m.addLayer({ id: "marks-dot", type: "circle", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 0],
+      paint: { "circle-radius": R, "circle-color": "#b07800", "circle-stroke-color": "#fff", "circle-stroke-width": SW } }, "shop-sel");
+    // 원 지름(2R)과 같은 한 변: 20px 그림 × (2R/20)
+    m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 1],
+      layout: { "icon-image": "sq-filed", "icon-size": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0.16, 15, 0.35, 17, 0.6, 19, 0.9],
+        "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+  }, [ready, mine, pts, zones]);
 
   return (
     <div className="bm" style={{ top }}>
@@ -654,7 +669,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         </div>
       </div>
 
-      <details ref={legendRef} className={`bm-legend${sel ? " has-sel" : ""}`} open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)}>
+      <details ref={legendRef} className={`bm-legend${sel ? " has-sel" : ""}`} style={legendMax ? { maxHeight: legendMax } : undefined} open={legendOpen} onToggle={(e) => setLegendOpen((e.target as HTMLDetailsElement).open)}>
         <summary>범례</summary>
         <div className="body">
           {showShops ? (
@@ -664,9 +679,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                 <div className="r" key={k}><i className="dot" style={{ background: SEOUL_STATUS[k].color }} />{SEOUL_STATUS[k].label}<b>{stats?.total[k]?.toLocaleString()}</b></div>
               ))}
               <div className="bm-lh">야장 표시 (가까이 보면)</div>
-              <div className="r"><span className="mk shape sq filed" />네모 = 신고 완료 · <span className="mk shape intent" />원 = 야장 해요(신고 전)</div>
-              <div className="r" data-testid="legend-sample"><span className="mk shape sample" />흰 바탕 = 시연용 예시 — 실제 신고 기록 아님</div>
-              <div className="r"><span className="mk shape mine" />검은 바탕 = 내 가게 (이 브라우저에 남긴 기록)</div>
+              <div className="r" data-testid="legend-filed"><span className="mk st sq" />야장 신고 완료</div>
+              <div className="r"><span className="mk st intent" />야장 해요 · 신고 전</div>
+              <div className="r"><span className="mk st zone" />신고한 바깥 구역 (가까이 보면)</div>
               <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역" : "바탕 = 땅 소유"}</div>
               {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
                 <div className="r" key={k}><i className="sq" style={{ background: c }} />{label}</div>
@@ -729,7 +744,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             <div className="bm-now">
               <SampleNotice shopId={sel.id} />
               {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
-                <p className="mine-note" data-testid="mine-note"><span className={`mk shape mine${r.filed ? " sq filed" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <a href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</a></p>) : null; })()}
+                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <a href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</a></p>) : null; })()}
               <OwnerPage>
                 <OwnerVerdict id={sel.id} kind={sel.st === "unknown" ? "other" : sel.st} max={3} />
                 {<a className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</a>}
