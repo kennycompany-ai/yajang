@@ -28,8 +28,9 @@
 - **REQ-C01** [기존] WHERE 브이월드 인증키가 설정돼 있으면 THE SYSTEM SHALL 「일반지도·항공사진·공공데이터 지도」 3가지 바탕지도 전환 버튼을 보이고 누른 바탕으로 바꾼다 (S1)
 - **REQ-C02** [기존] IF 브이월드 타일 요청이 연달아 3번 실패하면 THEN THE SYSTEM SHALL 공공데이터 지도로 바꾸고 「브이월드 지도를 불러오지 못해 공공데이터 지도로 바꿨습니다」 안내를 보인다 (S1)
 - **REQ-C03** [기존] IF 브이월드 인증키가 없으면 THEN THE SYSTEM SHALL 공공데이터 지도로 시작하고 브이월드 두 버튼을 누를 수 없게 한다 (S1)
-- **REQ-C04** [기존] WHEN `/gu/settings` 에서 기본 바탕지도를 저장하면 THE SYSTEM SHALL `/gu/settings?saved=1` 로 303 이동(상대 경로 Location)하고 다음 `/` 접속부터 그 바탕으로 시작한다 (S8)
-- **REQ-C05** [기존] IF `POST /api/settings` 의 basemap 값이 3가지 중 하나가 아니면 THEN THE SYSTEM SHALL 저장하지 않고 `/gu/settings?err=1` 로 303 이동한다
+- **REQ-C04** [기존] WHEN `/admin` 에서 기본 바탕지도를 저장하면 THE SYSTEM SHALL `/admin?saved=1` 로 303 이동(상대 경로 Location)하고 다음 `/` 접속부터 그 바탕으로 시작한다 (S8)
+- **REQ-C05** [기존] IF `POST /api/settings` 의 basemap 값이 3가지 중 하나가 아니면 THEN THE SYSTEM SHALL 저장하지 않고 `/admin?err=1` 로 303 이동한다
+- **REQ-C06** [신규] IF `/admin` 화면 또는 `POST /api/settings` 요청에 Cloudflare 헤더(`cf-connecting-ip`·`cf-ray`·`cdn-loop`)가 있으면(공개 도메인 경유) THEN THE SYSTEM SHALL 404 로 응답하고 저장하지 않으며, 공개 화면 메뉴에 관리자 링크를 두지 않는다 (S8 — VPN 직접 접속 전용)
 
 범위 밖: 카카오·네이버 지도, 사용자별 바탕 기억.
 
@@ -81,7 +82,7 @@
 
 ## I. 제출 준비 — PRD F9
 - **REQ-I01** [기존] WHEN `GET /api/health` 를 부르면 THE SYSTEM SHALL `{"status":"ok"}` 와 배포 커밋 `sha` 를 200 으로 돌려준다
-- **REQ-I02** [신규] THE SYSTEM SHALL README 에 지금 화면 경로 표(`/`·`/sources`·`/gu`·`/gu/rules`·`/gu/settings`·`/shop/[id]`)와, 화면에 쓰는 모든 데이터의 출처·수집 기간 표(서울 전체 음식점 인허가·토지·건물·도로·역·조례 포함)를 둔다
+- **REQ-I02** [신규] THE SYSTEM SHALL README 에 지금 화면 경로 표(`/`·`/sources`·`/gu`·`/gu/rules`·`/admin`·`/shop/[id]`)와, 화면에 쓰는 모든 데이터의 출처·수집 기간 표(서울 전체 음식점 인허가·토지·건물·도로·역·조례 포함)를 둔다
 - **REQ-I03** [신규] THE SYSTEM SHALL git 추적 파일에 `.env.example` 외의 `.env*` 파일과 API 키 형태 문자열을 두지 않는다
 - **REQ-I04** [신규] THE SYSTEM SHALL git 추적 파일에 개발 PC 홈 폴더 경로·내부 드라이브 경로·내부 설계 메모 폴더(디자인 도구 작업 폴더)를 두지 않는다 (공개 전환 대비 — 검사 목록은 `tests/unit/s04-repo.test.ts`)
 - **REQ-I05** [신규] THE SYSTEM SHALL 로그인 없이 처음 연 브라우저(쿠키·저장소 비움)에서 `/`·`/sources`·`/gu` 가 200 으로 열리고 대표 가게 확인서가 보인다
