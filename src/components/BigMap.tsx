@@ -116,7 +116,6 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   /** 「내 가게」 핀 위치 — 가게 id → [경도, 위도] (T-174) */ pts?: Record<string, [number, number]>;
 }) {
   const [role] = useState<Role>("owner"); // 지도는 사장님 보기 (T159 §10)
-  const [bearing, setBearing] = useState(0);
   const mine = useShops(); // 이 브라우저에 남긴 「내 가게」 (T-174)
   const [cmp, setCmp] = useState<Sel | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
@@ -335,8 +334,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       map = m;
       m.touchZoomRotate.disableRotation();
       m.keyboard.disableRotation();
-      m.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: false }), "bottom-right");
-      m.on("rotate", () => setBearing(m.getBearing()));
+      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right"); // 북쪽 고정이라 나침반 없음
       const toSel = (f: ML.MapGeoJSONFeature): Sel => {
         const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
         return { ...(f.properties as unknown as Sel), lon, lat };
@@ -590,22 +588,25 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     const src = m.getSource("marks") as ML.GeoJSONSource | undefined;
     if (src) { src.setData(data); return; }
     m.addSource("marks", { type: "geojson", data });
-    m.addLayer({ id: "marks-dot", type: "circle", source: "marks", minzoom: 15,
-      paint: { "circle-radius": 11, "circle-color": ["case", ["==", ["get", "k"], "m"], "#1c1d1f", "#ffffff"],
-        "circle-stroke-width": 3, "circle-stroke-color": ["case", ["==", ["get", "f"], 1], "#2a9d8f", "#b07800"] } });
-    m.addLayer({ id: "marks-txt", type: "symbol", source: "marks", minzoom: 15,
-      layout: { "text-field": ["case", ["==", ["get", "k"], "m"], "내", "예"], "text-font": ["sans"], "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true },
-      paint: { "text-color": ["case", ["==", ["get", "k"], "m"], "#ffffff", "#4a4945"] } });
+    // 신고 완료 = 네모(그림), 신고 전 = 원. 흰 바탕 = 시연용 예시, 검은 바탕 = 내 가게. 테두리 색은 그대로(초록 완료·주황 전)
+    const sq = (fill: string, stroke: string) => {
+      const n = 26, c = document.createElement("canvas"); c.width = c.height = n * 2;
+      const g = c.getContext("2d")!; g.scale(2, 2); g.fillStyle = fill; g.strokeStyle = stroke; g.lineWidth = 3;
+      g.fillRect(2, 2, n - 4, n - 4); g.strokeRect(2.5, 2.5, n - 5, n - 5);
+      return g.getImageData(0, 0, n * 2, n * 2);
+    };
+    if (!m.hasImage("sq-s")) m.addImage("sq-s", sq("#ffffff", "#2a9d8f"), { pixelRatio: 2 });
+    if (!m.hasImage("sq-m")) m.addImage("sq-m", sq("#1c1d1f", "#2a9d8f"), { pixelRatio: 2 });
+    m.addLayer({ id: "marks-dot", type: "circle", source: "marks", minzoom: 15, filter: ["==", ["get", "f"], 0],
+      paint: { "circle-radius": 10, "circle-color": ["case", ["==", ["get", "k"], "m"], "#1c1d1f", "#ffffff"],
+        "circle-stroke-width": 3, "circle-stroke-color": "#b07800" } });
+    m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: 15, filter: ["==", ["get", "f"], 1],
+      layout: { "icon-image": ["case", ["==", ["get", "k"], "m"], "sq-m", "sq-s"], "icon-allow-overlap": true, "icon-ignore-placement": true } });
   }, [ready, mine, pts]);
 
   return (
     <div className="bm" style={{ top }}>
       <div ref={el} className="bm-map" />
-      <button type="button" className={`bm-north${sel ? " has-sel" : ""}`} data-testid="north" aria-label="북쪽이 위 — 누르면 지도를 북쪽 위로"
-        onClick={() => mapRef.current?.resetNorthPitch()}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}><path d="M12 2l6 18-6-4-6 4z" fill="currentColor" /></svg>
-        <span>북</span>
-      </button>
       {(["tl", "tr", "bl", "br"] as const).map((k) => (
         <svg key={k} className={`bm-reg ${k}`} viewBox="0 0 18 18" aria-hidden="true"><path d="M9 0v18M0 9h18" stroke="currentColor" strokeWidth="1.5" /></svg>
       ))}
@@ -663,9 +664,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                 <div className="r" key={k}><i className="dot" style={{ background: SEOUL_STATUS[k].color }} />{SEOUL_STATUS[k].label}<b>{stats?.total[k]?.toLocaleString()}</b></div>
               ))}
               <div className="bm-lh">야장 표시 (가까이 보면)</div>
-              <div className="r" data-testid="legend-sample"><span className="mk sample">예</span>시연용 예시 — 실제 신고 기록 아님</div>
-              <div className="r"><span className="mk mine">내</span>내 가게 (이 브라우저에 남긴 기록)</div>
-              <div className="r"><span className="mk ring filed" />초록 테두리 = 신고 완료 · <span className="mk ring intent" />주황 = 신고 전</div>
+              <div className="r"><span className="mk shape sq filed" />네모 = 신고 완료 · <span className="mk shape intent" />원 = 야장 해요(신고 전)</div>
+              <div className="r" data-testid="legend-sample"><span className="mk shape sample" />흰 바탕 = 시연용 예시 — 실제 신고 기록 아님</div>
+              <div className="r"><span className="mk shape mine" />검은 바탕 = 내 가게 (이 브라우저에 남긴 기록)</div>
               <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역" : "바탕 = 땅 소유"}</div>
               {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
                 <div className="r" key={k}><i className="sq" style={{ background: c }} />{label}</div>
@@ -728,7 +729,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             <div className="bm-now">
               <SampleNotice shopId={sel.id} />
               {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
-                <p className="mine-note" data-testid="mine-note"><span className="mk mine">내</span> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <a href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</a></p>) : null; })()}
+                <p className="mine-note" data-testid="mine-note"><span className={`mk shape mine${r.filed ? " sq filed" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <a href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</a></p>) : null; })()}
               <OwnerPage>
                 <OwnerVerdict id={sel.id} kind={sel.st === "limit23" || sel.st === "limit22" || sel.st === "free" ? sel.st : "other"} max={3} />
                 {detail.current.has(sel.id) && <a className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</a>}

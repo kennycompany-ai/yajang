@@ -490,3 +490,11 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .bm-panel .yj-no-link { margin: 8px 0 0; }
 .ask-done { margin: 0 0 12px; font-size: 18px; color: #186158; }
 @media (max-width: 360px) { .two-steps li { font-size: 16px; padding: 8px; } .bm-title .two-steps li { font-size: 15px; } }
+.mk.shape { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #6e6b63; background: #fff; margin-right: 6px; }
+.mk.shape.sq { border-radius: 0; }
+.mk.shape.filed { border-color: #2a9d8f; }
+.mk.shape.intent { border-color: #b07800; }
+.mk.shape.mine { background: var(--ink); }
+.mk.shape.sample { background: #fff; }
+.bm-north { display: none !important; }
+@media (min-width: 641px) { .bm-panel { right: 72px; } }
