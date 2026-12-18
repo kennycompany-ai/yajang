@@ -251,7 +251,7 @@ function Timeline({ hist, fcst, pop, nowMin, stop }: { hist: Hist[]; fcst: { t: 
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className={t === 0 ? s.base : s.grid} />
-                <text x={L - 8} y={y(t) + 4} textAnchor="end" className={s.ax}>{t >= 10000 ? `${(t / 10000).toFixed(t % 10000 ? 1 : 0)}만` : num(t)}</text>
+                {t > 0 && <text x={L - 8} y={y(t) + 4} textAnchor="end" className={s.ax}>{t >= 10000 ? `${(t / 10000).toFixed(t % 10000 ? 1 : 0)}만` : num(t)}</text>}
               </g>
             ))}
             {pop.filter((p) => p.pop != null && p.t >= H0 && p.t <= H1).map((p) => {
