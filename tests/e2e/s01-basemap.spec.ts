@@ -50,21 +50,21 @@ test.describe("바탕지도 @S-01", () => {
     expect(fails).toBeGreaterThanOrEqual(3);
   });
 
-  test("REQ-C04 @S-01 /gu/settings 에서 기본 바탕을 저장하면 ?saved=1 로 303 이동하고 다음 / 접속부터 그 바탕으로 시작한다", async ({ page, request }) => {
+  test("REQ-C04 @S-01 /admin 에서 기본 바탕을 저장하면 ?saved=1 로 303 이동하고 다음 / 접속부터 그 바탕으로 시작한다", async ({ page, request }) => {
     await page.route("**/api.vworld.kr/**", (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG_1PX }));
     try {
       // 상대 경로 Location
       const r = await setBasemap(request, "satellite");
       expect(r.status()).toBe(303);
-      expect(r.headers()["location"]).toBe("/gu/settings?saved=1");
+      expect(r.headers()["location"]).toBe("/admin?saved=1");
       await openMap(page);
       await expect(btn(page, "항공사진")).toHaveAttribute("aria-pressed", "true");
 
       // 화면 폼으로 저장
-      await page.goto("/gu/settings");
+      await page.goto("/admin");
       await page.locator('input[name=basemap][value=own]').check();
       await page.getByRole("button", { name: "저장" }).click();
-      await expect(page).toHaveURL(/\/gu\/settings\?saved=1$/);
+      await expect(page).toHaveURL(/\/admin\?saved=1$/);
       await expect(page.getByText("저장했습니다.")).toBeVisible();
       await expect(page.locator('input[name=basemap][value=own]')).toBeChecked();
       await openMap(page);
@@ -80,10 +80,19 @@ test.describe("바탕지도 @S-01", () => {
     for (const form of [{ basemap: "google" }, { basemap: "" }, {} as Record<string, string>]) {
       const r = await request.post("/api/settings", { form, maxRedirects: 0 });
       expect(r.status(), JSON.stringify(form)).toBe(303);
-      expect(r.headers()["location"]).toBe("/gu/settings?err=1");
+      expect(r.headers()["location"]).toBe("/admin?err=1");
     }
-    await page.goto("/gu/settings?err=1");
+    await page.goto("/admin?err=1");
     await expect(page.getByText("저장하지 못했습니다")).toBeVisible();
     await expect(page.locator('input[name=basemap][value=vworld]')).toBeChecked(); // 그대로
+  });
+
+  test("REQ-C06 @S-01 /admin 은 내부 직접 접속에서만 열리고, 공개 도메인(Cloudflare 헤더)·옛 경로·메뉴에는 없다", async ({ page, request }) => {
+    expect((await request.get("/admin")).status()).toBe(200);
+    expect((await request.get("/admin", { headers: { "cf-connecting-ip": "203.0.113.5", "cf-ray": "8a1b-ICN" } })).status()).toBe(404);
+    expect((await request.post("/api/settings", { form: { basemap: "own" }, headers: { "cf-connecting-ip": "203.0.113.5" }, maxRedirects: 0 })).status()).toBe(404);
+    expect((await request.get("/gu/settings")).status()).toBe(404);
+    await page.goto("/gu");
+    await expect(page.locator('header a[href="/admin"], header a[href="/gu/settings"]')).toHaveCount(0);
   });
 });

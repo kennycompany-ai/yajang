@@ -34,7 +34,7 @@ describe("S-04 README", () => {
   const readme = readFileSync("README.md", "utf-8");
 
   it("REQ-I02 README 에 화면 경로 6개가 표로 있다", () => {
-    for (const p of ["/", "/sources", "/gu", "/gu/rules", "/gu/settings", "/shop/[id]"]) {
+    for (const p of ["/", "/sources", "/gu", "/gu/rules", "/admin", "/shop/[id]"]) {
       expect(readme, p).toMatch(new RegExp("^\\|\\s*`" + p.replace(/[[\]/]/g, "\\$&") + "`\\s*\\|", "m"));
     }
   });

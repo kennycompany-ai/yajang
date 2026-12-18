@@ -1,16 +1,21 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { isAdminRequest } from "@/lib/admin";
 import { BASEMAPS, getSettings, vworldKey, type Basemap } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "지도 설정 — 야장 길잡이" };
+export const metadata = { title: "관리자 · 지도 설정 — 야장 길잡이", robots: { index: false } };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; err?: string }> }) {
+  if (!isAdminRequest(await headers())) notFound(); // VPN 직접 접속이 아니면 없는 페이지
   const { saved, err } = await searchParams;
   const s = await getSettings();
   const hasKey = !!vworldKey();
   return (
     <main className="wrap">
-      <h1>지도 설정</h1>
+      <h1>관리자 · 지도 설정</h1>
+      <p className="muted">이 화면은 VPN(내부망)에서만 열립니다. 공개 주소에서는 보이지 않습니다.</p>
       <p className="lead">지도 화면을 처음 열 때 보일 바탕지도를 고릅니다. 이용자는 지도 위 버튼으로 언제든 바꿀 수 있습니다.</p>
       {saved && <p className="card">저장했습니다.</p>}
       {err && <p className="card">저장하지 못했습니다 — 다시 골라 주세요.</p>}
