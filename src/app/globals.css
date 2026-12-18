@@ -683,3 +683,12 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
   /* /apply 등 다른 화면 인쇄: 사이트 머리말·탭·버튼·모달 틀 빼기 */
   header.top, [data-testid="action-bar"], .sm-head, .sm-back, .pwa-bar, .pwa-ios, .noprint, [data-testid="role-switch"] { display: none !important; }
 }
+/* 도로점용 판정 배지 (T-201) */
+.land-badge { margin: 0 0 16px; padding: 14px 16px; border: 2px solid var(--ink-3); background: #fff; font-size: 18px; line-height: 1.55; word-break: keep-all; }
+.land-badge.road { border-color: #a86f00; background: #fdf6e6; }
+.land-badge.private { border-color: #2a9d8f; background: #f0f8f6; }
+.lb-head { margin: 0; font-size: 20px; font-weight: 900; }
+.lb-why { margin: 4px 0 0; }
+.lb-pick { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 700; }
+.lb-pick a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; border: 2px solid var(--ink); text-decoration: none; color: var(--ink); background: #fff; font-weight: 800; }
+.lb-pick a.on { background: var(--ink); color: var(--paper); }

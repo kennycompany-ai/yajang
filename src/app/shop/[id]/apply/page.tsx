@@ -13,6 +13,7 @@ import { korTime } from "@/lib/profile";
 import { getShopAny, verdictAny } from "@/lib/shops";
 import ApplyFrame, { AlarmOn, DocMark, DoneCheck, type StepMeta } from "./ApplyFrame";
 import Step2Plan from "@/components/steps/Step2Plan";
+import { judgeLand, type LandVerdict } from "@/lib/landJudge";
 import Step3Permit from "@/components/steps/Step3Permit";
 import Step4Report from "@/components/steps/Step4Report";
 import s from "./apply.module.css";
@@ -38,7 +39,7 @@ const F = ({ f }: { f: string }) => <span className={s.f}>[{f}]</span>;
 
 export default async function ApplyPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ step?: string }> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ step?: string; front?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const shop = await getShopAny(decodeURIComponent(id));
@@ -53,7 +54,10 @@ export default async function ApplyPage({
   const tmark: Mark = ss === "limit23" || ss === "limit22" ? "x" : shop.st === "limit23est" || ss === "disc" || ss === "plan" ? "warn" : ss === "free" ? "ok" : "ask";
   const { rows, real } = checkRows(shop.id, { mark: tmark, text: v.head });
   const b8 = rows.find((r) => r.code === "B8");
-  const front: "road" | "private" | "unknown" = real && b8 && /도로/.test(b8.text) ? "road" : "unknown";
+  const land = judgeLand(shop); // T-201 자동 판정 (남현동 보유 자료)
+  // 판정 못 했으면 사장님이 직접 고른 값(?front=road|private)
+  const front: "road" | "private" | "unknown" = land.verdict !== "unknown" ? land.verdict : sp.front === "road" || sp.front === "private" ? sp.front : "unknown";
+  void b8; void real;
   const al = alertOf(shop);
 
   const docsCard = <DocsList shopId={shop.id} gwanak={gwanak} guName={guName} />;
@@ -84,7 +88,12 @@ export default async function ApplyPage({
   } else if (step === 2) {
     body = <Step2Plan shopId={shop.id} />;
   } else if (step === 3) {
-    body = <Step3 shopId={shop.id} front={front} gwanak={gwanak} guName={guName} base={base} />;
+    body = (
+      <>
+        <LandBadge land={land} front={front} base={base} />
+        <Step3 shopId={shop.id} front={front} gwanak={gwanak} guName={guName} base={base} />
+      </>
+    );
   } else if (step === 4) {
     body = <Step4Report shopId={shop.id} />;
   } else {
@@ -151,12 +160,30 @@ function DocsList({ shopId, gwanak, guName }: { shopId: string; gwanak: boolean;
   );
 }
 
+/** ③ 맨 위 판정 배지 (T-201) */
+function LandBadge({ land, front, base }: { land: LandVerdict; front: "road" | "private" | "unknown"; base: string }) {
+  const head = land.verdict === "road" ? "도로점용 허가 필요해요" : land.verdict === "private" ? "도로점용 허가 필요 없어요" : "판정 못 했어요";
+  return (
+    <div className={`land-badge ${land.verdict}`} data-testid="land-badge" data-verdict={land.verdict}>
+      <p className="lb-head">{head}{land.src.length > 0 && <> <Src k={land.src} calc="토지소유공간정보(지목·소유)·도시계획 도로 도형으로 판정 — 참고용, 최종 판단은 구청" /></>}</p>
+      <p className="lb-why">{land.reason}</p>
+      {land.verdict === "unknown" && (
+        <p className="lb-pick">직접 고르기:{" "}
+          <Link href={`${base}/apply?step=3&front=road`} scroll={false} className={front === "road" ? "on" : ""}>가게 앞이 길이에요</Link>{" "}
+          <Link href={`${base}/apply?step=3&front=private`} scroll={false} className={front === "private" ? "on" : ""}>건물 땅이에요</Link>
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** ③ 도로·땅 사용 허가 — 도로 카드 안에 web Step3Permit(별지24 초안·설계도면 PDF) */
 function Step3({ shopId, front, gwanak, guName, base }: { shopId: string; front: "road" | "private" | "unknown"; gwanak: boolean; guName: string; base: string }) {
   return (
     <>
       {front === "road" && <p className={s.lead} data-testid="front-road">이 가게 앞은 <b>구청 땅(길)</b>이에요 → 위 카드(도로점용 허가)를 하세요.</p>}
       {front === "unknown" && <p className={s.lead}>가게 앞이 길이면 위 카드, 건물 땅이면 아래 카드를 하세요. 모르면 {guName}에 물어보세요.</p>}
+      {front !== "private" && (
       <article className={`${s.card} ${front === "road" ? s.cardOn : ""}`} data-card="road">
         <h3 className={s.cTitle}><Icon name="table" /><PlainTerm plain="길에 테이블 놓는 구청 허가" legal="도로점용허가" /></h3>
         <dl className={s.dl}>
@@ -173,6 +200,8 @@ function Step3({ shopId, front, gwanak, guName, base }: { shopId: string; front:
         </div>
         <DoneCheck shopId={shopId} k="road" label="허가 받았어요" />
       </article>
+      )}
+      {front !== "road" && (
       <article className={s.card} data-card="private">
         <h3 className={s.cTitle}><Icon name="house" />건물 땅이면 — 땅 주인 허락 서류</h3>
         <dl className={s.dl}>
@@ -181,6 +210,7 @@ function Step3({ shopId, front, gwanak, guName, base }: { shopId: string; front:
         </dl>
         <div className={s.acts}><a className={o.btn} href={FORMS.landContract.hwp} download><Icon name="doc" />사용계약서 견본 (관악구)</a></div>
       </article>
+      )}
       <p className={s.note}>허가 없이 길에 테이블을 놓으면 2년 이하 징역 또는 2천만원 이하 벌금 <Src k="road_permit" calc="근거 F-815" /> · <Link href={`${base}/apply?step=2`} scroll={false}>② 도면으로 돌아가기</Link></p>
     </>
   );
