@@ -39,8 +39,9 @@ export default function Step2Client({ shopId, road, why, name = "", addr = "", g
   }, [shopId, area]);
   // 처음 열 때 전에 정한 면적이 있으면 세로를 거기에 맞춰 둔다
   useEffect(() => {
+    // 전에 정한 면적이 있으면 그 값이 다시 나오게 세로를 맞춘다(기본값 1.4 로 덮어써 8.1 → 8.4 가 되던 문제 — T-223)
     const prev = readApply(shopId).area;
-    if (prev && L && !Ds) setD(String(n1(prev / L)));
+    if (prev && L) setD(String(Math.round((prev / L) * 100) / 100));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const planHref = area ? `/shop/${enc}/plan?rf_L=${L}&rf_D=${D}&print=1` : "#";
