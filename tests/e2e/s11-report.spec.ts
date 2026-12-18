@@ -1,5 +1,6 @@
 // S-11 기본 보고서·체크 저장·구청 신고 전환 현황 (T-161, 5.4판 §3·§4)
 import { test, expect } from "@playwright/test";
+import { encodeDoc } from "../../src/lib/doccode";
 
 const MYEONGMUN = "3200000-101-2012-00235"; // 명문삼겹살 — 23시 금지
 const BOKDONI = "3200000-101-2005-00498"; // 복돈이부추삼겹살 사당본점 — 시간 제한 없음
@@ -8,30 +9,26 @@ const ALSSAM = "3200000-101-2001-11507"; // 알쌈생골뱅이
 test.describe.configure({ mode: "serial" });
 
 test.describe("기본 보고서 @S-11", () => {
-  test("T-161 @S-11 체크 kind 5종 이동 — yes_* → 보고서, no → 가게, start+back=report → 보고서", async ({ request }) => {
+  test("T-169 @S-11 /api/checkin 은 저장 없이 이동만 — yes_* → 가게 정보(?ans=), no → 가게, 잘못된 kind 400", async ({ request }) => {
     const go = async (form: Record<string, string>) =>
       (await request.post("/api/checkin", { form: { shopId: ALSSAM, ...form }, maxRedirects: 0 })).headers()["location"];
-    expect(await go({ kind: "yes_unfiled" })).toBe(`/shop/${ALSSAM}/report?done=yes_unfiled`);
-    expect(await go({ kind: "yes_filed" })).toBe(`/shop/${ALSSAM}/report?done=yes_filed`);
+    expect(await go({ kind: "yes_unfiled" })).toBe(`/shop/${ALSSAM}/profile?from=ask&ans=yes_unfiled`);
+    expect(await go({ kind: "yes_filed" })).toBe(`/shop/${ALSSAM}/profile?from=ask&ans=yes_filed`);
     expect(await go({ kind: "no" })).toBe(`/shop/${ALSSAM}?done=no`);
-    expect(await go({ kind: "start", back: "report" })).toBe(`/shop/${ALSSAM}/report?done=start#checkin`);
-    expect(await go({ kind: "end" })).toBe(`/shop/${ALSSAM}?done=end`);
     const bad = await request.post("/api/checkin", { form: { shopId: ALSSAM, kind: "maybe" }, maxRedirects: 0 });
     expect(bad.status()).toBe(400);
   });
 
-  test("T-161 @S-11 복돈이 「아직」 → 할 일 2가지(길에 테이블 놓는 허가 5일·가게 넓이 바뀐 신고 7일 안에) + 아래 「신청서 초안 받기」 · 「했어요」 → 스피커", async ({ page }) => {
+  test("T-161 @S-11 복돈이 처음 온 사람 = 「아직」 할 일 2가지 + 「신청서 초안 받기」 · 더 보기에서 「했어요」 → 스피커 (브라우저 기록)", async ({ page }) => {
     await page.goto(`/shop/${BOKDONI}/report`);
-    await page.getByTestId("more").locator("summary").first().click();
-    await page.getByRole("button", { name: "아직 안 했어요" }).click();
-    await expect(page).toHaveURL(/done=yes_unfiled/);
+    await expect(page.locator('[data-store="ready"]')).toBeVisible();
     await expect(page.getByTestId("owner-hero")).toContainText("할 일이 2가지 남았어요");
     await expect(page.locator('[data-todo="road"]')).toContainText("길에 테이블 놓는 허가");
     await expect(page.locator('[data-todo="road"]')).toContainText("5일 걸려요");
     await expect(page.locator('[data-todo="area"]')).toContainText("7일 안에");
     await expect(page.locator('[data-todo="road"]').getByTestId("call")).toHaveAttribute("href", "tel:028796726");
     await expect(page.getByTestId("action-bar").getByRole("link", { name: "신청서 초안 받기" })).toHaveAttribute("href", `/shop/${BOKDONI}/draft`);
-    // 자세히 — 합법 패키지 표
+    await expect(page.getByTestId("profile-link")).toHaveText("가게 정보 알려 주기 (1분)");
     await page.getByTestId("more").locator("summary").first().click();
     await page.locator("#legal > summary").click();
     const d = page.locator("#legal");
@@ -39,31 +36,76 @@ test.describe("기본 보고서 @S-11", () => {
     await expect(d.getByRole("link", { name: "참고 도면 PDF" })).toHaveAttribute("href", `/shop/${BOKDONI}/plan`);
 
     await page.getByRole("button", { name: "바깥 신고 했어요" }).click();
-    await expect(page).toHaveURL(/done=yes_filed/);
     await expect(page.locator('[data-todo="speaker"]')).toContainText("밤 10시부터 스피커 끄기");
     await expect(page.locator('[data-todo="alert"]')).toContainText("조례 시간 제한 없음 — 알림 없음");
     await expect(page.getByTestId("action-bar").getByRole("link", { name: "참고 도면 받기" })).toBeVisible();
+    await page.reload();
+    await expect(page.locator('[data-todo="speaker"]')).toBeVisible(); // 새로고침해도 이 브라우저엔 남음
   });
 
-  test("T-161 @S-11 명문삼겹살 신고 함 — 앞집 5.7m · 「밤 10시 30분 알림 받기」 → 켜졌어요 → 지금 보내 보기, 「체크인」 없음", async ({ page, request }) => {
-    await request.post("/api/checkin", { form: { shopId: MYEONGMUN, kind: "yes_filed" }, maxRedirects: 0 });
-    await page.goto(`/shop/${MYEONGMUN}/report`);
-    await expect(page.locator('[data-todo="speaker"]')).toContainText("앞집이 5.7m 거리예요");
-    await expect(page.locator('[data-todo="alert"]')).toContainText("밤 10시 30분 알림 받기");
-    await expect(page.locator('[data-todo="alert"]')).toContainText("밤 11시부터 가게 밖 영업이 안 돼요");
-    await page.getByTestId("action-bar").getByRole("link", { name: "밤 10시 30분 알림 받기" }).click();
-    await expect(page.locator('[data-todo="alert"]')).toContainText("알림이 켜졌어요");
-    await expect(page.locator('[data-todo="alert"]')).toContainText("영업하는 날 밤 10시 30분에 「30분 뒤 바깥 영업 금지」를 알려 드려요");
-    await page.getByTestId("action-bar").getByRole("link", { name: "지금 알림 보내 보기 (시연)" }).click();
-    await expect(page.getByRole("status")).toContainText("30분 뒤(밤 11시)");
+  test("T-169 @S-11 명문삼겹살 — 야장 해요·아직이요 → 가게 정보(구이 → 바로 경고) → 할 일 → 신고 함 → 알림(영업일 맞춤) → 구청 전환 현황, 다른 브라우저엔 기록 없음", async ({ page, browser }) => {
+    await page.goto(`/shop/${MYEONGMUN}/profile?from=ask&ans=yes_unfiled`);
+    const form = page.locator('#profile[data-loaded="1"]');
+    await expect(form).toBeVisible();
+    for (const d of ["금", "토"]) await form.getByRole("button", { name: d, exact: true }).click();
+    await form.getByRole("button", { name: "오후 5시" }).click();
+    await form.getByRole("button", { name: "밤 12시" }).click();
+    await form.getByRole("button", { name: "네, 써요" }).click();
+    await form.getByLabel(/바깥 자리 넓이/).fill("12.5");
+    await expect(page.getByTestId("grill-warn")).toHaveCount(0);
+    await form.getByRole("button", { name: "구이" }).click();
+    await expect(page.getByTestId("grill-warn")).toContainText("바깥에서 굽기는 안 돼요");
+    await form.getByLabel("대표 메뉴 1").fill("삼겹살");
+    await page.getByRole("button", { name: "저장하고 할 일 보기" }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/shop/${MYEONGMUN}/report$`));
+    await expect(page.locator('[data-store="ready"][data-filed="no"]')).toBeVisible();
+    await expect(page.locator('[data-todo="grill"]')).toContainText("안에서 구워 내가세요");
+    await expect(page.getByTestId("action-bar").getByRole("link", { name: "신청서 초안 받기" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/draft?out=12.5`);
+    await expect(page.getByTestId("profile-link")).toHaveText("가게 정보 고치기");
+
     await page.getByTestId("more").locator("summary").first().click();
+    await page.getByRole("button", { name: "바깥 신고 했어요" }).click();
+    await expect(page.locator('[data-todo="speaker"]')).toContainText("앞집이 5.7m 거리예요");
+    await expect(page.locator('[data-todo="alert"]')).toContainText("밤 11시부터 가게 밖 영업이 안 돼요");
+    await page.getByTestId("action-bar").getByRole("button", { name: "밤 10시 30분 알림 받기" }).click();
+    await expect(page.locator('[data-todo="alert"]')).toContainText("알림이 켜졌어요");
+    await expect(page.getByTestId("next-alarm")).toContainText(/다음 알림: (오늘|금요일|토요일) 밤 10시 30분/);
+    await expect(page.getByTestId("next-alarm")).toContainText("일요일은 쉬는 날이라 안 울려요");
+    await page.getByTestId("action-bar").getByRole("button", { name: "지금 알림 보내 보기 (시연)" }).click();
+    await expect(page.getByRole("status")).toContainText("30분 뒤(밤 11시)");
     await page.locator("#minwon > summary").click();
     await expect(page.locator('[data-line="noise"]')).toHaveText("앞 주택 5.7m · 22시부터 45dB → 22시부터 스피커 끄기(권장)");
+
+    await page.goto(`/gu?shop=${MYEONGMUN}`);
+    await expect(page.locator('#conversion [data-k="converted"]')).toHaveText("1곳");
+    await expect(page.locator('#conversion [data-k="filed"]')).toHaveText("1곳");
+    await expect(page.getByTestId("conv-demo")).toContainText("시연: 이 브라우저에서 만든 기록");
+    await expect(page.locator('[data-k="sel-answer"]')).toHaveText("야장 해요 · 신고 했어요");
     for (const u of [`/shop/${MYEONGMUN}/report`, "/gu"]) {
       await page.goto(u);
       await expect(page.locator("body")).not.toContainText("체크인");
       await expect(page.locator("body")).not.toContainText("영업 시작");
     }
+
+    const other = await browser.newContext();
+    const p2 = await other.newPage();
+    await p2.goto("/gu");
+    await expect(p2.locator('#conversion [data-k="converted"]')).toHaveText("0곳");
+    await expect(p2.getByTestId("my-docs").locator("[data-empty]")).toBeVisible();
+    await p2.goto(`/shop/${MYEONGMUN}/report`);
+    await expect(p2.locator('[data-store="ready"][data-filed="no"]')).toBeVisible();
+    await other.close();
+  });
+
+  test("T-169 @S-11 구청 「이 브라우저에서 만든 서류」 — 번호를 누르면 /check 근거", async ({ page }) => {
+    const code = encodeDoc({ shopId: MYEONGMUN, area: 12.5, issued: "2026-12-19" })!;
+    await page.goto("/gu");
+    await page.evaluate((c) => localStorage.setItem("yj.v1.docs", JSON.stringify([{ code: c, shopId: "3200000-101-2012-00235", name: "명문삼겹살", area: 12.5, issued: "2026-12-19", createdAt: "" }])), code);
+    await page.reload();
+    await page.getByTestId("my-docs").getByRole("link", { name: code }).click();
+    await expect(page).toHaveURL(new RegExp(`/check/${code}`));
+    await expect(page.getByTestId("check-app")).toContainText("명문삼겹살");
   });
 
   test("T-161 @S-11 휴대폰 390px 첫 화면 — 단계·결론·할 일 카드·아래 버튼이 스크롤 없이, 결론 28px·버튼 56px (시연 3곳)", async ({ page }) => {
@@ -83,10 +125,10 @@ test.describe("기본 보고서 @S-11", () => {
     }
   });
 
-  test("T-161 @S-11 구청 — 맨 위 문서확인번호 입력 · 신고 전환 현황(5곳 미만 비공개) · 시뮬레이터 없음", async ({ page }) => {
+  test("T-161 @S-11 구청 — 맨 위 문서확인번호 입력 · 신고 전환 현황(이 브라우저 기록) · 시뮬레이터 없음", async ({ page }) => {
     await page.goto("/gu");
     await expect(page.getByRole("search", { name: "문서확인번호로 서류 확인" })).toBeVisible();
-    await expect(page.locator("#conversion [data-k=\"converted\"]")).toContainText(/곳/);
+    await expect(page.locator("#conversion [data-k=\"converted\"]")).toHaveText("0곳");
     await expect(page.locator("main")).not.toContainText("시뮬레이터");
     await expect(page.locator("main")).not.toContainText("영업 금지 시각 바꿔 보기");
   });

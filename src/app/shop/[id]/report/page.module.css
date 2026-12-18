@@ -39,3 +39,6 @@
 .tSub { margin: 0; font-size: 18px; color: var(--ink-2); }
 .toast { padding: 12px 14px; background: var(--ink); color: var(--paper); font-size: 18px; margin: 0 0 12px; }
 .ok { font-size: 18px; }
+.profileLink { margin: -4px 0 12px; font-size: 18px; }
+.profileLink a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.stateRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; font-size: 18px; }

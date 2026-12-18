@@ -60,10 +60,10 @@ describe("owner-store @S-13", () => {
   });
   it("전환 현황·내 기록 지우기", () => {
     const st = fake();
-    answer("a", "yes_filed", st); answer("b", "yes_unfiled", st); answer("c", "no", st);
+    answer("a", "yes_unfiled", st); answer("a", "yes_filed", st); answer("b", "yes_unfiled", st); answer("c", "no", st); answer("d", "yes_filed", st);
     addDoc({ code: "YJ-1", shopId: "a", issued: "2026-12-19" }, st);
     st.setItem("other", "keep");
-    expect(conversionOf(listShops(st))).toEqual({ yes: 2, filed: 1, unfiled: 1 });
+    expect(conversionOf(listShops(st))).toEqual({ yes: 3, filed: 2, unfiled: 1, converted: 1 });
     expect(clearAll(st)).toBe(true);
     expect([...st.m.keys()]).toEqual(["other"]);
   });
