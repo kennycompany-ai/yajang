@@ -62,7 +62,7 @@ export default async function ReportPage({
               sub: alarmOn
                 ? `영업하는 날 ${korTime(al.alert)}에 「30분 뒤 바깥 영업 금지」를 알려 드려요`
                 : `${korTime(al.stop)}부터 가게 밖 영업이 안 돼요${al.est ? "(추정)" : ""} · 30분 전에 알려 드려요`,
-              actions: alarmOn ? <ActionButton a={{ label: "지금 보내 보기 (시연)", href: `${rep}?alarm=on&alert=1` }} /> : undefined,
+
             }
           : { k: "alert", icon: "clock" as const, title: "조례 시간 제한 없음 — 알림 없음", sub: "이 자리는 조례상 바깥 영업 금지 시간이 없어요" },
       ]
