@@ -69,7 +69,8 @@ export function TaskCard({ icon, title, children }: { icon: IconName; title: Rea
 export function CallButton({ num, label = "구청에 전화하기" }: { num: string; label?: string }) {
   return (
     <a className={`${s.btn} ${s.call}`} href={`tel:${num.replace(/[^0-9]/g, "")}`} data-testid="call">
-      <Icon name="phone" /> {label} <span className={s.stepNo}>{num}</span>
+      <Icon name="phone" />
+      <span className={s.callTxt}><span>{label}</span><span className={s.callNum}>{num}</span></span>
     </a>
   );
 }
