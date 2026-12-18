@@ -35,7 +35,6 @@ function Basis({ r, gwanak }: { r: Row; gwanak: boolean }) {
           </li>
         );
       })}
-      <li className={s.f}>근거 번호 {r.f}</li>
     </ul>
   );
 }

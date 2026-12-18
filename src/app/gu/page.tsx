@@ -9,7 +9,6 @@ import { sadangNow } from "@/lib/citydata";
 import { prisma } from "@/lib/prisma";
 import { convertedShops, kindLabel, PUBLISH_MIN } from "@/lib/report";
 import { byId, data, mapPoints, shops, STATUS, unknownReason, verdict } from "@/lib/shops";
-import { fmtTime, recentSince } from "@/lib/time";
 import s from "./gu.module.css";
 
 export const dynamic = "force-dynamic";
@@ -31,9 +30,8 @@ function ruleLine(st: string): { art: string; text: string } | null {
 export default async function GuPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
   const { shop: shopQ } = await searchParams;
   const sel = byId.get(shopQ ?? "") ?? byId.get(DEMO[0].id)!;
-  const [now, checkins, yesRows] = await Promise.all([
+  const [now, yesRows] = await Promise.all([
     sadangNow(),
-    prisma.checkin.findMany({ where: { createdAt: { gte: recentSince() } }, orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.checkin.findMany({
       where: { kind: { in: ["yes_filed", "yes_unfiled"] } },
       orderBy: { createdAt: "asc" }, select: { shopId: true, kind: true },
@@ -41,7 +39,6 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
   ]);
   const c = data.counts;
   const unclear = shops.filter((x) => x.st === "unknown" || x.st === "limit23est");
-  const checkedIds = [...new Set(checkins.filter((x) => x.kind === "start" || x.kind === "end").map((x) => x.shopId))];
 
   // 신고 전환 현황 — 남현동 묶음
   const conv = convertedShops(yesRows.filter((r) => byId.has(r.shopId)));
@@ -109,14 +106,12 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         {(["limit23", "free", "limit23est", "unknown"] as const).map((k) => (
           <span key={k}>{STATUS[k].short}</span>
         ))}
-        <span>(검은 테두리 = 최근 24시간 체크인)</span>
       </div>
       <ShopMap
         points={mapPoints()}
         center={[sel.lat, sel.lon]}
         zoom={17}
         focus={[sel.id]}
-        checked={checkedIds}
       />
 
       {/* ② 판정 근거 한 장면 */}
@@ -147,31 +142,6 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         <p className="muted">관측 기준 {now.time} · 사당역 일대 지표이며 남현동 가게별 손님 수가 아닙니다.</p>
       </div>
 
-      <details className="card">
-        <summary>최근 24시간 체크인 ({checkins.length}건)</summary>
-        <p className="muted">사장님이 스스로 알린 운영 상태와 「야장 해요」 체크입니다. 신고·허가를 증명하지 않습니다. (시연 데이터 포함)</p>
-        {checkins.length === 0 ? (
-          <p>아직 체크인이 없습니다. <Link href="/">사장님 화면</Link>에서 가게를 골라 보세요.</p>
-        ) : (
-          <table>
-            <thead><tr><th>시각</th><th>가게</th><th>기록</th><th>조례상 금지 시간</th></tr></thead>
-            <tbody>
-              {checkins.map((x) => {
-                const sh = byId.get(x.shopId);
-                if (!sh) return null;
-                return (
-                  <tr key={x.id}>
-                    <td>{fmtTime(x.createdAt)}</td>
-                    <td><Link href={selUrl(sh.id)}>{sh.name}</Link></td>
-                    <td>{kindLabel(x.kind)}</td>
-                    <td><span className="pill">{STATUS[sh.st].short}</span></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </details>
 
       {unclear.length === 0 ? <p className="muted">남현동 {data.total}곳 모두 용도지역 확인됨</p> : (
         <details className="card">
