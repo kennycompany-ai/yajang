@@ -4,23 +4,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ActionButton, Icon, OwnerHero, ownerStyles as o, StepBar, TaskCard, type IconName } from "@/components/owner";
 import { answer, setAlarm } from "@/lib/owner-store";
-import { closesBefore, hasGrill, hourText, korTime, nextAlarm } from "@/lib/profile";
+import { closesBefore, hasGrill, hourText, korTime, nextAlarm, nextAt } from "@/lib/profile";
 import { ALARM_TITLE, alarmBody, askPermission, notify, scheduleAt, type Perm } from "@/lib/notify";
 import { useShop } from "@/lib/use-owner-store";
 import s from "./page.module.css";
 
 type Al = { alert: string; stop: string; est: boolean } | null;
 
-/** 다음 알림 시각(24시간 안, 영업 요일만) — 휴대폰 시계가 한국 시간이라고 본다 */
-function nextAt(alert: string, days: string[] | null, now = new Date()): Date | null {
-  const [h, m] = alert.split(":").map(Number);
-  for (let i = 0; i < 2; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h, m);
-    const day = "일월화수목금토"[d.getDay()];
-    if (d > now && (!days?.length || days.includes(day))) return d;
-  }
-  return null;
-}
 type Todo = { k: string; icon: IconName; title: ReactNode; sub: ReactNode; actions?: ReactNode };
 
 export default function OwnerTop({
@@ -98,6 +88,7 @@ export default function OwnerTop({
       <OwnerHero q={shopName}>사장님, 할 일이 <em>{count}가지</em> 남았어요</OwnerHero>
       <p className={s.profileLink}>
         <a href={`${base}/profile`} data-testid="profile-link">{info ? "가게 정보 고치기" : "가게 정보 알려 주기 (1분)"}</a>
+        <a href="/mine" data-testid="mine-link">내 가게 목록</a>
       </p>
 
       {(done === "yes_filed" || done === "yes_unfiled") && <p className={s.ok} role="status">✓ 기록했어요</p>}

@@ -80,8 +80,8 @@ test.describe("기본 보고서 @S-11", () => {
 
     await page.goto(`/gu?shop=${MYEONGMUN}`);
     await expect(page.locator('#conversion [data-k="converted"]')).toHaveText("1곳");
-    await expect(page.locator('#conversion [data-k="filed"]')).toHaveText("1곳");
-    await expect(page.getByTestId("conv-demo")).toContainText("시연: 이 브라우저에서 만든 기록");
+    await expect(page.locator('#conversion [data-mine="filed"]')).toHaveText("1");
+    await expect(page.getByTestId("conv-demo")).toContainText("시연용 예시는 실제 신고 기록이 아닌 임의 값");
     await expect(page.locator('[data-k="sel-answer"]')).toHaveText("야장 해요 · 신고 했어요");
     for (const u of [`/shop/${MYEONGMUN}/report`, "/gu"]) {
       await page.goto(u);
@@ -108,6 +108,25 @@ test.describe("기본 보고서 @S-11", () => {
     await expect(page.getByTestId("sent-os").or(page.getByTestId("inpage-notice"))).toBeVisible();
   });
 
+  test("T-175 @S-11 내 가게 — 처음엔 빈 목록 · 두 가게 등록하면 가게별 상태·다음 알림·이어 하기", async ({ page }) => {
+    await page.goto("/mine");
+    await expect(page.getByTestId("mine-empty")).toBeVisible();
+    await expect(page.getByTestId("action-bar").getByRole("link", { name: "가게 추가" })).toHaveAttribute("href", "/");
+    await page.evaluate(([a, b]) => {
+      localStorage.setItem(`yj.v1.shop.${a}`, JSON.stringify({ yajang: "yes", filed: true, alarmOn: true, info: { openDays: ["월", "화", "수", "목", "금", "토", "일"], closeTime: "24:00" }, updatedAt: "2026-12-19T01:00:00Z" }));
+      localStorage.setItem(`yj.v1.shop.${b}`, JSON.stringify({ yajang: "yes", filed: false, updatedAt: "2026-12-19T00:00:00Z" }));
+    }, [MYEONGMUN, ALSSAM]);
+    await page.reload();
+    const m = page.locator(`[data-shop="${MYEONGMUN}"]`);
+    await expect(m).toContainText("명문삼겹살");
+    await expect(m).toContainText("바깥 신고 했어요");
+    await expect(m.getByTestId("mine-alarm")).toContainText(/다음 알림: (오늘|.요일) 밤 10시 30분/);
+    await expect(m.getByRole("link", { name: "이어 하기" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/report`);
+    await expect(page.locator(`[data-shop="${ALSSAM}"]`)).toContainText("아직 신고 안 했어요");
+    await page.goto(`/shop/${MYEONGMUN}/report`);
+    await expect(page.getByTestId("mine-link")).toHaveAttribute("href", "/mine");
+  });
+
   test("T-169 @S-11 구청 「이 브라우저에서 만든 서류」 — 번호를 누르면 /check 근거", async ({ page }) => {
     const code = encodeDoc({ shopId: MYEONGMUN, area: 12.5, issued: "2026-12-19" })!;
     await page.goto("/gu");
@@ -116,6 +135,8 @@ test.describe("기본 보고서 @S-11", () => {
     await page.getByTestId("my-docs").getByRole("link", { name: code }).click();
     await expect(page).toHaveURL(new RegExp(`/check/${code}`));
     await expect(page.getByTestId("check-app")).toContainText("명문삼겹살");
+    await expect(page.getByTestId("check-ok")).toContainText("이 번호에 담긴 가게·면적으로 공공데이터 근거를 보여 줍니다");
+    await expect(page.locator("main")).not.toContainText("발급한 번호");
   });
 
   test("T-161 @S-11 휴대폰 390px 첫 화면 — 단계·결론·할 일 카드·아래 버튼이 스크롤 없이, 결론 28px·버튼 56px (시연 3곳)", async ({ page }) => {

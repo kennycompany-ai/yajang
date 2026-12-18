@@ -45,3 +45,14 @@ export function korTime(hm: string): string {
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${part} ${h12}시${m ? ` ${m}분` : ""}`;
 }
+
+/** 다음 알림 시각(24시간 안, 영업 요일만) — 휴대폰 시계가 한국 시간이라고 본다 */
+export function nextAt(alert: string, days: string[] | null, now = new Date()): Date | null {
+  const [h, m] = alert.split(":").map(Number);
+  for (let i = 0; i < 2; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, h, m);
+    const day = "일월화수목금토"[d.getDay()];
+    if (d > now && (!days?.length || days.includes(day))) return d;
+  }
+  return null;
+}

@@ -103,7 +103,7 @@ export default async function CheckCodePage({ params }: { params: Promise<{ code
   return (
     <main className="wrap">
       <h1 className={s.h1}>서류 확인</h1>
-      <p className={s.okLine} data-testid="check-ok">✔ 야장 길잡이가 발급한 번호입니다 · <code>{code}</code></p>
+      <p className={s.okLine} data-testid="check-ok">이 번호에 담긴 가게·면적으로 공공데이터 근거를 보여 줍니다 · <code>{code}</code></p>
 
       <section className={s.app} aria-label="사장님 신청 내용" data-testid="check-app">
         <h2 className={s.h2}>사장님 신청 내용</h2>
