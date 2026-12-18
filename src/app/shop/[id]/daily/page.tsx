@@ -122,7 +122,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
         </section>
 
         <footer className={s.foot}>
-          <p>데이터 출처: 기상청 단기예보 · 서울시 실시간 도시데이터 · 서울시 상권분석(추정매출) · 국가법령정보센터 자치법규 · 이 브라우저에 저장한 가게 정보</p>
+          <p>데이터 출처: 기상청 단기예보 · 서울시 실시간 도시데이터 · 서울시 상권분석 서비스 · 국가법령정보센터 자치법규 · 이 브라우저에 저장한 가게 정보</p>
           <p>참고용이에요. 최종 결정은 구청이 해요.</p>
         </footer>
       </article>
