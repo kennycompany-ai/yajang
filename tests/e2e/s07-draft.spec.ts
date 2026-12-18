@@ -43,4 +43,14 @@ test.describe("신고서 초안 @S-07", () => {
     const r = await page.goto("/shop/nope-0000/draft");
     expect(r!.status()).toBe(404);
   });
+  test("T-87 @S-07 지도 확인서 ② 줄 버튼 — 입력한 바깥 면적을 들고 초안으로", async ({ page }) => {
+    await page.goto("/");
+    const link = page.getByRole("link", { name: "내 가게 신고서 초안" });
+    await expect(link).toHaveAttribute("href", new RegExp(`/shop/${CHICKEN}/draft\\?fa=24`));
+    await page.getByLabel("바깥 자리 면적").fill("12");
+    await expect(link).toHaveAttribute("href", /out=12/);
+    await link.click();
+    await expect(page.locator('[data-f="상호"]')).toHaveText("21C치킨");
+    await expect(page.locator('[data-f="변경후"]')).toContainText("건물 외부 장소 [ 12 ㎡]");
+  });
 });

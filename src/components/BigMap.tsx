@@ -691,6 +691,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                     <td className="k"><label><input type="checkbox" checked={!!done.a} onChange={() => toggle("a")} /><span><span className="no">②</span>영업장 면적 변경신고</span></label></td>
                     <td>
                       <div className="bm-btns">
+                        <a className="bm-btn" href={`/shop/${encodeURIComponent(sel.id)}/draft?${new URLSearchParams({ ...(sel.fa ? { fa: String(sel.fa) } : {}), ...(areaRes.ok && area.trim() ? { out: area.trim() } : {}) })}`}>내 가게 신고서 초안</a>
                         <Btn href={FORMS.change41.hwp} dl>신고서 서식 받기 HWP</Btn>
                         <Btn href={FORMS.change41.pdf} dl>PDF</Btn>
                         {gw && <Btn href={LINKS.gwanakOutdoor}>관악구 옥외영업 신고 안내</Btn>}
