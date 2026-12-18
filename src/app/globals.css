@@ -429,9 +429,12 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 @media (max-width: 1100px) and (min-width: 641px) { .bm-north.has-sel { right: 424px; } }
 @media (max-width: 640px) {
-  .bm-north { right: 12px; bottom: auto; top: 12px; }
-  .bm-north.has-sel { top: auto; bottom: calc(76% + 10px); }
+  .bm-north { right: 12px; bottom: 12px; top: auto; }
+  .bm-north.has-sel { display: none; } /* 휴대폰은 확인서가 지도를 덮어 북쪽 버튼을 숨김 — 지도는 돌지 않는다 */
 }
+.bm-tools { flex-wrap: wrap; }
+.bm-tools > * { min-width: 0; }
+.bm-tools button, .bm-tools a { white-space: nowrap; }
 .owner-clear { margin: 20px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 18px; }
 .owner-clear p { margin: 0 0 8px; }
 .owner-clear button { min-height: 56px; width: 100%; font-size: 18px; font-weight: 800; border-color: var(--rule); }
