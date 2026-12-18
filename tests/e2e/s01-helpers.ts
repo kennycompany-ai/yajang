@@ -16,12 +16,14 @@ export function shopOf(st: string) {
   return { id: r[0], n: r[1], a: r[2], lon: r[3], lat: r[4], st: r[5], q: (r[1] + r[2]).replace(/\s+/g, "") };
 }
 
-/** `/` 를 열고 지도 준비 + 대표 가게 확인서가 뜰 때까지 기다린다 */
-export async function openMap(page: Page) {
+/** `/` 를 열고 지도 준비 → 대표 가게(21C치킨)를 검색으로 골라 확인서가 뜰 때까지 (T-180: 시작 가게 없음) */
+export async function openMap(page: Page, pick = true) {
   await page.goto("/");
   await page.waitForFunction(() => (window as unknown as { __bm?: { ready: boolean } }).__bm?.ready === true, null, { timeout: 60_000 });
-  await expect(page.locator("aside.bm-panel")).toBeVisible({ timeout: 60_000 });
   await waitIdle(page);
+  if (!pick) return;
+  await pickBySearch(page, "21C치킨", INITIAL.n);
+  await expect(page.locator("aside.bm-panel")).toBeVisible({ timeout: 60_000 });
 }
 
 /** 지도가 움직임·타일 로딩을 마칠 때까지 */

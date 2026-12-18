@@ -148,9 +148,12 @@ test.describe("시연용 예시 가게 @S-10 (T-174)", () => {
     await page.goto(`/shop/${MYEONGMUN}`);
     await expect(page.getByTestId("sample-note")).toHaveCount(0);
     await expect(page.getByTestId("action-bar")).toHaveCount(1);
-    await expect(page.getByTestId("mine-link")).toHaveAttribute("href", "/mine");
+    await expect(page.getByTestId("top-mine-link")).toHaveAttribute("href", "/mine");
     await page.goto("/");
     await page.waitForFunction(() => (window as any).__bm?.ready === true, null, { timeout: 60_000 });
+    // T-180: 시작 가게 없음 — 확인서 닫힘, ① 상호명 검색부터
+    await expect(page.locator("aside.bm-panel")).toHaveCount(0);
+    await expect(page.getByTestId("two-steps").locator("[aria-current=step]")).toContainText("상호명 검색");
     await expect.poll(() => page.evaluate(() => !!(window as any).__bm.map.getLayer("marks-dot")), { timeout: 20_000 }).toBe(true);
     const n = await page.evaluate(() => ((window as any).__bm.map.getSource("marks")._data?.features ?? (window as any).__bm.map.getSource("marks")._data?.geojson?.features ?? []).length);
     expect(n).toBeGreaterThanOrEqual(0);

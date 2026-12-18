@@ -9,7 +9,7 @@ export default function RoleSwitch() {
   const gu = path.startsWith("/gu") || path.startsWith("/check");
   return (
     <div className="role-wrap">
-    {!gu && <Link href="/mine" className="mine-link" data-testid="mine-link">내 가게</Link>}
+    {!gu && <Link href="/mine" className="mine-link" data-testid="top-mine-link">내 가게</Link>}
     <nav className="role-sw" aria-label="역할 전환" data-testid="role-switch">
       <Link href="/" className={gu ? "" : "on"} aria-current={gu ? undefined : "page"}>사장님</Link>
       <Link href="/gu" className={gu ? "on" : ""} aria-current={gu ? "page" : undefined}>구청</Link>
