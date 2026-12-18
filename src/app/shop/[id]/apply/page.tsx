@@ -103,7 +103,6 @@ export default async function ApplyPage({
   return (
     <main className={`wrap ${s.page}`}>
       <div className={o.root}>
-        <p className={s.back}><Link href={base}>← {shop.name}</Link></p>
         <ApplyFrame shopId={shop.id} name={shop.name} base={base} step={step} steps={STEPS} explicit={sp.step != null} docsCard={step === 1 ? null : docsCard}>
           {body}
         </ApplyFrame>
