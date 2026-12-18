@@ -164,14 +164,13 @@ test.describe("옆 가게 비교 @S-01", () => {
 test.describe("보기 전환 @S-01", () => {
   test.beforeEach(async ({ page }) => { await openMap(page); });
 
-  test("REQ-F01 @S-01 지도 위에 사장님·손님·구청 3칸 탭을 보이고 사장님이 기본이다", async ({ page }) => {
-    await expect(page.locator(".bm-role button")).toHaveText(["사장님", "손님", "구청"]);
+  test("REQ-F01 @S-01 지도 위에 사장님·구청 2칸 탭(손님 없음, T159 §10)을 보이고 사장님이 기본이다", async ({ page }) => {
+    await expect(page.locator(".bm-role button")).toHaveText(["사장님", "구청"]);
     await expect(role(page, "사장님")).toHaveAttribute("aria-selected", "true");
-    await expect(role(page, "손님")).toHaveAttribute("aria-selected", "false");
     await expect(role(page, "구청")).toHaveAttribute("aria-selected", "false");
   });
 
-  test("REQ-F02 @S-01 손님 보기는 근거 없이 한 줄 판정, 도장·비교 버튼·확인할 항목·바탕 색 전환 없음, 소재지·업종 표", async ({ page }) => {
+  test.skip("REQ-F02 @S-01 (T159 §10 손님 보기 삭제) 손님 보기는 근거 없이 한 줄 판정, 도장·비교 버튼·확인할 항목·바탕 색 전환 없음, 소재지·업종 표", async ({ page }) => {
     await expect(page.locator(".bm-mode")).toBeVisible(); // 사장님 보기에는 있다
     await role(page, "손님").click();
     await expect(role(page, "손님")).toHaveAttribute("aria-selected", "true");
