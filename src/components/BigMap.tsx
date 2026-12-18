@@ -337,7 +337,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                 "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 12.5, 15], "text-line-height": 1.3 },
               paint: { "text-color": "#2f2b25", "text-halo-color": "#fff", "text-halo-width": 2 } },
             { id: "dal-name", type: "symbol", source: "dalpt", maxzoom: DAL_MAX,
-              layout: { "text-field": ["case", ["==", ["get", "cert"], "추정"], ["concat", ["get", "name"], "\n(위치 추정)"], ["get", "name"]],
+              layout: { "text-field": ["case", ["==", ["get", "cert"], "추정"], ["concat", ["get", "name"], "\n(대략 위치)"], ["get", "name"]],
                 "text-font": ["sans"], "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 14, 13], "text-offset": [0, 0.9], "text-anchor": "top",
                 "text-allow-overlap": false, "symbol-sort-key": 0 },
               paint: { "text-color": DAL_COLOR, "text-halo-color": "#fff", "text-halo-width": 2 } },
@@ -375,7 +375,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
           const pr = f.properties as Record<string, string>;
           dalPop.setLngLat(e.lngLat).setHTML(
             `<b>${esc(pr.name)}</b> <span class="muted">${esc(pr.gu)}</span>` +
-            `<div class="dal-k">서울 달빛야장 1기${pr.cert === "추정" ? " · 위치 추정" : ""}</div>` +
+            `<div class="dal-k">서울 달빛야장 1기${pr.cert === "추정" ? " · 대략 위치" : ""}</div>` +
             (pr.desc ? `<div>${esc(pr.desc)}</div>` : "") +
             (pr.src ? `<div><a href="${esc(pr.src)}" target="_blank" rel="noopener noreferrer">${esc(pr.srcName || "출처")}</a></div>` : "") +
             `<div><b>${esc(guOrd(pr.gu))}</b></div>` +

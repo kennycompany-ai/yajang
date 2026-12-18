@@ -190,7 +190,7 @@ function Step3({ shopId, front, gwanak, guName, base }: { shopId: string; front:
 function Step5({ shopId, al, timeHead }: { shopId: string; al: { alert: string; stop: string; est: boolean } | null; timeHead: string }) {
   const items: { icon: "fire" | "clock" | "no" | "doc" | "table" | "house"; t: React.ReactNode; f: string; src: string[] }[] = [
     { icon: "fire", t: "가게 밖에서는 굽거나 조리하지 않기 — 안에서 만든 음식만", f: "F-908", src: ["rule_annex17"] },
-    { icon: "clock", t: al ? <>{korTime(al.stop)}부터 가게 밖 영업 금지{al.est ? " (추정)" : ""} — 그 전에 바깥 자리 정리</> : <>바깥 영업 시각 — {timeHead}</>, f: "F-709", src: ["ordinance"] },
+    { icon: "clock", t: al ? <>{korTime(al.stop)}부터 가게 밖 영업 금지{al.est ? " (구청 확인)" : ""} — 그 전에 바깥 자리 정리</> : <>바깥 영업 시각 — {timeHead}</>, f: "F-709", src: ["ordinance"] },
     { icon: "no", t: "촛불·난로·고정 구조물 두지 않기", f: "F-884·821", src: ["food_sanitation_rule"] },
     { icon: "doc", t: "실내+바깥 넓이가 100㎡ 이상이면 재난배상책임보험 가입", f: "F-907", src: [] },
     { icon: "table", t: "다니는 길 비우기 — 골목 4m · 보도 2.0m 남기기", f: "F-700·701", src: ["road_permit"] },

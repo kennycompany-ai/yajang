@@ -8,6 +8,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SOURCES } from "@/lib/sources";
 
 const GAP = 12;
+// 내부 근거 번호(F-…)는 화면에 내지 않는다 (C-466 금지 규칙)
+const noF = (t?: string) => (t ?? "").replace(/\s*\(?\[?(근거\s*)?F-[0-9][0-9·,\s]*\]?\)?/g, "").replace(/^\s*근거\s*$/, "").trim();
 
 export default function Src({ k, calc }: { k: string | string[]; calc?: string }) {
   const keys = Array.isArray(k) ? k : [k];
@@ -44,10 +46,10 @@ export default function Src({ k, calc }: { k: string | string[]; calc?: string }
     <span className="src-q" data-src={keys.join(" ")} data-open={open ? "1" : undefined} ref={box}>
       <button type="button" aria-label="출처 보기" aria-expanded={open} ref={btn} onClick={() => setOpen((o) => !o)}>?</button>
       <span className="src-pop" role="dialog" aria-label="출처" style={{ ...pos, display: open ? "block" : "none" }}>
-        {calc && <span className="src-l"><b>계산</b> {calc}</span>}
+        {noF(calc) && <span className="src-l"><b>계산</b> {noF(calc)}</span>}
         {list.map((x) => (
           <span className="src-l" key={x.id}>
-            <b>{x.name}</b> · {x.org} · {x.at}
+            <b>{x.name}</b> · {x.org} · {noF(x.at)}
             {x.url && <> · <a href={x.url} target="_blank" rel="noreferrer">원본</a></>}
           </span>
         ))}

@@ -12,7 +12,7 @@ export type Brief = [string, string?, string?];
 
 const STATE = {
   yes_filed: { level: "ok", text: "바깥 신고 했어요" },
-  yes_unfiled: { level: "ask", text: "아직 신고 안 했어요" },
+  yes_unfiled: { level: "ask", text: "신고 전" },
   no: { level: "ask", text: "야장 안 해요" },
 } as const;
 
@@ -36,7 +36,7 @@ export default function MineList({ briefs }: { briefs: Record<string, Brief> }) 
   return (
     <>
       {all.length === 0 ? (
-        <p className={s.empty} data-testid="mine-empty">아직 등록한 가게가 없어요. 아래 「가게 추가」를 눌러 가게를 찾아 주세요.</p>
+        <p className={s.empty} data-testid="mine-empty">등록한 가게 0곳 — 아래 「가게 추가」로 가게를 찾아 주세요.</p>
       ) : (
         <ul className={s.list} data-testid="mine-list">
           {all.map(({ shopId, rec, b }) => {
@@ -46,7 +46,7 @@ export default function MineList({ briefs }: { briefs: Record<string, Brief> }) 
               <li key={shopId} className={s.card} data-shop={shopId}>
                 <h2 className={s.name}>{b[0]}</h2>
                 <p className={s.state} data-level={k ? STATE[k].level : "ask"} data-testid="mine-state">
-                  <Icon name={k ? STATE[k].level : "ask"} />{k ? STATE[k].text : "야장 할지 아직 안 골랐어요"}
+                  <Icon name={k ? STATE[k].level : "ask"} />{k ? STATE[k].text : "야장 여부 고르기"}
                 </p>
                 {k && k !== "no" && (
                   <p className={s.alarm} data-testid="mine-alarm"><Icon name="clock" />{k === "yes_filed" ? alarmLine(rec, b) : "신고를 마치면 알림을 켤 수 있어요"}</p>

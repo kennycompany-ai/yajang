@@ -63,7 +63,7 @@ export const EXAMPLE_IDS = ["3200000-101-2017-00387", "3200000-101-2026-00373"];
 export const STATUS: Record<Status, { short: string; color: string; ink: string }> = {
   limit23: { short: "23시부터 금지", color: "#e4572e", ink: "#fff" },
   limit22: { short: "22시부터 금지", color: "#a4161a", ink: "#fff" },
-  limit23est: { short: "23시부터 금지(추정)", color: "#f3a712", ink: "#1b1b1b" },
+  limit23est: { short: "23시부터 금지(구청 확인)", color: "#f3a712", ink: "#1b1b1b" },
   free: { short: "조례상 시간 제한 없음", color: "#2a9d8f", ink: "#fff" },
   unknown: { short: "확인 필요", color: "#8d99ae", ink: "#fff" },
 };
@@ -80,8 +80,8 @@ export function verdict(s: Shop): { head: string; basis: string } {
       return { head: "이 조례의 시간 제한 없음", basis: `가게 자리 용도지역 ${z} → 조례 제5조 금지 지역(일반·전용주거) 아님` };
     case "limit23est":
       return {
-        head: "밤 11시 ~ 아침 7시 옥외영업 금지 (추정)",
-        basis: `건축물대장에서 용도지역을 못 찾아, 인허가의 영업장 주변 구분 「${s.surr}」으로 추정 — 구청 확인 필요`,
+        head: "밤 11시 ~ 아침 7시 옥외영업 금지 (구청 확인)",
+        basis: `건축물대장에서 용도지역을 못 찾아, 인허가의 영업장 주변 구분 「${s.surr}」으로 판단 — 구청 확인 필요`,
       };
     default:
       return { head: "확인 필요", basis: unknownReason(s) };
