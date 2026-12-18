@@ -216,7 +216,7 @@ export default async function ReportPage({
           {recent.length > 0 ? (
             <table className={s.tbl}><tbody>{recent.map((c) => <tr key={c.id}><td>{fmtTime(c.createdAt)}</td><td>{kindLabel(c.kind)}</td></tr>)}</tbody></table>
           ) : <p>아직 기록이 없어요.</p>}
-          <p><Link href="/gu">구청 화면 보기 →</Link></p>
+          <p><Link href={`/gu?shop=${encodeURIComponent(shop.id)}`}>구청 화면에서 이 가게 보기 →</Link></p>
         </details>
 
         <details id="today-q" className={s.det} open={sp.qa != null}>
