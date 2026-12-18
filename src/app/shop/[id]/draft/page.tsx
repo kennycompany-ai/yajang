@@ -101,7 +101,7 @@ export default async function DraftPage({
         <p className={s.sign}>신고인 <span className={s.signBlank} /> (서명 또는 인)</p>
         <p className={s.to}><b data-f="귀하">{office}</b> 귀하</p>
 
-        <DocCode shopId={shop.id} area={out} />
+        <DocCode shopId={shop.id} area={out} name={shop.name} save />
         <p className={s.foot}>인허가에 등록된 면적은 서울 열린데이터광장 일반·휴게음식점 인허가 값으로, 실제 신고 면적과 다를 수 있습니다. 「건물 내부 장소」 칸은 그 값을 옮긴 것입니다.</p>
       </article>
 

@@ -431,3 +431,6 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
   .bm-north { right: 12px; bottom: auto; top: 12px; }
   .bm-north.has-sel { top: auto; bottom: calc(76% + 10px); }
 }
+.owner-clear { margin: 20px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 18px; }
+.owner-clear p { margin: 0 0 8px; }
+.owner-clear button { min-height: 56px; width: 100%; font-size: 18px; font-weight: 800; border-color: var(--rule); }

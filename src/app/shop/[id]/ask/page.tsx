@@ -1,8 +1,9 @@
-// 신고 여부 묻기 — 한 화면 한 질문 (T159 §7-3). 답은 /api/checkin (app) 이 저장하고 보고서로 보낸다.
+// 신고 여부 묻기 — 한 화면 한 질문 (T159 §7-3). 답은 이 브라우저에만 저장(/shop/{id}/go, §10)하고 보고서로 간다.
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { byId } from "@/lib/shops";
 import { TEL } from "@/lib/contacts";
+import OwnerClear from "@/components/OwnerClear";
 import { ActionBar, CallButton, More, OwnerFoot, OwnerHero, OwnerPage, PlainTerm, StepBar } from "@/components/owner";
 
 export default async function AskPage({ params }: { params: Promise<{ id: string }> }) {
@@ -23,9 +24,10 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
           <CallButton num={TEL.hygiene.num} label="위생과 전화" />
         </More>
         <OwnerFoot />
+        <OwnerClear />
         <ActionBar
-          primary={{ label: "네, 했어요", post: "/api/checkin", fields: { shopId: s.id, kind: "yes_filed" } }}
-          secondary={{ label: "아직이요", post: "/api/checkin", fields: { shopId: s.id, kind: "yes_unfiled" } }} />
+          primary={{ label: "네, 했어요", href: `/shop/${encodeURIComponent(s.id)}/go?kind=yes_filed` }}
+          secondary={{ label: "아직이요", href: `/shop/${encodeURIComponent(s.id)}/go?kind=yes_unfiled` }} />
       </OwnerPage>
     </main>
   );

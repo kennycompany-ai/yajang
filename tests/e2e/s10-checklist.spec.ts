@@ -40,17 +40,32 @@ test.describe("사전 점검표·야장 체크 @S-10", () => {
     await expect(page.getByTestId("signal").first()).toContainText("그럼 안에서 구워 내가세요.");
     const bar = page.getByTestId("action-bar");
     await expect(bar.getByRole("link", { name: "가게 밖 영업 할래요 → 할 일 보기" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/ask`);
-    await expect(bar.locator('form[action="/api/checkin"] input[name="kind"]')).toHaveValue("no");
+    await expect(bar.getByRole("link", { name: "안 할래요" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/go?kind=no`);
     await expect(page.getByRole("link", { name: "가게 앞 참고 도면 보기" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/plan`);
     await page.goto(`/shop/${BOKDON}/ask`);
     await expect(page.getByTestId("owner-hero")).toContainText("가게 밖 자리, 구청에 신고"); await expect(page.getByTestId("owner-hero")).toContainText("하셨어요?");
-    const forms = page.getByTestId("action-bar").locator('form[action="/api/checkin"]');
-    await expect(forms.locator('input[name="kind"]')).toHaveCount(2);
-    await expect(forms.nth(0).locator('input[name="kind"]')).toHaveValue("yes_filed");
-    await expect(forms.nth(0).getByRole("button")).toHaveText("네, 했어요");
-    await expect(forms.nth(1).locator('input[name="kind"]')).toHaveValue("yes_unfiled");
-    await expect(forms.nth(1).getByRole("button")).toHaveText("아직이요");
-    await expect(forms.nth(0).locator('input[name="shopId"]')).toHaveValue(BOKDON);
+    const bar2 = page.getByTestId("action-bar");
+    await expect(bar2.getByRole("link", { name: "네, 했어요" })).toHaveAttribute("href", `/shop/${BOKDON}/go?kind=yes_filed`);
+    await expect(bar2.getByRole("link", { name: "아직이요" })).toHaveAttribute("href", `/shop/${BOKDON}/go?kind=yes_unfiled`);
+    // 누르면 이 브라우저에만 저장(서버 POST 없음) → 보고서로
+    const posts: string[] = [];
+    page.on("request", (r) => { if (r.method() === "POST" && r.url().includes("/api/checkin")) posts.push(r.url()); });
+    await bar2.getByRole("link", { name: "아직이요" }).click();
+    await expect(page).toHaveURL(new RegExp(`/shop/${BOKDON}/report`));
+    const rec = await page.evaluate((id) => JSON.parse(localStorage.getItem(`yj.v1.shop.${id}`) ?? "null"), BOKDON);
+    expect(rec?.yajang).toBeTruthy();
+    expect(posts).toHaveLength(0);
+  });
+
+  test("T-170 @S-10 「내 기록 지우기」 — yj.v1.* 지움 · /draft 번호는 yj.v1.docs 에", async ({ page }) => {
+    await page.goto(`/shop/${MYEONGMUN}/draft?out=12.5`);
+    const code = (await page.getByTestId("doccode").locator(".dc-code").textContent())!.trim();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("yj.v1.docs") ?? "[]").map((d: { code: string }) => d.code))).toContain(code);
+    await page.goto(`/shop/${MYEONGMUN}`);
+    page.on("dialog", (d) => d.accept());
+    await page.getByTestId("owner-clear").getByRole("button", { name: "내 기록 지우기" }).click();
+    await expect(page.getByTestId("owner-clear")).toContainText("지웠어요");
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("yj.v1.")))).toHaveLength(0);
   });
 
   test("T-160 @S-10 다른 가게는 조례 시간·바깥 조리만 판정, 「준비 중」 안내", async ({ page }) => {
