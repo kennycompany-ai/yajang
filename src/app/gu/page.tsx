@@ -5,20 +5,32 @@ import { sadangNow } from "@/lib/citydata";
 import { prisma } from "@/lib/prisma";
 import { byId, data, mapPoints, shops, STATUS, unknownReason } from "@/lib/shops";
 import { fmtTime, recentSince } from "@/lib/time";
+import { convertedShops, kindLabel, PUBLISH_MIN } from "@/lib/report";
 
 export const dynamic = "force-dynamic";
 
 export default async function GuPage({ searchParams }: { searchParams: Promise<{ sim?: string }> }) {
   const { sim } = await searchParams;
   const simOn = sim === "1";
-  const [now, checkins] = await Promise.all([
+  const [now, checkins, yesRows] = await Promise.all([
     sadangNow(),
     prisma.checkin.findMany({ where: { createdAt: { gte: recentSince() } }, orderBy: { createdAt: "desc" }, take: 50 }),
+    prisma.checkin.findMany({
+      where: { kind: { in: ["yes_filed", "yes_unfiled"] } },
+      orderBy: { createdAt: "asc" }, select: { shopId: true, kind: true },
+    }),
   ]);
+  // 신고 전환 현황 — 남현동 묶음. 가게별 마지막 「야장 해요」 상태 + 「아직」→「했어요」로 바뀐 가게
+  const conv = convertedShops(yesRows.filter((r) => byId.has(r.shopId)));
+  const lastYes = new Map<string, string>();
+  for (const r of yesRows) if (byId.has(r.shopId)) lastYes.set(r.shopId, r.kind);
+  const nFiled = [...lastYes.values()].filter((k) => k === "yes_filed").length;
+  const nUnfiled = lastYes.size - nFiled;
+  const pub = (n: number) => (n >= PUBLISH_MIN ? `${n}곳` : `공개 기준 미달(${PUBLISH_MIN}곳 미만)`);
   const c = data.counts;
   const affected = shops.filter((s) => s.st === "limit23");
   const unclear = shops.filter((s) => s.st === "unknown" || s.st === "limit23est");
-  const checkedIds = [...new Set(checkins.map((x) => x.shopId))];
+  const checkedIds = [...new Set(checkins.filter((x) => x.kind === "start" || x.kind === "end").map((x) => x.shopId))];
   const sp = data.spop.hourly;
 
   return (
@@ -88,9 +100,30 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         )}
       </div>
 
+      <h2>신고 전환 현황 <span className="muted">— 남현동 묶음</span></h2>
+      <div className="card" id="conversion">
+        <p className="muted">사장님이 「야장 해요」를 체크하며 남긴 신고 상태입니다. 가게 5곳 미만인 묶음은 숫자를 공개하지 않습니다. (시연 데이터 포함)</p>
+        <table>
+          <tbody>
+            <tr><th>「아직 신고 안 했어요」 → 「신고 했어요」로 바뀐 가게</th><td data-k="converted"><b>{pub(conv.size)}</b></td></tr>
+            <tr><th>지금 「바깥 신고 했어요」</th><td data-k="filed">{pub(nFiled)}</td></tr>
+            <tr><th>지금 「아직 신고 안 했어요」</th><td data-k="unfiled">{pub(nUnfiled)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div className="card" id="doc-check">
+        <h3>들어온 서류 원본 대조 — 문서확인번호 <span className="pill">계획 · 다음 단계</span></h3>
+        <p>
+          사장님이 정부24에 첨부하거나 구청 창구에 가져온 점검표·참고 도면·신청서 초안 PDF에 문서확인번호(YJ-XXXX-XXXX-XXXX)와 QR을 찍고,
+          담당자가 번호를 치거나 QR을 찍으면 우리가 발급한 원본과 발급일을 열어 종이와 대조하는 방식입니다.
+        </p>
+        <p className="muted">아직 개발 전입니다. 구청 초기에는 무료로 제공할 계획입니다.</p>
+      </div>
+
       <h2>최근 24시간 체크인</h2>
       <div className="card">
-        <p className="muted">사장님이 스스로 알린 운영 상태입니다. 신고 여부와 연결하지 않습니다. (시연 데이터 포함)</p>
+        <p className="muted">사장님이 스스로 알린 운영 상태와 「야장 해요」 체크입니다. 신고·허가를 증명하지 않습니다. (시연 데이터 포함)</p>
         {checkins.length === 0 ? (
           <p>아직 체크인이 없습니다. <Link href="/">사장님 화면</Link>에서 가게를 골라 「야장 시작」을 눌러 보세요.</p>
         ) : (
@@ -104,7 +137,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
                   <tr key={x.id}>
                     <td>{fmtTime(x.createdAt)}</td>
                     <td><Link href={`/shop/${encodeURIComponent(s.id)}`}>{s.name}</Link></td>
-                    <td>{x.kind === "start" ? "🏮 야장 시작" : "🧹 정리 완료"}</td>
+                    <td>{kindLabel(x.kind)}</td>
                     <td><span className="pill">{STATUS[s.st].short}</span></td>
                   </tr>
                 );
