@@ -20,7 +20,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="top">
           <div className="bar">
-            <Link href="/" className="brand">야장 길잡이</Link>
+            <div className="brandwrap">
+              <Link href="/" className="brand">야장 길잡이</Link>
+              <span className="tagline"><span className="long">서울 가게 바깥 자리, 밤 몇 시까지인지 조례 원문으로 확인</span><span className="short">가게 바깥 자리, 밤 몇 시까지? 조례 원문으로 확인</span></span>
+            </div>
             <nav className="nav desk" aria-label="화면">
               <Link href="/">지도</Link>
               <Link href="/gu">구청</Link>

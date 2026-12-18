@@ -42,6 +42,9 @@ input, select, button { font: inherit; color: inherit; }
 .top { background: var(--paper); border-bottom: 2px solid var(--ink); position: relative; z-index: 900; }
 .top .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; padding: 0 20px; }
 .brand { font-weight: 900; font-size: 22px; letter-spacing: -0.03em; text-decoration: none; color: var(--ink); white-space: nowrap; }
+.brandwrap { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.tagline { font-size: 14px; font-weight: 600; color: var(--ink-2); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tagline .short { display: none; }
 .nav { display: flex; gap: 0; }
 .nav a { text-decoration: none; font-weight: 600; font-size: 14px; padding: 6px 12px; border-left: 1px solid var(--rule); }
 .nav a:first-child { border-left: 0; }
@@ -54,8 +57,12 @@ input, select, button { font: inherit; color: inherit; }
 .menu nav a { text-decoration: none; padding: 10px 14px; font-weight: 600; border-top: 1px solid var(--rule); }
 .menu nav a:first-child { border-top: 0; }
 @media (max-width: 640px) {
-  .top .bar { height: 50px; padding: 0 16px; }
-  .brand { font-size: 23px; }
+  .top .bar { height: 58px; padding: 0 16px; }
+  .brand { font-size: 21px; line-height: 1.15; }
+  .brandwrap { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .tagline { font-size: 12.5px; max-width: 100%; }
+  .tagline .long { display: none; }
+  .tagline .short { display: inline; }
   .top .nav.desk { display: none; }
   .menu { display: block; }
 }
@@ -112,6 +119,7 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
 .bm-role button { border: 0; border-left: 1.5px solid var(--ink); padding: 10px 0; font-size: 16px; font-weight: 700; background: var(--paper); }
 .bm-role button:first-child { border-left: 0; }
 .bm-role button.on { background: var(--ink); color: var(--paper); }
+.bm-role button:not(.on):hover { background: var(--paper-2); color: var(--ink); }
 .bm-mode { display: flex; align-items: center; gap: 0; border-top: 1px solid var(--rule); padding: 6px 10px; font-size: 13px; }
 .bm-mode span { color: var(--ink-3); margin-right: 8px; }
 .bm-mode button { border: 1px solid var(--ink); padding: 3px 10px; font-size: 13px; font-weight: 600; }
@@ -156,6 +164,7 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
 .bm-x svg { width: 14px; height: 14px; }
 .bm-doc { position: relative; }
 .bm-meta { font-size: 14px; color: var(--ink-2); margin: 0 44px 10px 0; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.bm-seal ~ .bm-status { margin-right: 96px; }
 .bm-status { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.35; margin: 0 44px 4px 0; text-wrap: balance; }
 .bm-status.limit { color: var(--seal); }
 .bm-status i { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(28,29,31,.35); }
@@ -237,9 +246,9 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
   .bm-title { top: 0; left: 0; right: 0; width: auto; border-width: 0 0 2px; box-shadow: none; }
   .bm-search input[type=search] { padding: 11px 12px 11px 42px; }
   .bm-role button { padding: 9px 0; font-size: 15px; }
-  .bm-base { top: auto; bottom: 12px; right: 12px; }
+  .bm-base { top: auto; bottom: 56px; right: 12px; }
   .bm-base button { padding: 6px 9px; font-size: 12px; }
-  .bm-notice { top: auto; bottom: 52px; right: 12px; left: 12px; }
+  .bm-notice { top: auto; bottom: 96px; right: 12px; left: 12px; }
   .bm-legend { left: 12px; bottom: 12px; max-width: calc(100% - 24px); }
   .bm-legend[open] { max-height: 52vh; overflow: auto; right: 12px; }
   .bm-legend.has-sel { display: none; }
@@ -251,6 +260,7 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
   .bm-name { font-size: 32px; margin-right: 76px; }
   .bm-basis { margin-right: 76px; }
   .bm-status { font-size: 16px; margin-right: 44px; }
+  .bm-seal ~ .bm-status { margin-right: 80px; }
   .bm-title.has-sel .bm-mode { display: none; }
   .bm-tools { padding: 5px 12px; }
   .bm-check .bm-area input { font-size: 16px; }
