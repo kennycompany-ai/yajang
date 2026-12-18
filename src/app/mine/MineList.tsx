@@ -51,7 +51,7 @@ export default function MineList({ briefs }: { briefs: Record<string, Brief> }) 
                 {k && k !== "no" && (
                   <p className={s.alarm} data-testid="mine-alarm"><Icon name="clock" />{k === "yes_filed" ? alarmLine(rec, b) : "신고를 마치면 알림을 켤 수 있어요"}</p>
                 )}
-                <Link className={o.btn} href={k ? `${base}/report` : base}>이어 하기</Link>
+                <Link className={o.btn} href={k ? `${base}/apply` : base}>이어 하기</Link>
                 <Link className={o.btn} href={`${base}/live`} data-testid="radar-link">골목 레이더</Link>
               </li>
             );
