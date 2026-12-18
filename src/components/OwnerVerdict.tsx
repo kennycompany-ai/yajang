@@ -1,6 +1,7 @@
 // 사장님 첫 화면 (T159 §7-3) — 지도 확인서·/shop/[id] 공통: 단계(1 확인) · 결론 한 줄 · 신호등 3~4줄.
 // 시연 3곳은 사전 점검표(checklist.json) 값을 생활어로 옮긴 줄, 그 밖의 가게는 조례 시간 + 바깥 조리만.
 import { checkRows, type Mark } from "./Checklist";
+import OrdinButton from "./OrdinButton";
 import { OwnerHero, PlainTerm, Signal, Signals, StepBar } from "./owner";
 
 export type TimeKind = "limit23" | "limit22" | "free" | "disc" | "plan" | "none" | "other";
@@ -43,13 +44,13 @@ export function ownerSignals(id: string, kind: TimeKind): React.ReactNode[] {
   return out;
 }
 
-export default function OwnerVerdict({ id, kind, max = 4, steps = false }: { id: string; kind: TimeKind; max?: number; steps?: boolean }) {
+export default function OwnerVerdict({ id, kind, max = 4, steps = false, gu }: { id: string; kind: TimeKind; max?: number; steps?: boolean; gu?: string }) {
   const a = ownerAnswer(kind);
   const sig = ownerSignals(id, kind);
   return (
     <>
       {steps && <StepBar now={1} />}
-      <OwnerHero q="우리 가게, 밤에 가게 밖에서 장사해도 되나요?" tone={a.tone}>{a.node}</OwnerHero>
+      <OwnerHero q="우리 가게, 밤에 가게 밖에서 장사해도 되나요?" tone={a.tone}>{a.node}{gu !== undefined && <OrdinButton gu={gu} />}</OwnerHero>
       <Signals>{sig.slice(0, max)}</Signals>
     </>
   );

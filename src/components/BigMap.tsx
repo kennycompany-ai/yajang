@@ -745,7 +745,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
                 <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <Link href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</Link></p>) : null; })()}
               <OwnerPage>
-                <OwnerVerdict id={sel.id} kind={sel.st === "unknown" ? "other" : sel.st} max={3} />
+                <OwnerVerdict id={sel.id} kind={sel.st === "unknown" ? "other" : sel.st} max={3} gu={(sel.a.match(/(\S+구)\s/) ?? [])[1] ?? ""} />
               </OwnerPage>
             </div>
           )}

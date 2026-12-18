@@ -536,3 +536,14 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
   [data-testid="inbox-bell"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* 휴대폰은 종(+숫자)만 — 이름은 aria-label */
   .brand { font-size: 19px; }
 }
+
+/* 조례 원문 버튼 (T-187) */
+.ordin-btn { display: inline-flex; align-items: center; min-height: 36px; margin-left: 8px; padding: 2px 12px; border: 2px solid var(--ink-3); border-radius: 18px; background: #fff; font-size: 16px; font-weight: 800; vertical-align: middle; letter-spacing: 0; }
+.ordin-back { position: fixed; inset: 0; z-index: 4000; background: rgba(28,29,31,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ordin-sheet { width: min(560px, 100%); max-height: 80vh; overflow: auto; background: var(--paper); border: 2px solid var(--ink); padding: 14px 18px 18px; font-size: 18px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.ordin-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.ordin-top button { min-height: 44px; font-size: 16px; font-weight: 800; }
+.ordin-name { margin: 0; font-weight: 900; }
+.ordin-meta { margin: 2px 0 8px; font-size: 15px; color: var(--ink-3); }
+.ordin-art { margin: 8px 0 12px; padding: 10px 12px; background: #fff; border: 1px solid var(--rule); white-space: pre-wrap; font-size: 17px; }
+@media (max-width: 640px) { .ordin-back { align-items: flex-end; padding: 0; } .ordin-sheet { width: 100%; max-height: 75vh; border-width: 2px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); } }

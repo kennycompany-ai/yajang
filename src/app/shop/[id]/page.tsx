@@ -46,7 +46,7 @@ export default async function ShopPage({
         <p className="owner-addr">{s.addr}</p>
         <TwoSteps now={2} />
         <SampleNotice shopId={s.id} />
-        <OwnerVerdict id={s.id} kind={kind} steps={false} />
+        <OwnerVerdict id={s.id} kind={kind} steps={false} gu={s.gu} />
         {done === "no" && <p className="owner-done">✓ 「야장 안 할래요」로 기록했어요.</p>}
 
         <TaskCard icon="table" title={W != null ? <>가게 앞 길 폭 약 {Math.round(W * 10) / 10}m → 참고 도면 받기</> : <>가게 앞을 줄자로 재서 배치도 그리기</>}>
