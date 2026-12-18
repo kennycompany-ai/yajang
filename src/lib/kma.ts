@@ -40,7 +40,7 @@ export function baseOf(now = new Date()): { date: string; time: string } {
 }
 
 export type NightRow = { t: string; tmp: number | null; pty: number; pop: number | null; wsd: number | null; pcp: string };
-export type Night = { date: string; base: string; issued: string; nx: number; ny: number; rows: NightRow[]; line: NightRow[]; level: "좋음" | "보통" | "권하지 않음"; reason: string };
+export type Night = { date: string; base: string; issued: string; nx: number; ny: number; rows: NightRow[]; line: NightRow[]; ahead: { h: number; pop: number | null }[]; level: "좋음" | "보통" | "권하지 않음"; reason: string };
 
 const PTY: Record<number, string> = { 1: "비", 2: "비·눈", 3: "눈", 4: "소나기" };
 
@@ -83,9 +83,17 @@ export async function tonightWeather(lat: number, lon: number, now = new Date())
       const n = (c: string) => { const x = Number(v(c)); return Number.isFinite(x) ? x : null; };
       rows.push({ t: h, tmp: n("TMP"), pty: n("PTY") ?? 0, pop: n("POP"), wsd: n("WSD"), pcp: v("PCP") ?? "" });
     }
+    // 지금부터 12시간 강수확률 (h = 오늘 0시 기준 시, 다음날은 24+)
+    const ahead: { h: number; pop: number | null }[] = [];
+    const nowH = new Date(now.getTime() + 9 * 3600e3).getUTCHours();
+    for (let h = nowH; h <= nowH + 12; h++) {
+      const d = h >= 24 ? next : today;
+      const it = items.find((x) => x.category === "POP" && x.fcstDate === d && x.fcstTime === `${String(h % 24).padStart(2, "0")}00`);
+      if (it) { const x = Number(it.fcstValue); ahead.push({ h, pop: Number.isFinite(x) ? x : null }); }
+    }
     const judged = rows.filter((r) => r.t >= "18" && r.t <= "23");
     if (!judged.length) return null;
-    return { date: today, base: `${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00 발표`, issued: `${b.date.slice(0, 4)}-${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00`, nx, ny, rows: judged, line: rows, ...judge(judged) };
+    return { date: today, base: `${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00 발표`, issued: `${b.date.slice(0, 4)}-${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00`, nx, ny, rows: judged, line: rows, ahead, ...judge(judged) };
   } catch {
     return null;
   }

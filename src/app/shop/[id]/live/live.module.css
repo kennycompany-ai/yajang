@@ -123,3 +123,5 @@
   .steps, .where, .badge { display: none; }
   .flow { padding: 4px 12px; }
 }
+
+.popT { font-size: 11px; fill: var(--g2); font-variant-numeric: tabular-nums; }
