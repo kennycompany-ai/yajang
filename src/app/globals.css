@@ -308,3 +308,26 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .src-q:focus-within > button { background: var(--ink); color: var(--paper); }
 .src-q:focus-within > .src-pop { display: block; }
 .src-l { display: block; margin: 4px 0; }
+
+/* ── T-160 5.4판: 메뉴 하위 · 사전 점검표 · 「야장 해요」 ── */
+.nav a.sub { font-weight: 500; font-size: 13px; color: var(--ink-3); }
+.menu nav a.sub { font-weight: 500; font-size: 13px; padding-left: 22px; }
+.ck { margin: 8px 0 16px; }
+.ck-count { margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ck-n { font-weight: 700; font-size: 14px; }
+.ck-n.x { color: #b3261e; }
+.ck-n.warn { color: #8a5a00; }
+.ck-tbl { width: 100%; border-collapse: collapse; }
+.ck-tbl th, .ck-tbl td { padding: 7px 8px; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; font-size: 14px; }
+.ck-tbl th { white-space: nowrap; font-weight: 700; width: 9em; }
+.ck-tbl td.ck-i { width: 2em; text-align: center; }
+.ck-tbl tr.ck-x { background: #fbeceb; }
+.ck-tbl tr.ck-warn { background: #fdf5e4; }
+.ck-top { list-style: none; margin: 0 0 8px; padding: 0; }
+.ck-top li { padding: 5px 0; border-top: 1px solid var(--rule); font-size: 14px; word-break: keep-all; }
+.ck-disc { margin: 8px 0 0; font-size: 13px; font-weight: 700; }
+.ck-legend { font-size: 12px; margin: 6px 0 0; }
+.yj-ask { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.yj-ask .btn.go { background: var(--ink); color: var(--paper); }
+.yj-ask.compact .btn { font-size: 14px; padding: 8px 12px; flex: 1 1 100%; }
+.bm-yj { margin: 12px 0; }
