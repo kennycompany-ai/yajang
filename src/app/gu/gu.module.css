@@ -78,3 +78,14 @@
 .rules .small a:hover, .modal li a:hover { background: var(--ink); color: var(--paper); }
 .modal li { margin: 4px 0; }
 @media (max-width: 860px) { .rules .small a, .modal li a { min-height: 40px; } }
+/* T-216 — 패널 안 서류 확인 결과 */
+.docCheck { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 8px; }
+.docCard { background: #fff; border: 1.5px solid var(--ink); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.docCardHead { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.docName { font-size: 18px; }
+.docClose { flex: none; min-height: 36px; padding: 0 10px; border: 1.5px solid var(--ink); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.docCols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.docH { font-size: 15px; margin: 4px 0 6px; }
+.docCard ul li { font-size: 14px; }
+@media (max-width: 1100px) { .docCols { grid-template-columns: 1fr; } }
+button.docCode { border: 0; background: none; padding: 0; font-family: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }

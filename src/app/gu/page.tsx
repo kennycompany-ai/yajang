@@ -5,7 +5,7 @@ import Link from "next/link";
 import "./stack.css";
 import ShopMap from "@/components/ShopMap";
 import Sources from "@/components/Sources";
-import CheckForm from "@/app/check/CheckForm";
+import GuDocCheck from "./GuDocCheck";
 import { sadangNow } from "@/lib/citydata";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -77,7 +77,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
 
       <aside className={s.panel} aria-label="구청 확인">
         <h1 className={s.title}>야장 서류 확인 · 판정 지도</h1>
-        <CheckForm modal />
+        <GuDocCheck />
 
         <ul className={s.stats} data-testid="gu-stats">
           <li><span>영업 음식점</span><b>{data.total}</b></li>
