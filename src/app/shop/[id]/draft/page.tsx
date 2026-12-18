@@ -2,6 +2,7 @@
 // 앱이 아는 것(상호·소재지·영업의 종류·인허가 면적·입력한 바깥 면적)만 채우고, 성명·생년월일·주소·전화·신고번호는 빈칸.
 // 서버로 보내거나 저장하지 않는다 — 바깥 면적은 주소창 값(GET)으로만 다시 그린다.
 import DocCode from "@/components/DocCode";
+import AutoPrint from "@/components/AutoPrint";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,7 +26,7 @@ function parseFa(raw: string | undefined | null): number | null {
 
 export default async function DraftPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ fa?: string; out?: string }> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ fa?: string; out?: string; print?: string }> }) {
   const { id: rawId } = await params;
   const sp = await searchParams;
   const id = decodeURIComponent(rawId);
@@ -39,6 +40,7 @@ export default async function DraftPage({
 
   return (
     <main className={s.page}>
+      {sp.print === "1" && <AutoPrint />}
       <div className={s.tools}>
         <p className={s.back}><Link href="/">← 지도로 돌아가기</Link></p>
         <h1 className={s.h1}>{shop.name} — 영업장 면적 변경신고서 초안</h1>

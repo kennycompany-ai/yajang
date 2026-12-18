@@ -763,7 +763,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             <div className="bm-now">
               <SampleNotice shopId={sel.id} />
               {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
-                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <Link href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</Link></p>) : null; })()}
+                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <Link href={`/shop/${encodeURIComponent(sel.id)}/apply`}>내 신청 →</Link></p>) : null; })()}
               <OwnerPage>
                 <OwnerVerdict id={sel.id} kind={sel.st === "unknown" ? "other" : sel.st} max={3} gu={(sel.a.match(/(\S+구)\s/) ?? [])[1] ?? ""} />
               </OwnerPage>
@@ -854,7 +854,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                 <div className="bm-dock-row">
                   {!SAMPLE_BY_ID.has(sel.id) && (
                     <ActionBar sticky
-                      primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
+                      primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/apply?step=1` }} />
                   )}
                 </div>
                 <p className="bm-foot">참고용이에요. 최종 결정은 구청이 해요.</p>
