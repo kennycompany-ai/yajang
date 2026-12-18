@@ -11,7 +11,6 @@ import SaveShop from "./SaveShop";
 import ChecklistGate from "./ChecklistGate";
 import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
 import { useShops } from "@/lib/use-owner-store";
-import { HIDDEN_SHOP_IDS } from "@/lib/hidden-shops";
 import { readApply } from "@/lib/apply-store";
 import { CHANGE_EVENT } from "@/lib/owner-store";
 import { More, OwnerPage } from "./owner";
@@ -323,7 +322,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               } },
             { id: "shop-sel", type: "circle", source: "base", "source-layer": "shops", filter: ["==", ["get", "id"], ""],
               paint: { "circle-radius": 10, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#1c1d1f", "circle-stroke-width": 3 } },
-            { id: "shop-name", type: "symbol", source: "base", "source-layer": "shops", minzoom: 17.5, filter: ["!", ["in", ["get", "id"], ["literal", [...HIDDEN_SHOP_IDS]]]],
+            { id: "shop-name", type: "symbol", source: "base", "source-layer": "shops", minzoom: 17.5,
               layout: { "text-field": ["get", "n"], "text-font": ["sans"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
               paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
             // 달빛야장 — 가게 확대 단계(줌 15+)에서는 숨긴다 (가게가 「구역 안」으로 읽히지 않게)
@@ -645,7 +644,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       const c = pos.get(shopId) ?? pts[shopId];
       if (c) feats.push({ type: "Feature", properties: { id: shopId, f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
-    const ids = [...feats.map((f) => f.properties!.id as string), ...HIDDEN_SHOP_IDS]; // 화면에서 뺀 가게도 점을 숨긴다 (Kenny 지시)
+    const ids = feats.map((f) => f.properties!.id as string);
     // 표시한 가게는 원래 점을 투명하게(빼면 검색·누르기로 고를 수 없다 — T-223) — 네모·원만 보인다
     const hide: ML.ExpressionSpecification = ["case", ["in", ["get", "id"], ["literal", ids]], 0, 1];
     m.setPaintProperty("shop", "circle-opacity", hide);

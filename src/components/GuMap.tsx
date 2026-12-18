@@ -11,7 +11,6 @@ import { SEOUL_STATUS } from "@/lib/seoul";
 import { initialBase, type Basemap } from "@/lib/basemap";
 import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
 import { useShops } from "@/lib/use-owner-store";
-import { HIDDEN_SHOP_IDS } from "@/lib/hidden-shops";
 
 const SHOW_SHOPS = 13;
 const WATER = "#b7d3e6";
@@ -111,7 +110,7 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
               } },
             { id: "shop-sel", type: "circle", source: "base", "source-layer": "shops", filter: ["==", ["get", "id"], selRef.current],
               paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#1c1d1f", "circle-stroke-width": 3 } },
-            { id: "shop-name", type: "symbol", source: "base", "source-layer": "shops", minzoom: 17.5, filter: ["!", ["in", ["get", "id"], ["literal", [...HIDDEN_SHOP_IDS]]]],
+            { id: "shop-name", type: "symbol", source: "base", "source-layer": "shops", minzoom: 17.5,
               layout: { "text-field": ["get", "n"], "text-font": ["sans"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
               paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
             { id: "shop-sel-name", type: "symbol", source: "base", "source-layer": "shops", filter: ["==", ["get", "id"], selRef.current],
@@ -198,7 +197,7 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
       const c = pos.get(shopId) ?? pts[shopId];
       if (c) feats.push({ type: "Feature", properties: { id: shopId, f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
-    const ids = [...feats.map((f) => f.properties!.id as string), ...HIDDEN_SHOP_IDS];
+    const ids = feats.map((f) => f.properties!.id as string);
     m.setFilter("shop", ["!", ["in", ["get", "id"], ["literal", ids]]]);
     const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: feats };
     const src = m.getSource("marks") as ML.GeoJSONSource | undefined;
