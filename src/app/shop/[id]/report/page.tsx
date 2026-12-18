@@ -48,13 +48,13 @@ export default async function ReportPage({
   const unfiledTodos = (
     <>
       <div data-todo="road">
-        <TaskCard icon="table" title={<PlainTerm plain="길에 테이블 놓는 허가" legal="도로점용허가 (도로법 제61조)" />}>
+        <TaskCard icon="table" title={<PlainTerm plain="길에 테이블 놓는 구청 허가" legal="도로점용허가" />}>
           <p className={s.tSub}>{gwanak ? "신청하면 5일 걸려요" : `처리 기간은 ${guName}에 물어보세요`}</p>
           {gwanak ? <CallButton num={TEL.roadNamhyeon.num} /> : <CallButton num="120" label="다산콜 전화" />}
         </TaskCard>
       </div>
       <div data-todo="area">
-        <TaskCard icon="doc" title={<PlainTerm plain="가게 넓이 바뀐 신고" legal="영업장 면적 변경신고 (식품위생법 시행규칙 제43조)" />}>
+        <TaskCard icon="doc" title={<PlainTerm plain="가게 넓이 바뀐 신고" legal="영업장 면적 변경신고" />}>
           <p className={s.tSub}>바꾼 날부터 7일 안에 해요{gwanak ? "" : ` · ${guName}에 확인`}</p>
           {gwanak ? <CallButton num={TEL.hygiene.num} /> : <CallButton num="120" label="다산콜 전화" />}
         </TaskCard>

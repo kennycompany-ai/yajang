@@ -119,15 +119,9 @@ export function More({ label = "더 보기", children, open, testId }: { label?:
   );
 }
 
-/** 생활어 먼저 + ? 안에 법률 용어 */
+/** 생활어 먼저 + 바로 뒤 괄호에 법률 이름 — 「구청 허가(도로점용허가)」 (T-194: ? 버튼·툴팁 없음) */
 export function PlainTerm({ plain, legal }: { plain: React.ReactNode; legal: React.ReactNode }) {
-  return (
-    <span className={s.term}>
-      {plain}
-      <button type="button" className={s.termQ} aria-label="법률 용어 보기">?</button>
-      <span className={s.termPop} role="tooltip">법률 용어: {legal}</span>
-    </span>
-  );
+  return <span className={s.term}>{plain}<span className={s.termLegal}>({legal})</span></span>;
 }
 
 /** 맨 아래 안심 한 줄 */
