@@ -319,17 +319,6 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
         return { ...(f.properties as unknown as Sel), lon, lat };
       };
-      const stPop = new maplibregl.Popup({ closeButton: true, className: "bm-st", offset: 10 });
-      m.on("click", "station-dot", (e) => {
-        const f = e.features?.[0];
-        if (!f) return;
-        e.preventDefault();
-        const pr = f.properties as Record<string, string>;
-        const cols = colors;
-        const chips = pr.lines.split("|").map((l) => `<span class="chip" style="background:${cols[l] ?? "#555"}">${l}</span>`).join("");
-        stPop.setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
-          .setHTML(`<b>${pr.name}</b>${Number(pr.n) > 1 ? ` <span class="muted">환승 ${pr.n}개 노선</span>` : ""}<div class="chips">${chips}</div>`).addTo(m);
-      });
       const dalPop = new maplibregl.Popup({ closeButton: true, className: "bm-st", offset: 10, maxWidth: "280px" });
       for (const id of ["dal-dot", "dal-line", "dal-name", "dal-fill"]) {
         m.on("click", id, (e) => {
@@ -346,6 +335,17 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         });
         m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; });
       }
+      const stPop = new maplibregl.Popup({ closeButton: true, className: "bm-st", offset: 10 });
+      m.on("click", "station-dot", (e) => {
+        const f = e.features?.[0];
+        if (!f || e.defaultPrevented) return;
+        e.preventDefault();
+        const pr = f.properties as Record<string, string>;
+        const cols = colors;
+        const chips = pr.lines.split("|").map((l) => `<span class="chip" style="background:${cols[l] ?? "#555"}">${l}</span>`).join("");
+        stPop.setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
+          .setHTML(`<b>${pr.name}</b>${Number(pr.n) > 1 ? ` <span class="muted">환승 ${pr.n}개 노선</span>` : ""}<div class="chips">${chips}</div>`).addTo(m);
+      });
       // 가게 점은 작아서 정확히 찍기 어렵다 → 누른 곳 주변(PC 12px·터치 22px)에서 가장 가까운 가게를 고른다
       const nearestShop = (pt: ML.Point, r: number): ML.MapGeoJSONFeature | undefined => {
         if (m.getZoom() < SHOW_SHOPS) return undefined;

@@ -17,19 +17,21 @@ test.describe("달빛야장 레이어 @S-06", () => {
     await expect.poll(() => page.evaluate(() => (window as any).__bm.map.getLayoutProperty("dal-dot", "visibility"))).toBe("none");
   });
 
-  test("@S-06 점을 누르면 상권 이름·출처 링크 팝업, 판정 말 없음", async ({ page }) => {
+  test("@S-06 점을 누르면 상권 이름·출처 링크 팝업, 판정 말 없음 (역 점과 겹친 창동 포함)", async ({ page }) => {
     await openMap(page);
     await mapDo(page, "jumpTo", { center: [127.0, 37.56], zoom: 10.5 });
     await waitIdle(page);
     const pt = await page.evaluate(() => {
       const m = (window as any).__bm.map;
-      const f = m.queryRenderedFeatures({ layers: ["dal-dot"] })[0];
+      const fs = m.queryRenderedFeatures({ layers: ["dal-dot"] });
+      const f = fs.find((x: any) => String(x.properties.name).startsWith("창동")) ?? fs[0];
       const q = m.project(f.geometry.coordinates); const r = m.getCanvas().getBoundingClientRect();
       return { x: r.left + q.x, y: r.top + q.y };
     });
     await page.mouse.click(pt.x, pt.y);
     const pop = page.locator(".maplibregl-popup");
     await expect(pop).toContainText("서울 달빛야장 1기");
+    await expect(pop).toContainText("창동");
     await expect(pop.locator("a")).toHaveAttribute("href", /^https:\/\//);
     await expect(pop).not.toContainText(/가능|허용|구역 안/);
   });
