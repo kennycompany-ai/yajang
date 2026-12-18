@@ -5,7 +5,7 @@ import Link from "next/link";
 import "./stack.css";
 import GuMap from "@/components/GuMap";
 import { getSettings, vworldKey } from "@/lib/settings";
-import { outdoorZone } from "@/lib/roadfront";
+import { zonesOf } from "@/lib/roadfront";
 import { SEOUL_STATUS } from "@/lib/seoul";
 import Sources from "@/components/Sources";
 import GuDocCheck from "./GuDocCheck";
@@ -29,9 +29,7 @@ const DEMO = [
 type Zone = { id: string; area: number; ring: [number, number][] };
 let ZONES: Zone[] | null = null;
 function sampleZones(): Zone[] {
-  ZONES ??= SAMPLE_SHOPS.filter((x) => x.status === "filed")
-    .map((x) => ({ id: x.shopId, area: x.outdoorArea, ring: outdoorZone(x.lon, x.lat, x.outdoorArea) }))
-    .filter((z): z is Zone => !!z.ring);
+  ZONES ??= zonesOf(SAMPLE_SHOPS.filter((x) => x.status === "filed").map((x) => ({ id: x.shopId, lon: x.lon, lat: x.lat, area: x.outdoorArea })));
   return ZONES;
 }
 const KNOWN = shops.map((x) => x.id);

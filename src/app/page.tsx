@@ -2,7 +2,7 @@ import BigMap from "@/components/BigMap";
 import { byId, EXAMPLE_IDS, shops } from "@/lib/shops";
 import { getSettings, vworldKey } from "@/lib/settings";
 import { SAMPLE_SHOPS } from "@/lib/samples";
-import { outdoorZone } from "@/lib/roadfront";
+import { zonesOf } from "@/lib/roadfront";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +10,7 @@ export const dynamic = "force-dynamic";
 type Zone = { id: string; area: number; ring: [number, number][] };
 let ZONES: Zone[] | null = null;
 function sampleZones(): Zone[] {
-  ZONES ??= SAMPLE_SHOPS.filter((x) => x.status === "filed")
-    .map((x) => ({ id: x.shopId, area: x.outdoorArea, ring: outdoorZone(x.lon, x.lat, x.outdoorArea) }))
-    .filter((z): z is Zone => !!z.ring);
+  ZONES ??= zonesOf(SAMPLE_SHOPS.filter((x) => x.status === "filed").map((x) => ({ id: x.shopId, lon: x.lon, lat: x.lat, area: x.outdoorArea })));
   return ZONES;
 }
 
