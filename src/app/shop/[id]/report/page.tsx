@@ -4,16 +4,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import Src from "@/components/Src";
-import {
-  ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerHero, OwnerPage, PlainTerm, StepBar, TaskCard, type Action, type IconName,
-} from "@/components/owner";
+import { CallButton, More, OwnerFoot, OwnerPage, PlainTerm, TaskCard } from "@/components/owner";
+import OwnerTop, { StateToggle } from "./OwnerTop";
 import RoadFront, { type RFParams } from "../RoadFront";
 import { FORMS, LINKS, TEL, telHref } from "@/lib/contacts";
-import { prisma } from "@/lib/prisma";
 import {
-  alertOf, COMPLAINTS, CONTACTS, exampleTables, filedOf, KEEP, korTime, MINWON, minwonOf, PACKAGE, PENALTY, TODAY_Q,
+  alertOf, COMPLAINTS, CONTACTS, exampleTables, KEEP, MINWON, minwonOf, PACKAGE, PENALTY, TODAY_Q,
 } from "@/lib/report";
 import { byId } from "@/lib/shops";
 import s from "./page.module.css";
@@ -23,23 +20,15 @@ export const metadata: Metadata = { title: "할 일 — 야장 길잡이", robot
 
 const F = ({ f }: { f: string }) => <span className={s.f}>[{f}]</span>;
 
-type Todo = { k: string; icon: IconName; title: ReactNode; sub: string; actions?: ReactNode };
-
 export default async function ReportPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; alert?: string; alarm?: string; qa?: string; open?: string } & RFParams> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; qa?: string; open?: string } & RFParams> }) {
   const { id } = await params;
   const sp = await searchParams;
   const shop = byId.get(decodeURIComponent(id));
   if (!shop) notFound();
   const base = `/shop/${encodeURIComponent(shop.id)}`;
   const rep = `${base}/report`;
-  const yesRows = await prisma.checkin.findMany({
-    where: { shopId: shop.id, kind: { in: ["yes_filed", "yes_unfiled"] } },
-    orderBy: { createdAt: "desc" }, take: 1,
-  });
-  const filed = filedOf(yesRows) === "yes_filed";
-  const alarmOn = sp.alarm === "on";
   const mw = minwonOf(shop.id);
   const al = alertOf(shop);
   const tables = exampleTables(shop);
@@ -47,87 +36,40 @@ export default async function ReportPage({
   const anyOpen = sp.open != null || sp.qa != null || Object.keys(sp).some((k) => k.startsWith("rf_"));
   const w22 = MINWON.weather.rows.find((r) => r.t === "22시");
 
-  // 할 일 카드 — 미신고: 허가·신고 / 신고 함: 스피커·알림
-  const todos: Todo[] = filed
-    ? [
-        {
-          k: "speaker", icon: "house",
-          title: "밤 10시부터 스피커 끄기",
-          sub: mw ? `앞집이 ${mw.house.d}m 거리예요` : "밤 10시부터 소음 기준이 낮아져요",
-        },
-        al
-          ? {
-              k: "alert", icon: "clock" as const,
-              title: alarmOn ? "알림이 켜졌어요" : `${korTime(al.alert)} 알림 받기`,
-              sub: alarmOn
-                ? `영업하는 날 ${korTime(al.alert)}에 「30분 뒤 바깥 영업 금지」를 알려 드려요`
-                : `${korTime(al.stop)}부터 가게 밖 영업이 안 돼요${al.est ? "(추정)" : ""} · 30분 전에 알려 드려요`,
-
-            }
-          : { k: "alert", icon: "clock" as const, title: "조례 시간 제한 없음 — 알림 없음", sub: "이 자리는 조례상 바깥 영업 금지 시간이 없어요" },
-      ]
-    : [
-        {
-          k: "road", icon: "table",
-          title: <PlainTerm plain="길에 테이블 놓는 허가" legal="도로점용허가 (도로법 제61조)" />,
-          sub: "신청하면 5일 걸려요",
-          actions: <CallButton num={TEL.roadNamhyeon.num} />,
-        },
-        {
-          k: "area", icon: "doc",
-          title: <PlainTerm plain="가게 넓이 바뀐 신고" legal="영업장 면적 변경신고 (식품위생법 시행규칙 제43조)" />,
-          sub: "바꾼 날부터 7일 안에 해요",
-          actions: <CallButton num={TEL.hygiene.num} />,
-        },
-      ];
-
-  const primary: Action = !filed
-    ? { label: "신청서 초안 받기", href: `${base}/draft`, icon: "doc" }
-    : al
-      ? alarmOn
-        ? { label: "지금 알림 보내 보기 (시연)", href: `${rep}?alarm=on&alert=1`, icon: "clock" }
-        : { label: `${korTime(al.alert)} 알림 받기`, href: `${rep}?alarm=on`, icon: "clock" }
-      : { label: "참고 도면 받기", href: `${base}/plan`, icon: "doc" };
+  // 아직 신고 안 함 — 할 일 카드 2개 (신고 함·알림·가게 정보는 OwnerTop 이 브라우저 기록으로 그림)
+  const unfiledTodos = (
+    <>
+      <div data-todo="road">
+        <TaskCard icon="table" title={<PlainTerm plain="길에 테이블 놓는 허가" legal="도로점용허가 (도로법 제61조)" />}>
+          <p className={s.tSub}>신청하면 5일 걸려요</p>
+          <CallButton num={TEL.roadNamhyeon.num} />
+        </TaskCard>
+      </div>
+      <div data-todo="area">
+        <TaskCard icon="doc" title={<PlainTerm plain="가게 넓이 바뀐 신고" legal="영업장 면적 변경신고 (식품위생법 시행규칙 제43조)" />}>
+          <p className={s.tSub}>바꾼 날부터 7일 안에 해요</p>
+          <CallButton num={TEL.hygiene.num} />
+        </TaskCard>
+      </div>
+    </>
+  );
 
   return (
     <main className={`wrap ${s.page}`}>
       <OwnerPage>
       <p className={s.back}><Link href={base}>← 가게 화면</Link></p>
-      <StepBar now={filed ? 4 : 3} />
-
-      <OwnerHero q={shop.name}>사장님, 할 일이 <em>{todos.filter((x) => x.k !== "alert" || al).length}가지</em> 남았어요</OwnerHero>
-
-      {(sp.done === "yes_filed" || sp.done === "yes_unfiled") && <p className={s.ok} role="status">✓ 기록했어요</p>}
-      {sp.alert === "1" && al && (
-        <p className={s.toast} role="status">
-          야장 길잡이 · {shop.name} — 30분 뒤({korTime(al.stop)})부터 가게 밖 영업이 안 돼요. 손님께 알리고 정리를 시작하세요.
-        </p>
-      )}
-
-      {todos.map((t) => (
-        <div key={t.k} data-todo={t.k}>
-          <TaskCard icon={t.icon} title={t.title}>
-            <p className={s.tSub}>{t.sub}</p>
-            {t.actions}
-          </TaskCard>
-        </div>
-      ))}
+      <OwnerTop shopId={shop.id} shopName={shop.name} base={base} al={al ? { alert: al.alert, stop: al.stop, est: !!al.est } : null}
+        houseD={mw ? mw.house.d : null} unfiledTodos={unfiledTodos} done={sp.done} />
 
       {/* 더 보기 — 표·조문·연락처·배치·날씨·기록 */}
       <More label="더 보기" open={anyOpen} testId="more">
 
-        <div className={s.stateRow}>
-          <span>신고 상태: <b>{filed ? "바깥 신고 했어요" : "아직 안 했어요"}</b></span>
-          <form action="/api/checkin" method="post" className={s.toggle}>
-            <input type="hidden" name="shopId" value={shop.id} />
-            <button className={filed ? s.tOff : s.tOn} name="kind" value="yes_unfiled" type="submit">아직 안 했어요</button>
-            <button className={filed ? s.tOn : s.tOff} name="kind" value="yes_filed" type="submit">바깥 신고 했어요</button>
-          </form>
-        </div>
+        <StateToggle shopId={shop.id} done={sp.done} />
 
         <details id="legal" className={s.det} open={open("legal")}>
           <summary>신고 절차·서류·비용·연락처</summary>
-          {filed && <ul className={s.keep}>{KEEP.map((k) => <li key={k}>{k}</li>)}</ul>}
+          <p className={s.small}><b>신고한 뒤 지킬 것</b></p>
+          <ul className={s.keep}>{KEEP.map((k) => <li key={k}>{k}</li>)}</ul>
           <table className={s.tbl}>
             <thead><tr><th>순서</th><th>무엇</th><th>서류 · 제출처</th><th>기한 · 처리</th><th>비용</th></tr></thead>
             <tbody>
@@ -224,7 +166,6 @@ export default async function ReportPage({
       </More>
 
       <OwnerFoot />
-      <ActionBar primary={primary} />
       </OwnerPage>
     </main>
   );

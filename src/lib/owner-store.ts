@@ -30,6 +30,7 @@ export type ShopRecord = {
   filed: boolean | null; // 신고(허가) 했어요 — yajang=yes 일 때만 의미
   info: ShopInfo | null; // 가게 정보 (아직 안 적었으면 null)
   alarmOn: boolean;
+  converted: boolean; // 「아직」 → 「신고 했어요」로 바꾼 적 있음 (구청 전환 현황)
   updatedAt: string; // ISO
 };
 
@@ -49,7 +50,7 @@ export const CHANGE_EVENT = "yj-store";
 const DOCS_MAX = 50;
 
 export const EMPTY_INFO: ShopInfo = { openDays: [], openTime: null, closeTime: null, outdoor: null, outdoorArea: null, tables: null, menuTypes: [], menus: [] };
-export const EMPTY_SHOP: ShopRecord = { yajang: null, filed: null, info: null, alarmOn: false, updatedAt: "" };
+export const EMPTY_SHOP: ShopRecord = { yajang: null, filed: null, info: null, alarmOn: false, converted: false, updatedAt: "" };
 
 type KV = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
@@ -118,6 +119,7 @@ function cleanShop(v: unknown): ShopRecord | null {
     filed: boolOrNull(v.filed),
     info: cleanInfo(v.info),
     alarmOn: v.alarmOn === true,
+    converted: v.converted === true,
     updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : "",
   };
 }
@@ -138,7 +140,9 @@ export function patchShop(shopId: string, patch: Partial<Omit<ShopRecord, "updat
 /** 「야장 해요 · 신고 했어요/아직이요」 또는 「안 할래요」 */
 export function answer(shopId: string, kind: AnswerKind, st?: KV | null): ShopRecord | null {
   if (kind === "no") return patchShop(shopId, { yajang: "no", filed: null }, st);
-  return patchShop(shopId, { yajang: "yes", filed: kind === "yes_filed" }, st);
+  const cur = readShop(shopId, st);
+  const converted = !!cur?.converted || (kind === "yes_filed" && cur?.yajang === "yes" && cur.filed === false);
+  return patchShop(shopId, { yajang: "yes", filed: kind === "yes_filed", converted }, st);
 }
 
 /** 이 기록이 어떤 답인지 (없으면 null) */
@@ -171,7 +175,7 @@ export function listShops(st?: KV | null): { shopId: string; rec: ShopRecord }[]
 /** 신고 전환 현황 (이 브라우저 기록) — 야장 해요 중 신고한/안 한 가게 수 */
 export function conversionOf(shops: { rec: ShopRecord }[]) {
   const yes = shops.filter((x) => x.rec.yajang === "yes");
-  return { yes: yes.length, filed: yes.filter((x) => x.rec.filed).length, unfiled: yes.filter((x) => !x.rec.filed).length };
+  return { yes: yes.length, filed: yes.filter((x) => x.rec.filed).length, unfiled: yes.filter((x) => !x.rec.filed).length, converted: yes.filter((x) => x.rec.filed && x.rec.converted).length };
 }
 
 /** 발급한 문서확인번호 목록 (최근 것 먼저) */

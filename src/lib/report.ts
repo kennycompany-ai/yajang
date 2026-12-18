@@ -141,9 +141,4 @@ export function exampleTables(s: Shop): number | null {
 }
 
 /** 「22:30」 → 「밤 10시 30분」 (사장님 화면 시간 표기, T-159 §7) */
-export function korTime(hm: string): string {
-  const [h, m] = hm.split(":").map(Number);
-  const part = h >= 18 || h < 4 ? "밤" : h < 12 ? "아침" : "낮";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${part} ${h12}시${m ? ` ${m}분` : ""}`;
-}
+export { korTime } from "./profile";

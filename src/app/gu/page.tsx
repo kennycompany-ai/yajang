@@ -6,8 +6,7 @@ import ShopMap from "@/components/ShopMap";
 import Sources from "@/components/Sources";
 import CheckForm from "@/app/check/CheckForm";
 import { sadangNow } from "@/lib/citydata";
-import { prisma } from "@/lib/prisma";
-import { convertedShops, kindLabel, PUBLISH_MIN } from "@/lib/report";
+import { Conversion, MyDocs, SelAnswer } from "./BrowserRecords";
 import { byId, data, mapPoints, shops, STATUS, unknownReason, verdict } from "@/lib/shops";
 import s from "./gu.module.css";
 
@@ -30,27 +29,12 @@ function ruleLine(st: string): { art: string; text: string } | null {
 export default async function GuPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
   const { shop: shopQ } = await searchParams;
   const sel = byId.get(shopQ ?? "") ?? byId.get(DEMO[0].id)!;
-  const [now, yesRows] = await Promise.all([
-    sadangNow(),
-    prisma.checkin.findMany({
-      where: { kind: { in: ["yes_filed", "yes_unfiled"] } },
-      orderBy: { createdAt: "asc" }, select: { shopId: true, kind: true },
-    }),
-  ]);
+  const now = await sadangNow();
   const c = data.counts;
   const unclear = shops.filter((x) => x.st === "unknown" || x.st === "limit23est");
 
-  // 신고 전환 현황 — 남현동 묶음
-  const conv = convertedShops(yesRows.filter((r) => byId.has(r.shopId)));
-  const lastYes = new Map<string, string>();
-  for (const r of yesRows) if (byId.has(r.shopId)) lastYes.set(r.shopId, r.kind);
-  const nFiled = [...lastYes.values()].filter((k) => k === "yes_filed").length;
-  const nUnfiled = lastYes.size - nFiled;
-  const pub = (n: number) => (n >= PUBLISH_MIN ? `${n}곳` : `공개 기준 미달(${PUBLISH_MIN}곳 미만)`);
-
   const v = verdict(sel);
   const rule = ruleLine(sel.st);
-  const selYes = lastYes.get(sel.id);
   const selUrl = (id: string) => `/gu?shop=${encodeURIComponent(id)}#map`;
 
   return (
@@ -63,6 +47,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
       {/* ① 문서확인번호로 서류 확인 */}
       <h2 className={s.h2}><span className={s.no}>1</span> 문서확인번호로 서류 확인</h2>
       <CheckForm />
+      <MyDocs />
 
       <div className="grid2">
         <div className="card"><div className="muted">영업 중 일반음식점</div><div className="stat">{data.total}</div></div>
@@ -78,21 +63,9 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         <div className="row"><Link className="btn go" href="/gu/rules">조례 → 규칙 확인 화면</Link></div>
       </div>
 
-      {/* ④ 신고 전환 현황 */}
-      <h2 className={s.h2}><span className={s.no}>3</span> 신고 전환 현황 <span className="muted">— 남현동 묶음</span></h2>
-      <div className="card" id="conversion">
-        <p className={s.big}>「아직」 → 「신고 했어요」로 바뀐 가게 <b data-k="converted">{pub(conv.size)}</b></p>
-        <details>
-          <summary>지금 상태별 가게 수</summary>
-          <table>
-            <tbody>
-              <tr><th>지금 「바깥 신고 했어요」</th><td data-k="filed">{pub(nFiled)}</td></tr>
-              <tr><th>지금 「아직 신고 안 했어요」</th><td data-k="unfiled">{pub(nUnfiled)}</td></tr>
-            </tbody>
-          </table>
-        </details>
-        <p className="muted">사장님이 「야장 해요」를 체크하며 남긴 상태입니다. 가게 5곳 미만 묶음은 숫자를 공개하지 않습니다. (시연 데이터 포함)</p>
-      </div>
+      {/* ③ 신고 전환 현황 */}
+      <h2 className={s.h2}><span className={s.no}>3</span> 신고 전환 현황 <span className="muted">— 시연: 이 브라우저에서 만든 기록</span></h2>
+      <Conversion />
 
       {/* ① 판정 지도 — 그 가게 강조 */}
       <h2 className={s.h2} id="map"><span className={s.no}>4</span> 판정 지도</h2>
@@ -123,7 +96,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
           <li><span className="muted">판정</span><b className={sel.st === "free" ? s.green : s.red}>{v.head}</b></li>
         </ol>
         <p className="muted">
-          사장님 체크: {selYes ? kindLabel(selYes) : "아직 없음"} · <Link href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 사장님 화면</Link> · <Link href="/gu/rules">조례 → 규칙 확인</Link>
+          사장님 체크(이 브라우저): <SelAnswer shopId={sel.id} /> · <Link href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 사장님 화면</Link> · <Link href="/gu/rules">조례 → 규칙 확인</Link>
         </p>
         <details>
           <summary>관악구 조례 조문 원문</summary>
