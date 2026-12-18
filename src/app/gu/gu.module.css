@@ -1,0 +1,102 @@
+.concl { font-size: 1.25em; line-height: 1.5; margin: 6px 0 12px; word-break: keep-all; }
+.red { color: var(--seal); }
+.green { color: #186158; }
+.h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
+.no { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; background: var(--ink); color: var(--paper); font-size: .85em; font-variant-numeric: tabular-nums; }
+.pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 8px; }
+.on, .off { padding: 6px 12px; border: 1.5px solid var(--ink); text-decoration: none; font-weight: 700; }
+.on { background: var(--ink); color: var(--paper); }
+.off { background: var(--paper); color: var(--ink); }
+.chain { list-style: none; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+.chain li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--rule); position: relative; word-break: keep-all; }
+.chain li + li::before { content: "→"; position: absolute; left: -0.7em; top: 50%; transform: translateY(-50%); background: var(--paper); font-weight: 900; }
+.chain b { font-size: 1.1em; line-height: 1.4; }
+.big { font-size: 1.15em; margin: 8px 0; }
+@media (max-width: 640px) {
+  .chain { grid-template-columns: 1fr; }
+  .chain li + li::before { content: "↓"; left: 50%; top: -0.8em; transform: translateX(-50%); }
+}
+.h3 { margin: 16px 0 6px; }
+.myDocs { margin-top: 10px; }
+.docList { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.docList li { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--rule); }
+.docCode { font-weight: 800; font-size: 1.1em; font-variant-numeric: tabular-nums; letter-spacing: .02em; overflow-wrap: anywhere; min-height: 44px; display: inline-flex; align-items: center; }
+.counts { list-style: none; padding: 0; margin: 0 0 8px; }
+.counts li { padding: 8px 0; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.myDocs .h3 { margin-top: 0; }
+
+/* ── 구청 대시보드 (T-205) — 1440×900 한 화면: 왼쪽 지도 60% · 오른쪽 패널 40%(안에서만 스크롤) ── */
+.dash { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); height: calc(100dvh - 60px); overflow: hidden; }
+.mapPane { position: relative; min-height: 0; border-right: 2px solid var(--ink); }
+.mapBox { position: absolute; inset: 0; }
+.mapBox > div { height: 100% !important; border-radius: 0 !important; }
+.legendOv { position: absolute; left: 12px; top: 12px; z-index: 500; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: rgba(255,255,255,.94); border: 1px solid var(--ink); font-size: 14px; }
+.legendOv span { display: inline-flex; align-items: center; gap: 8px; }
+.legendOv i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.legendHint { color: var(--ink-3); font-size: 13px; }
+.panel { min-height: 0; overflow-y: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px; background: var(--paper); }
+.panel form { margin: 0; max-width: none; padding: 12px; }
+.panel form p { display: none; }
+.title { margin: 0; font-size: 20px; }
+.stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stats li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: #fff; border: 1px solid var(--rule); min-width: 0; }
+.stats span { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats b { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.basis { padding: 12px; background: #fff; border: 1px solid var(--rule); display: flex; flex-direction: column; gap: 8px; }
+.basisHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+.basis .chain { margin: 0; }
+.basis .pick { margin: 0; gap: 4px; }
+.basis .on, .basis .off { padding: 2px 8px; font-size: 13px; }
+.small { margin: 0; font-size: 14px; color: var(--ink-2); }
+.tabs { background: #fff; border: 1px solid var(--rule); }
+.tabBar { display: flex; border-bottom: 1px solid var(--rule); }
+.tab, .tabOn { flex: 1; min-height: 44px; border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+.tabOn { color: var(--ink); border-bottom-color: var(--ink); }
+.tabBody { padding: 12px; }
+.tabBody :global(.card) { margin: 0; border: 0; padding: 0; }
+.rules { display: flex; flex-direction: column; gap: 8px; }
+.rules p { margin: 0; }
+.srcBtn { align-self: flex-start; min-height: 40px; padding: 0 16px; border: 1.5px solid var(--ink); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.modalBack { position: fixed; inset: 0; z-index: 1000; background: rgba(20,20,20,.45); display: grid; place-items: center; padding: 16px; }
+.modal { position: relative; width: min(760px, 100%); max-height: 85dvh; overflow-y: auto; background: var(--paper); border: 2px solid var(--ink); padding: 48px 20px 20px; }
+.modalX { position: absolute; right: 8px; top: 8px; min-height: 40px; padding: 0 12px; border: 1.5px solid var(--ink); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 900px) {
+  .dash { display: flex; flex-direction: column; height: auto; overflow: visible; }
+  .mapPane { height: 300px; border-right: 0; border-bottom: 2px solid var(--ink); }
+  .panel { overflow: visible; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .legendOv { font-size: 12px; padding: 4px 8px; }
+  .legendOv .legendHint { display: none; }
+}
+.tabBody .docList { gap: 0; }
+.tabBody .docList li { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.tabBody .docCode { min-height: 32px; font-size: 15px; }
+.tabBody .docList .muted { font-size: 13px; text-align: right; }
+/* T-214 — 조례 링크·출처 모달 링크를 /check 띠 링크와 같은 작은 버튼으로 (휴대폰 40px) */
+.rules .small a, .modal li a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; margin: 2px 0; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+.rules .small a:hover, .modal li a:hover { background: var(--ink); color: var(--paper); }
+.modal li { margin: 4px 0; }
+@media (max-width: 860px) { .rules .small a, .modal li a { min-height: 40px; } }
+/* T-216 — 패널 안 서류 확인 결과 */
+.docCheck { display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 8px; }
+.docCard { background: #fff; border: 1.5px solid var(--ink); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.docCardHead { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.docName { font-size: 18px; }
+.docClose { flex: none; min-height: 36px; padding: 0 10px; border: 1.5px solid var(--ink); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.docCols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.docH { font-size: 15px; margin: 4px 0 6px; }
+.docCard ul li { font-size: 14px; }
+@media (max-width: 1100px) { .docCols { grid-template-columns: 1fr; } }
+button.docCode { border: 0; background: none; padding: 0; font-family: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+/* T-220 — 결과 = 신청 내용 표 + 배치 도면 + 점검 결과 표 (카드 나열 대신) */
+.docKind { display: block; font-size: 13px; color: var(--ink-3); font-weight: 600; }
+.docSub { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.docTbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.docTbl th, .docTbl td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid var(--rule); word-break: keep-all; overflow-wrap: anywhere; }
+.docTbl th { width: 34%; color: var(--ink-2); font-weight: 700; white-space: normal; }
+.docTbl tr[data-mark="x"] { background: #fdf1f0; }
+.docTbl tr[data-mark="warn"] { background: #fdf6e6; }
+.docMk { margin-right: 6px; }
+.docPlan { width: 100%; height: 300px; border: 1px solid var(--rule); background: #fff; display: block; }
+@media (max-width: 640px) { .docPlan { height: 240px; } }

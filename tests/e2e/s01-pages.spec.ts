@@ -1,4 +1,4 @@
-// S-01 구청·다른 자치구·가게 상세·체크인·health
+// S-01 구청·다른 자치구·가게 상세·기록 API·health
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
@@ -16,7 +16,8 @@ test.describe("기존 화면 @S-01", () => {
     const r = await page.goto("/gu", { timeout: 60_000 });
     expect(r!.status()).toBe(200);
     await expect(page.locator("h1")).toContainText("남현동");
-    await expect(page.locator(".grid2").first().locator(".stat")).toHaveCount(4);
+    // 「확인 필요」 칸은 0이면 숨긴다 (T-89) — 3~4칸
+    expect(await page.locator(".grid2").first().locator(".stat").count()).toBeGreaterThanOrEqual(3);
     for (const t of await page.locator(".grid2").first().locator(".stat").allTextContents()) expect(t).toMatch(/^\d+$/);
     await expect(page.getByText("지금 사당역 인파")).toBeVisible();
     await expect(page.getByText(/^관측 기준 .+ · 사당역 일대 지표/)).toBeVisible();
@@ -26,7 +27,7 @@ test.describe("기존 화면 @S-01", () => {
   test("REQ-H02 @S-01 /gu/rules 는 200 으로 중구 조례 원문과 규칙 초안을 보인다", async ({ page }) => {
     const r = await page.goto("/gu/rules");
     expect(r!.status()).toBe(200);
-    await expect(page.locator("h1")).toHaveText("다른 자치구 적용 시험");
+    await expect(page.locator("h1")).toHaveText("조례 → 규칙 변환 시험 (AI)");
     await expect(page.getByRole("heading", { name: "① 조례 원문" })).toBeVisible();
     await expect(page.locator(".card").filter({ hasText: "① 조례 원문" }).locator("a").first()).toContainText("중구");
     expect(await page.locator(".card").filter({ hasText: "① 조례 원문" }).locator(".quote").count()).toBeGreaterThan(0);
@@ -38,9 +39,10 @@ test.describe("기존 화면 @S-01", () => {
     const r = await page.goto(`/shop/${INITIAL.id}`);
     expect(r!.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText(INITIAL.n);
-    await expect(page.locator(".big")).toContainText("금지");
+    await expect(page.getByTestId("owner-hero")).toContainText("가게 밖 영업이 안 돼요");
+    await page.getByText("이 자리 정보 · 신고 순서 · 근거 조문 · 주변 가게").click();
     await expect(page.getByRole("heading", { name: "근거 조문" })).toBeVisible();
-    const q = page.locator("h2:has-text('근거 조문') ~ .quote");
+    const q = page.locator("h3:has-text('근거 조문') ~ .quote");
     expect(await q.count()).toBeGreaterThanOrEqual(2);
     expect((await q.first().textContent())!.trim().length).toBeGreaterThan(10);
   });

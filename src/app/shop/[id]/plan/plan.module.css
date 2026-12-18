@@ -1,0 +1,25 @@
+.page { max-width: 760px; }
+.head { position: relative; border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 14px; }
+.kind { margin: 0; font-size: 18px; color: var(--ink-3); }
+.title { margin: 4px 0; font-size: 24px; }
+.meta { margin: 0; font-size: 18px; color: var(--ink-2); word-break: keep-all; }
+.stamp { position: absolute; right: 0; top: 0; border: 3px solid var(--seal); color: var(--seal); font-weight: 800; font-size: 18px; padding: 6px 12px; transform: rotate(-4deg); background: #fff; }
+.fig { margin: 0 0 12px; }
+.fig svg { width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
+.cap { font-size: 18px; color: var(--ink-3); margin-top: 4px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th, .tbl td { border: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+.tbl th { width: 8.5em; background: var(--paper-2); white-space: nowrap; }
+.guide { margin-top: 12px; font-size: 13px; word-break: keep-all; }
+@media (max-width: 560px) { .stamp { position: static; display: inline-block; margin-top: 8px; font-size: 18px; } }
+@media print {
+  .page { max-width: none; padding: 0; }
+  .tbl, .guide { font-size: 11px; }
+  .fig svg { max-height: 150mm; }
+}
+.photo { font-size: 18px; margin: 4px 0 8px; word-break: keep-all; }
+.more { margin-top: 4px; }
+@media print { .more { display: block; } .more > summary { display: none; } }
+.tape { margin: 0 0 10px; font-size: 20px; font-weight: 800; }
+@media (max-width: 560px) { .title { font-size: 22px; } }
+@media print { .page :global(details:not([open])) { display: none; } }

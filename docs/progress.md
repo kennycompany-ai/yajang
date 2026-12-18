@@ -89,3 +89,9 @@
 
 **다음**: 리뷰 → passes true. 공개 전환 시 이력 정리
 - 리뷰 반영(S-04): 편차 5행 design §9 · 보안 MEDIUM — `isBasemap` 을 `Object.hasOwn` 으로(`__proto__`·`toString`·`constructor` 거부, 파일 값도 아는 칸만 재검사) · `POST /api/settings` 같은 출처 확인(Origin, 없으면 Referer 의 host ≠ 요청 Host(x-forwarded-host 우선) → 403, 둘 다 없으면 허용) — unit `s04-settings.test.ts` 6개(REQ-C05, 수정 전 5개 실패 확인) · 보안 LOW — 내부 개발 도메인·VPN 주소를 setup.sh 환경변수(`DEV_DOMAIN`·`VPN_BIND_ADDR`, `.env.example` 이름만)·자리표시로, docker-compose.yml·CONSTITUTION 표기 일반화 · I02 검사 양방향(README 표 ↔ SOURCES, 쓰는 곳·링크까지) · I04 검사에 리눅스·맥 사람 홈 폴더 경로 일반형·홈 아래 설정 폴더·내부 도메인·VPN 대역 추가(가짜 파일 주입으로 걸림 확인). 함정: 운영에서 프록시가 Host 를 바꾸면 설정 저장이 403 — 배포 후 /gu/settings 저장 한 번 확인할 것
+
+## 2026-12-18 운영 후 개선 (본선 당일, 슬라이스 밖 · 보통 단계)
+- /admin 분리 → 비밀번호 로그인(`ADMIN_PASSWORD` env, HMAC 쿠키 12h, 1분 5회 제한) — REQ-C06 · 가게 점 근처(PC 12px·터치 22px) 클릭 선택 — REQ-A10 · PWA 매니페스트·도장 아이콘 — REQ-I06 · 체크인 303 상대 경로
+- 운영 배포 main 985ccaa (2026-12-18 17:00경), req-coverage 51/51, e2e 53/53
+- 함정: 운영 컨테이너에 설정 볼륨이 없어 배포마다 바탕지도 설정이 기본값(vworld)으로 돌아감 · 헤드리스 휴대폰 크기 전체 캡처는 WebGL 지도가 비어 찍힘(부분 clip 은 정상 — 실제 결함 아님) · 운영 포트 0.0.0.0 바인드(외부 미노출, 해커톤 뒤 compose 정리)
+- 다음: 공개 전 git 이력 정리(개발 PC 경로·.impeccable) → 레포 public (중앙관제 배정 시)

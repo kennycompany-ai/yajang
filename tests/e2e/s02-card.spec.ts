@@ -1,7 +1,7 @@
 // S-02 확인서 신규 — 서울 전체 보기(A08) · 상권 협약(D05) · 바깥 면적(D06·D07) · 데이터 출처 링크(G01)
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { INITIAL, PARTNER, onScreen, openMap, pickBySearch, waitIdle } from "./s01-helpers";
+import { INITIAL, PARTNER, onScreen, openDetail, openMap, pickBySearch, waitIdle } from "./s01-helpers";
 
 const panel = (page: Page) => page.locator("aside.bm-panel");
 const allView = (page: Page) => page.getByRole("button", { name: "서울 전체 보기" });
@@ -71,11 +71,14 @@ test.describe("확인서 신규 @S-02", () => {
   });
 
   test("REQ-D05 @S-02 확인할 항목에 ④상권 협약 줄(체크칸 포함)을 보인다", async ({ page }) => {
+    await openDetail(page);
     const rows = page.locator(".bm-check > tbody > tr");
     await expect(rows).toHaveCount(4);
     const r4 = rows.nth(3);
     await expect(r4.locator("td.k")).toHaveText("④상권 협약");
-    await expect(r4.locator("td").nth(1)).toHaveText("협약 확인 필요 — 달빛야장 같은 상권 사업 구역이면 상생협약 내용을 구청 상권 담당에 확인");
+    await expect(r4.locator("td").nth(1)).toContainText("상생협약");
+    await expect(r4.locator("td").nth(1)).not.toContainText("구역 안");
+    await expect(r4.locator('a[href^="tel:"]')).toHaveAttribute("href", "tel:028795740");
     const box = r4.locator("input[type=checkbox]");
     await box.check();
     await expect(r4).toHaveClass(/\bdone\b/);
@@ -84,6 +87,7 @@ test.describe("확인서 신규 @S-02", () => {
   });
 
   test("REQ-D06 @S-02 ②줄 바깥 자리 면적에 숫자를 넣으면 등록 면적과의 합계(참고)를 보이고, 등록 면적이 없으면 그 사실을 보인다", async ({ page }) => {
+    await openDetail(page);
     const r2 = page.locator(".bm-check > tbody > tr").nth(1);
     const inp = r2.getByLabel("바깥 자리 면적");
     await expect(inp).toHaveAttribute("inputmode", "decimal");
@@ -110,6 +114,7 @@ test.describe("확인서 신규 @S-02", () => {
   });
 
   test("REQ-D07 @S-02 비었거나 숫자가 아니거나 범위 밖이면 합계 없이 안내를 보이고, 입력값을 서버로 보내거나 저장하지 않는다", async ({ page }) => {
+    await openDetail(page);
     const sent: string[] = [];
     page.on("request", (r) => sent.push(r.url() + " " + (r.postData() ?? "")));
     await expect(areaInput(page)).toHaveValue("");

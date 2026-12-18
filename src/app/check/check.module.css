@@ -1,0 +1,66 @@
+.h1 { margin-bottom: 4px; }
+.h2 { font-size: 1.15em; margin: 22px 0 8px; }
+.lead { font-size: 1.05em; max-width: 62ch; word-break: keep-all; }
+.muted { color: var(--ink-3); }
+.form { margin: 14px 0; padding: 16px; box-sizing: border-box; width: 100%; border: 1.5px solid var(--ink); background: #fff; max-width: 640px; }
+.big { padding: 18px 20px; }
+.label { display: block; font-weight: 800; margin-bottom: 6px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.input { flex: 1 1 200px; min-width: 0; width: 100%; box-sizing: border-box; min-height: 56px; padding: 10px 12px; font: inherit; font-size: 1.15em; font-variant-numeric: tabular-nums; letter-spacing: .04em; border: 1.5px solid var(--ink); background: var(--paper); text-transform: uppercase; }
+.input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.go { flex: 1 0 auto; min-height: 56px; padding: 0 22px; white-space: nowrap; font: inherit; font-weight: 800; background: var(--ink); color: var(--paper); border: 0; cursor: pointer; }
+.go:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.hint { margin: 6px 0 0; color: var(--ink-3); font-size: .92em; }
+.err { border: 1.5px solid #b3261e; background: #fdf1f0; padding: 12px 16px; margin: 12px 0; max-width: 640px; word-break: keep-all; }
+.err b { color: #8f1d17; }
+.okLine { font-weight: 800; color: #186158; margin: 4px 0 10px; }
+.okLine code, .err code { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+.app { border: 1.5px solid var(--ink); background: #fff; padding: 12px 16px; }
+.app .h2 { margin-top: 0; }
+.dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; margin: 0 0 8px; }
+.dl div { display: flex; flex-direction: column; }
+.dl dt { color: var(--ink-3); font-size: .9em; }
+.dl dd { margin: 0; font-weight: 700; word-break: keep-all; }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.item { border: 1px solid var(--rule); background: var(--paper); padding: 10px 14px; }
+.item[data-mark="x"] { border-color: #b3261e; background: #fdf1f0; }
+.item[data-mark="warn"] { border-color: #a86f00; background: #fdf6e6; }
+.itemHead { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mk { font-size: 1.1em; }
+.code { color: var(--ink-3); font-size: .85em; margin-left: auto; overflow-wrap: anywhere; }
+.val { margin: 4px 0 6px; word-break: keep-all; }
+.basis { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px dashed var(--rule); font-size: .9em; color: var(--ink-2); display: grid; gap: 2px; }
+.f { color: var(--ink-3); }
+.more { margin: 14px 0; border: 1px solid var(--rule); padding: 8px 12px; background: #fff; }
+.more > summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.note { margin: 16px 0; padding: 10px 12px; background: var(--paper-2); word-break: keep-all; }
+
+/* ── 서류 확인 한 화면 (T-205) — 위 요약 띠(오른쪽 번호 입력) · 아래 2열 ── */
+.wide { max-width: 1280px; padding-top: 12px; }
+.band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: 16px; align-items: start; padding: 12px 16px; background: #fff; border: 1.5px solid var(--ink); }
+.bandMain > * { margin: 0 0 4px; }
+.bandName { font-size: 24px; margin: 0; }
+.bandLine { color: var(--ink-2); word-break: keep-all; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px !important; }
+.badges span { padding: 2px 10px; border: 1px solid var(--rule); font-weight: 800; font-variant-numeric: tabular-nums; }
+.badges [data-m="x"] { border-color: #b3261e; background: #fdf1f0; color: #8f1d17; }
+.badges [data-m="warn"] { border-color: #a86f00; background: #fdf6e6; color: #6b4600; }
+.badges [data-m="ok"] { border-color: #2a9d8f; color: #186158; }
+.links { font-size: .92em; }
+.bandForm form { margin: 0; padding: 12px; max-width: none; }
+.bandForm form p { display: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.cols .h2 { margin: 16px 0 8px; }
+.item { padding: 8px 12px; }
+.val { margin: 2px 0 4px; }
+.why > summary { cursor: pointer; font-size: .9em; font-weight: 700; color: var(--ink-2); min-height: 28px; }
+@media (max-width: 860px) {
+  .band, .cols { grid-template-columns: 1fr; }
+}
+.badges [data-m="scope"] { border-style: dashed; color: var(--ink-2); font-weight: 600; }
+/* T-212 — 띠 아래 링크를 작은 버튼으로 (휴대폰 손가락 크기) */
+.links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px !important; }
+.links a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+.links a:hover { background: var(--ink); color: var(--paper); }
+.basis a { display: inline-block; padding: 4px 2px; }
+@media (max-width: 860px) { .links a { min-height: 40px; } }

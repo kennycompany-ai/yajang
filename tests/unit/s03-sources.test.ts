@@ -19,7 +19,7 @@ describe("S-03 데이터 출처 단일 소스", () => {
 
   it("REQ-G02 서울 열린데이터광장 데이터만 「서울 열린데이터」 표시 대상이다", () => {
     const seoul = SOURCES.filter((s) => s.seoulOpenData).map((s) => s.id).sort();
-    expect(seoul).toEqual(["LOCALDATA_072404", "LOCALDATA_072405", "citydata_sadang", "spop_dong", "subway_line", "subway_master"].sort());
+    expect(seoul).toEqual(["LOCALDATA_072404", "LOCALDATA_072405", "citydata_sadang", "spop_dong", "subway_line", "subway_master", "upis_road", "fire_hydrant", "sdot"].sort());
     for (const s of SOURCES) expect(s.seoulOpenData, s.id).toBe(s.org.includes("서울 열린데이터광장"));
   });
 

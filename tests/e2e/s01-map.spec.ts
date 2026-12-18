@@ -7,9 +7,13 @@ import { INITIAL, PARTNER, clickableShop, clickableStation, emptySpot, layerVis,
 test.describe("지도 @S-01", () => {
   test.beforeEach(async ({ page }) => { await openMap(page); });
 
-  test("REQ-A01 @S-01 첫 화면은 21C치킨 확인서를 열고 그 가게 근처를 줌 17.5 이상으로 보인다", async ({ page }) => {
+  test("REQ-A01 @S-01 (T-180) 첫 화면은 고른 가게 없이 남현동 근처 줌 17.5 — 검색으로 21C치킨을 고르면 확인서", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForFunction(() => (window as any).__bm?.ready === true, null, { timeout: 60_000 });
+    await expect(page.locator("aside.bm-panel")).toHaveCount(0);
+    expect(await page.evaluate(() => (window as any).__bm.map.getZoom())).toBeGreaterThanOrEqual(17.5);
+    await openMap(page);
     await expect(page.locator(".bm-name")).toHaveText(INITIAL.n);
-    await expect(page.locator(".bm-meta")).toContainText("예시 가게");
     const z = await page.evaluate(() => (window as any).__bm.map.getZoom());
     expect(z).toBeGreaterThanOrEqual(17.5);
     expect(await onScreen(page, INITIAL.lon, INITIAL.lat)).toBe(true);
@@ -73,6 +77,7 @@ test.describe("지도 @S-01", () => {
     const legend = page.locator("details.bm-legend");
     if (!(await legend.evaluate((d) => (d as HTMLDetailsElement).open))) await legend.locator("summary").click();
     await expect(legend.locator(".bm-lh")).toHaveText("구별 옥외영업(야장) 조례");
+    await expect(legend).toContainText("25개 구 중 조례 있는 구 4 · 제정 예고 1 · 없는 구 20 — 구마다 규칙이 다릅니다"); // T-88
     await expect(legend.locator(".r")).toHaveText(["주거지역 자동 금지 조례", "민원 시 제한 조례", "조례 제정 예고 중", "옥외영업 조례 없음"]);
   });
 

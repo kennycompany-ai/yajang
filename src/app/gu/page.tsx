@@ -1,136 +1,125 @@
+// 자치구 화면 (5.4판 §5 · 6장 흐름, T-159 §7 정신 — 결론 먼저·표는 접기·숫자 한 줄)
+// 흐름 (T-159 §8): ① 문서확인번호로 서류 확인 → ② 조례 → 규칙 확인 → ③ 신고 전환 현황 → ④ 판정 지도(그 가게 강조)·판정 근거
+// ?shop={id} 로 들어오면 그 가게를 강조한다. 없으면 예시 가게(명문삼겹살).
 import Link from "next/link";
+import "./stack.css";
 import ShopMap from "@/components/ShopMap";
 import Sources from "@/components/Sources";
+import GuDocCheck from "./GuDocCheck";
 import { sadangNow } from "@/lib/citydata";
-import { prisma } from "@/lib/prisma";
-import { byId, data, mapPoints, shops, STATUS, unknownReason } from "@/lib/shops";
-import { fmtTime, recentSince } from "@/lib/time";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { Conversion, MyDocs, type SampleDoc } from "./BrowserRecords";
+import { SAMPLE_SHOPS } from "@/lib/samples";
+import { encodeDoc } from "@/lib/doccode";
+import { FiledCount, SourcesModal, Tabs } from "./GuTabs";
+import { byId, data, mapPoints, shops, STATUS, unknownReason, verdict } from "@/lib/shops";
+import s from "./gu.module.css";
 
 export const dynamic = "force-dynamic";
 
-export default async function GuPage({ searchParams }: { searchParams: Promise<{ sim?: string }> }) {
-  const { sim } = await searchParams;
-  const simOn = sim === "1";
-  const [now, checkins] = await Promise.all([
-    sadangNow(),
-    prisma.checkin.findMany({ where: { createdAt: { gte: recentSince() } }, orderBy: { createdAt: "desc" }, take: 50 }),
-  ]);
+const DEMO = [
+  { id: "3200000-101-2012-00235", n: "명문삼겹살" },
+  { id: "3200000-101-2001-11507", n: "알쌈생골뱅이" },
+  { id: "3200000-101-2005-00498", n: "복돈이부추삼겹살" },
+];
+
+/** 조례 제5조 — 판정에 해당하는 호 */
+function ruleLine(st: string): { art: string; text: string } | null {
+  if (st === "limit23" || st === "limit23est") return { art: "관악구 조례 제5조 제1호", text: "일반주거지역: 23:00부터 다음날 07:00까지" };
+  if (st === "limit22") return { art: "관악구 조례 제5조 제2호", text: "전용주거지역: 22:00부터 다음날 06:00까지" };
+  if (st === "free") return { art: "관악구 조례 제5조", text: "금지 지역(일반·전용주거)에 해당하지 않음" };
+  return null;
+}
+
+/** 예시 가게(web: src/data/sample-filed-shops.json) — 없거나 깨져 있으면 0곳 */
+async function sampleCounts(): Promise<{ filed: number; intent: number }> {
+  try {
+    const j = JSON.parse(await readFile(path.join(process.cwd(), "src", "data", "sample-filed-shops.json"), "utf-8")) as { shops?: { status?: string }[] };
+    const list = Array.isArray(j.shops) ? j.shops : [];
+    return { filed: list.filter((x) => x.status === "filed").length, intent: list.filter((x) => x.status === "intent").length };
+  } catch {
+    return { filed: 0, intent: 0 };
+  }
+}
+
+export default async function GuPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
+  const { shop: shopQ } = await searchParams;
+  const sel = byId.get(shopQ ?? "") ?? byId.get(DEMO[0].id)!;
+  const [now, sample] = await Promise.all([sadangNow(), sampleCounts()]);
   const c = data.counts;
-  const affected = shops.filter((s) => s.st === "limit23");
-  const unclear = shops.filter((s) => s.st === "unknown" || s.st === "limit23est");
-  const checkedIds = [...new Set(checkins.map((x) => x.shopId))];
-  const sp = data.spop.hourly;
+  const unclear = shops.filter((x) => x.st === "unknown" || x.st === "limit23est");
+
+  const v = verdict(sel);
+  const rule = ruleLine(sel.st);
+  const selUrl = (id: string) => `/gu?shop=${encodeURIComponent(id)}#map`;
+
+  const filedSample = sample.filed;
+  const sampleDocs: SampleDoc[] = SAMPLE_SHOPS.filter((x) => x.status === "filed").flatMap((x) => {
+    const code = encodeDoc({ shopId: x.shopId, area: x.outdoorArea, issued: x.filedAt ?? "2026-12-01" });
+    return code ? [{ code, name: x.name, area: x.outdoorArea, filedAt: x.filedAt }] : [];
+  });
+  const legend = (["limit23", "free", "limit23est", "unknown"] as const).filter((k) => (c[k] ?? 0) > 0);
+  const legendLabel = (k: string) => (k === "limit23est" ? "확인 필요" : STATUS[k as keyof typeof STATUS].short);
 
   return (
-    <main className="wrap">
-      <h1>구청 화면 — 관악구 남현동</h1>
-      <p className="lead">상권 가게마다 조례상 옥외영업 금지 시간을 미리 판정해 두고, 단속 전에 안내할 곳을 먼저 봅니다.</p>
-
-      <div className="grid2">
-        <div className="card"><div className="muted">영업 중 일반음식점</div><div className="stat">{data.total}</div></div>
-        <div className="card"><div className="muted">23시부터 금지 자리</div><div className="stat">{c.limit23}</div><div className="muted">일반주거지역</div></div>
-        <div className="card"><div className="muted">조례상 시간 제한 없음</div><div className="stat">{c.free}</div><div className="muted">상업·준주거</div></div>
-        <div className="card"><div className="muted">확인 필요</div><div className="stat">{(c.unknown ?? 0) + (c.limit23est ?? 0)}</div><div className="muted">용도지역 못 받음</div></div>
-      </div>
-
-      <div className="card">
-        <div className="row">
-          <b>지금 사당역 인파</b>
-          <span className="muted">서울시 실시간 도시데이터 · {now.live ? "방금 조회" : now.note}</span>
+    <main className={s.dash} data-testid="gu-dash">
+      <section className={s.mapPane} aria-label="판정 지도">
+        <div className={s.mapBox}>
+          <ShopMap points={mapPoints()} center={[sel.lat, sel.lon]} zoom={17} focus={[sel.id]} link="gu" />
         </div>
-        <p>
-          {now.min.toLocaleString()}~{now.max.toLocaleString()}명 · {now.lvl}
-        </p>
-        <p className="muted">관측 기준 {now.time} · 사당역 일대 지표이며 남현동 가게별 손님 수가 아닙니다.</p>
-      </div>
-
-      <h2>판정 지도 {simOn && "— 23→24시 완화 가정"}</h2>
-      <div className="legend">
-        {(["limit23", "free", "limit23est", "unknown"] as const).map((k) => (
-          <span key={k}>{STATUS[k].short}</span>
-        ))}
-        <span>(검은 테두리 = 최근 24시간 체크인)</span>
-      </div>
-      <ShopMap
-        points={mapPoints()}
-        center={[37.4766, 126.9806]}
-        zoom={16}
-        focus={simOn ? affected.map((s) => s.id) : []}
-        dim={simOn}
-        checked={checkedIds}
-      />
-
-      <h2>규제 완화 시뮬레이터</h2>
-      <div className="card">
-        <p className="muted">가정 시나리오입니다. 실제 조례가 아니며, 매출·민원 변화를 예측하지 않습니다.</p>
-        <p><b>일반주거지역 옥외영업 금지 시작을 23:00 → 24:00으로 늦춘다면?</b></p>
-        <div className="row">
-          {simOn ? (
-            <Link className="btn ghost" href="/gu">가정 끄기</Link>
-          ) : (
-            <Link className="btn go" href="/gu?sim=1">가정 켜기</Link>
-          )}
+        <div className={s.legendOv}>
+          <b>사당오락 · 관악구 남현동</b>
+          {legend.map((k) => <span key={k}><i style={{ background: STATUS[k].color }} />{legendLabel(k)}</span>)}
+          <span className={s.legendHint}>가게 점을 누르면 오른쪽에 판정 근거</span>
         </div>
-        {simOn && (
-          <table>
-            <tbody>
-              <tr><th>금지 시작이 1시간 늦어지는 가게</th><td><b>{affected.length}곳</b> (용도지역 확인된 일반주거 자리) · 추정 1곳 별도</td></tr>
-              <tr><th>바뀌지 않는 가게</th><td>{c.free}곳 (이미 조례상 시간 제한 없음)</td></tr>
-              <tr>
-                <th>참고: 그 시각 남현동 생활인구</th>
-                <td>
-                  23시 {sp["23"].toLocaleString()}명 · 0시 {sp["00"].toLocaleString()}명
-                  <div className="muted">서울 열린데이터광장 행정동별 생활인구(내국인), {data.spop.date}(금) 기준. 행정동 전체 추계로, 가게 주변 주민 수나 민원 예측이 아닙니다.</div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        )}
-      </div>
+      </section>
 
-      <h2>최근 24시간 체크인</h2>
-      <div className="card">
-        <p className="muted">사장님이 스스로 알린 운영 상태입니다. 신고 여부와 연결하지 않습니다. (시연 데이터 포함)</p>
-        {checkins.length === 0 ? (
-          <p>아직 체크인이 없습니다. <Link href="/">사장님 화면</Link>에서 가게를 골라 「야장 시작」을 눌러 보세요.</p>
-        ) : (
-          <table>
-            <thead><tr><th>시각</th><th>가게</th><th>기록</th><th>조례상 금지 시간</th></tr></thead>
-            <tbody>
-              {checkins.map((x) => {
-                const s = byId.get(x.shopId);
-                if (!s) return null;
-                return (
-                  <tr key={x.id}>
-                    <td>{fmtTime(x.createdAt)}</td>
-                    <td><Link href={`/shop/${encodeURIComponent(s.id)}`}>{s.name}</Link></td>
-                    <td>{x.kind === "start" ? "🏮 야장 시작" : "🧹 정리 완료"}</td>
-                    <td><span className="pill">{STATUS[s.st].short}</span></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <aside className={s.panel} aria-label="구청 확인">
+        <h1 className={s.title}>야장 서류 확인 · 판정 지도</h1>
+        <GuDocCheck />
 
-      <h2>확인 필요 {unclear.length}곳 — 숨기지 않고 사유를 보여 줍니다</h2>
-      <div className="card">
-        <table>
-          <thead><tr><th>가게</th><th>지번</th><th>사유</th></tr></thead>
-          <tbody>
-            {unclear.map((s) => (
-              <tr key={s.id}>
-                <td><Link href={`/shop/${encodeURIComponent(s.id)}`}>{s.name}</Link>{s.st === "limit23est" && <div className="muted">23시 금지로 추정</div>}</td>
-                <td>{s.jibun.replace("서울특별시 관악구 ", "")}</td>
-                <td className="muted">{s.st === "limit23est" ? `용도지역 못 받음 · 주변 구분 「${s.surr}」으로 추정` : unknownReason(s)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        <ul className={s.stats} data-testid="gu-stats">
+          <li><span>영업 음식점</span><b>{data.total}</b></li>
+          <li><span>23시부터 금지</span><b className={s.red}>{c.limit23}</b></li>
+          <li><span>시간 제한 없음</span><b className={s.green}>{c.free}</b></li>
+          <li><span>신고 완료</span><b data-k="filed-stat"><FiledCount sample={filedSample} /></b></li>
+        </ul>
 
-      <Sources />
+        <section className={s.basis} id="basis" data-shop={sel.id}>
+          <div className={s.basisHead}>
+            <b>판정 근거 — {sel.name}</b>
+            <span className={s.pick}>{DEMO.map((d) => <Link key={d.id} href={selUrl(d.id)} className={d.id === sel.id ? s.on : s.off} aria-current={d.id === sel.id ? "true" : undefined}>{d.n}</Link>)}</span>
+          </div>
+          <ol className={s.chain}>
+            <li><span className="muted">용도지역</span><b>{sel.zones.length ? sel.zones.join(" · ") : "확인 필요"}</b></li>
+            <li><span className="muted">{rule ? rule.art : "조례"}</span><b>{rule ? rule.text : unknownReason(sel)}</b></li>
+            <li><span className="muted">판정</span><b className={sel.st === "free" ? s.green : s.red}>{v.head}</b></li>
+          </ol>
+        </section>
+
+        <Tabs tabs={[
+          { k: "docs", label: "최근 들어온 서류", body: <MyDocs samples={sampleDocs} /> },
+          { k: "conv", label: "신고 전환", body: <Conversion sample={sample} /> },
+          { k: "rules", label: "조례 규칙", body: (
+            <div className={s.rules}>
+              <p>조례 조문에서 구역·시간·조건을 판정 규칙으로 뽑고, 담당자가 원문과 나란히 놓고 확인합니다. 같은 서류엔 같은 답이 나옵니다.</p>
+              <div className="quote">{data.ordin.art5}</div>
+              <p className={s.small}><a href={data.ordin.url} target="_blank" rel="noreferrer">{data.ordin.name}</a> ({data.ordin.no}, {data.ordin.promulgated})</p>
+              <Link className="btn go" href="/gu/rules">조례 → 규칙 확인 화면</Link>
+            </div>
+          ) },
+        ]} />
+
+        <SourcesModal>
+          <div className="card">
+            <b>지금 사당역 인파</b> <span className="muted">서울시 실시간 도시데이터 · {now.live ? "방금 조회" : now.note}</span>
+            <p>{now.min.toLocaleString()}~{now.max.toLocaleString()}명 · {now.lvl} <span className="muted">(관측 {now.time} · 사당역 일대, 가게별 손님 수 아님)</span></p>
+          </div>
+          {unclear.length > 0 && <p className="muted">확인 필요 {unclear.length}곳 — 용도지역을 받지 못한 자리입니다.</p>}
+          <Sources />
+        </SourcesModal>
+      </aside>
     </main>
   );
 }

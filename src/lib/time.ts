@@ -1,4 +1,4 @@
-/** 체크인 목록에 보여 줄 범위 — 최근 24시간 */
+/** 최근 기록 목록에 보여 줄 범위 — 최근 24시간 */
 export function recentSince(): Date {
   return new Date(Date.now() - 24 * 3600 * 1000);
 }

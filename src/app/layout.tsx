@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
+import RoleSwitch from "@/components/RoleSwitch";
+import PwaClient from "@/components/PwaClient";
+import SeedClient from "@/components/SeedClient";
 
 export const metadata: Metadata = {
   title: "야장 길잡이",
@@ -14,29 +17,23 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f4f2ec" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   return (
     <html lang="ko">
       <body>
         <header className="top">
           <div className="bar">
-            <Link href="/" className="brand">야장 길잡이</Link>
-            <nav className="nav desk" aria-label="화면">
-              <Link href="/">지도</Link>
-              <Link href="/gu">구청</Link>
-              <Link href="/gu/rules">다른 자치구 적용</Link>
-            </nav>
-            <details className="menu">
-              <summary>메뉴</summary>
-              <nav aria-label="화면">
-                <Link href="/">지도</Link>
-                <Link href="/gu">구청</Link>
-                <Link href="/gu/rules">다른 자치구 적용</Link>
-                </nav>
-            </details>
+            <div className="brandwrap">
+              <Link href="/" className="brand">야장 길잡이</Link>
+              <span className="tagline"><span className="long">서울 가게 바깥 자리, 밤 몇 시까지인지 조례 원문으로 확인</span><span className="short">가게 바깥 자리, 밤 몇 시까지? 조례 원문으로 확인</span></span>
+            </div>
+            <RoleSwitch />
           </div>
         </header>
+        <SeedClient />
+        <PwaClient />
         {children}
+        {modal}
       </body>
     </html>
   );

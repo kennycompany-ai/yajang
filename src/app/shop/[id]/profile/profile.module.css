@@ -1,0 +1,20 @@
+/* 사장님 가게 정보 — 큰 선택 버튼(56px+)·본문 18px·한 손 390px */
+.page { padding-top: 6px; }
+.back { margin: 0 0 10px; font-size: 18px; }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.q { border: 0; border-top: 2px solid var(--ink); margin: 0; padding: 14px 0 4px; min-width: 0; }
+.q legend { font-size: 20px; font-weight: 800; padding: 0; margin: 0 0 10px; float: left; width: 100%; }
+.q legend + * { clear: both; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chip { min-height: 56px; padding: 8px 6px; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; line-height: 1.25; word-break: keep-all; }
+.chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.on { background: var(--ink); color: var(--paper); }
+.field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; font-size: 18px; }
+.input { min-height: 56px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink); font: inherit; font-size: 19px; width: 100%; box-sizing: border-box; margin: 0 0 8px; }
+.hint { font-size: 18px; color: var(--ink-2); }
+.sub { font-size: 18px; font-weight: 700; margin: 14px 0 8px; }
+.warn { margin: 12px 0 4px; }
+.privacy { font-size: 18px; color: var(--ink-2); margin: 4px 0 0; }
+.err { font-size: 18px; color: #a4161a; font-weight: 700; margin: 0; }

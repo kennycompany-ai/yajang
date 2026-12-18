@@ -27,7 +27,7 @@ export function seoulVerdict(st: SeoulStatus, guName: string, ordLabel: string |
     case "free": return { head: "조례상 바깥 영업 시간 제한 없음", basis: `${guName} 조례(${ordLabel}) — 이 자리(${z})는 대상 아님` };
     case "disc": return { head: "평소엔 시간 제한 없음 · 민원이 많으면 구청이 제한할 수 있음", basis: `${guName} 조례 — ${ordLabel}` };
     case "plan": return { head: "지금은 조례상 시간 제한 없음 · 성동구 조례 제정 예고 중", basis: `${ordLabel}. 확정되면 민원 많은 곳은 밤 11시~아침 7시 제한될 수 있음` };
-    case "none": return { head: "확인된 구 옥외영업 조례 없음", basis: `${guName}는 옥외영업 조례를 찾지 못함 (법제처 자치법규 검색, 2026-12-17) — 바깥 자리를 쓰려면 신고와 장소 사용권한은 따로 필요` };
+    case "none": return { head: "확인된 구 옥외영업 조례 없음", basis: `${guName}는 옥외영업 조례를 찾지 못함 (법제처 자치법규 검색, 2026-12-17) — 시간 규칙 대신 남은 확인: ② 영업장 면적 변경신고 · ③ 바깥 자리 땅 주인(사용권한)` };
     default: return { head: "확인 필요", basis: `${guName} 조례는 용도지역에 따라 다른데, 이 자리의 용도지역을 찾지 못함 — 구청 확인 필요` };
   }
 }

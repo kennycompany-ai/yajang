@@ -58,7 +58,11 @@ export async function extractRules(name: string, articles: string[]): Promise<Dr
 export function quoteFound(quote: string, articles: string[]): boolean {
   const n = (s: string) => s.replace(/\s+/g, "");
   const q = n(quote);
-  return q.length > 0 && articles.some((a) => n(a).includes(q));
+  if (q.length === 0) return false;
+  if (articles.some((a) => n(a).includes(q))) return true;
+  // AI 가 「제6조(영업제한) ② …」처럼 조 제목과 항 하나를 이어 붙여 인용한 경우 — 같은 조 안에 그 항이 있으면 원문에 있음
+  const m = q.match(/^(제\d+조(?:의\d+)?\([^)]*\))(.+)$/);
+  return !!m && articles.some((a) => n(a).startsWith(m[1]) && n(a).includes(m[2]));
 }
 
 /** 시험 판정 — 용도지역 목록에 규칙 zone 이 들어 있으면 그 규칙 적용 (예: 「일반주거지역」 ⊂ 「제2종일반주거지역」) */

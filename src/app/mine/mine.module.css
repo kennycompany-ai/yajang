@@ -1,0 +1,13 @@
+/* 내 가게 — 카드 세로 쌓기, 가장자리 16px, 버튼 56px */
+.page { padding-top: 6px; }
+.empty { font-size: 18px; padding: 16px; border: 2px dashed var(--rule); margin: 0; word-break: keep-all; }
+.list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 2px solid var(--ink); background: var(--paper); min-width: 0; }
+.name { margin: 0; font-size: 22px; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+.alarm { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 18px; color: var(--ink-2); word-break: keep-all; }
+.alarm svg { width: 22px; height: 22px; flex: none; margin-top: 3px; }
+.state { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; font-weight: 800; }
+.state svg { width: 24px; height: 24px; flex: none; }
+.state[data-level="ok"] { color: #186158; }
+.state[data-level="ask"] { color: #8a5a00; }
+.bellRow { margin: -6px 0 10px; }
