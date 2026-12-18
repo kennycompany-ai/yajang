@@ -2,6 +2,7 @@
 // 흐름 (T-159 §8): ① 문서확인번호로 서류 확인 → ② 조례 → 규칙 확인 → ③ 신고 전환 현황 → ④ 판정 지도(그 가게 강조)·판정 근거
 // ?shop={id} 로 들어오면 그 가게를 강조한다. 없으면 시연 가게(명문삼겹살).
 import Link from "next/link";
+import "./stack.css";
 import ShopMap from "@/components/ShopMap";
 import Sources from "@/components/Sources";
 import CheckForm from "@/app/check/CheckForm";
@@ -119,14 +120,14 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
       {unclear.length === 0 ? <p className="muted">남현동 {data.total}곳 모두 용도지역 확인됨</p> : (
         <details className="card">
           <summary>확인 필요 {unclear.length}곳 — 숨기지 않고 사유를 보여 줍니다</summary>
-          <table>
+          <table className="stack">
             <thead><tr><th>가게</th><th>지번</th><th>사유</th></tr></thead>
             <tbody>
               {unclear.map((x) => (
                 <tr key={x.id}>
-                  <td><Link href={selUrl(x.id)}>{x.name}</Link>{x.st === "limit23est" && <div className="muted">23시 금지로 추정</div>}</td>
-                  <td>{x.jibun.replace("서울특별시 관악구 ", "")}</td>
-                  <td className="muted">{x.st === "limit23est" ? `용도지역 못 받음 · 주변 구분 「${x.surr}」으로 추정` : unknownReason(x)}</td>
+                  <td data-th="가게"><Link href={selUrl(x.id)}>{x.name}</Link>{x.st === "limit23est" && <div className="muted">23시 금지로 추정</div>}</td>
+                  <td data-th="지번">{x.jibun.replace("서울특별시 관악구 ", "")}</td>
+                  <td data-th="사유" className="muted">{x.st === "limit23est" ? `용도지역 못 받음 · 주변 구분 「${x.surr}」으로 추정` : unknownReason(x)}</td>
                 </tr>
               ))}
             </tbody>

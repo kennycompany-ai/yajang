@@ -23,3 +23,4 @@
 .docCode { font-weight: 800; font-size: 1.1em; font-variant-numeric: tabular-nums; letter-spacing: .02em; overflow-wrap: anywhere; min-height: 44px; display: inline-flex; align-items: center; }
 .counts { list-style: none; padding: 0; margin: 0 0 8px; }
 .counts li { padding: 8px 0; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.myDocs .h3 { margin-top: 0; }

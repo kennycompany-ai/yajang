@@ -1,0 +1,8 @@
+/* 구청 화면 표 — 휴대폰에서는 칸을 세로로 쌓는 카드형 (T159 §11-4). data-th = 칸 이름 */
+@media (max-width: 640px) {
+  table.stack thead { display: none; }
+  table.stack, table.stack tbody, table.stack tr, table.stack td { display: block; width: 100%; }
+  table.stack tr { border-top: 1px solid var(--rule); padding: 8px 0; }
+  table.stack td { border: 0; padding: 2px 0; overflow-wrap: anywhere; word-break: keep-all; }
+  table.stack td[data-th]::before { content: attr(data-th); display: block; font-size: .85em; color: var(--ink-3); font-weight: 600; }
+}
