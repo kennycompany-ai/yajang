@@ -11,13 +11,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "bad request" }, { status: 400 });
   }
   await prisma.checkin.create({ data: { shopId, kind } });
-  const back = new URL(`/shop/${encodeURIComponent(shopId)}?done=${kind}`, publicBase(req));
-  return NextResponse.redirect(back, 303);
+  // 상대 경로 Location — 방문자가 보낸 X-Forwarded-Host 로 다른 사이트로 보내지 않게
+  return new Response(null, { status: 303, headers: { Location: `/shop/${encodeURIComponent(shopId)}?done=${kind}` } });
 }
 
-function publicBase(req: Request): string {
-  const h = req.headers;
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  return `${proto}://${host}`;
-}

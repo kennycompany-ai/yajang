@@ -94,4 +94,16 @@ describe("S-05 관리자 판정", () => {
     expect(isPublicRequest(new Headers({ host: "yajang.example.com", "x-forwarded-for": "10.0.0.1" }))).toBe(false);
     expect(isPublicRequest(new Headers())).toBe(false);
   });
+
+  it("REQ-C06 운영(production)에서는 Host 가 VPN 대역 IP·루프백일 때만 관리자, LAN·공인 IP·도메인은 거부", async () => {
+    const { isAdminRequest, isVpnOrLocalHost } = await import("@/lib/admin");
+    const vpn = ["100" + ".64.0.1", "100" + ".127.255.254:3018", "127.0.0.1:3000", "localhost:3000", "[::1]:3000"];
+    const no = ["192.168.0.10:3018", "10.0.0.5:3018", "203.0.113.5:3018", "100" + ".63.0.1", "100" + ".128.0.1", "yajang.example.com", "", "300.64.0.1"];
+    for (const h of vpn) expect(isVpnOrLocalHost(h), h).toBe(true);
+    for (const h of no) expect(isVpnOrLocalHost(h), h).toBe(false);
+    expect(isAdminRequest(new Headers({ host: "192.168.0.10:3018" }), "production")).toBe(false);
+    expect(isAdminRequest(new Headers({ host: "100" + ".70.1.2:3018" }), "production")).toBe(true);
+    expect(isAdminRequest(new Headers({ host: "100" + ".70.1.2:3018", "cf-ray": "x" }), "production")).toBe(false);
+    expect(isAdminRequest(new Headers({ host: "yajang.example.com" }), "development")).toBe(true);
+  });
 });

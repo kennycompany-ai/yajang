@@ -30,7 +30,7 @@
 - **REQ-C03** [기존] IF 브이월드 인증키가 없으면 THEN THE SYSTEM SHALL 공공데이터 지도로 시작하고 브이월드 두 버튼을 누를 수 없게 한다 (S1)
 - **REQ-C04** [기존] WHEN `/admin` 에서 기본 바탕지도를 저장하면 THE SYSTEM SHALL `/admin?saved=1` 로 303 이동(상대 경로 Location)하고 다음 `/` 접속부터 그 바탕으로 시작한다 (S8)
 - **REQ-C05** [기존] IF `POST /api/settings` 의 basemap 값이 3가지 중 하나가 아니면 THEN THE SYSTEM SHALL 저장하지 않고 `/admin?err=1` 로 303 이동한다
-- **REQ-C06** [신규] IF `/admin` 화면 또는 `POST /api/settings` 요청에 Cloudflare 헤더(`cf-connecting-ip`·`cf-ray`·`cdn-loop`)가 있으면(공개 도메인 경유) THEN THE SYSTEM SHALL 404 로 응답하고 저장하지 않으며, 공개 화면 메뉴에 관리자 링크를 두지 않는다 (S8 — VPN 직접 접속 전용)
+- **REQ-C06** [신규] IF `/admin` 화면 또는 `POST /api/settings` 요청에 Cloudflare 헤더(`cf-connecting-ip`·`cf-ray`·`cdn-loop`)가 있으면(공개 도메인 경유) THEN THE SYSTEM SHALL 404 로 응답하고 저장하지 않는다. 운영(production)에서는 요청 Host 가 VPN(CGNAT, 첫 자리 100·둘째 자리 64~127) 대역 IP 또는 루프백이 아니어도 404 로 응답한다. 공개 화면 메뉴에 관리자 링크를 두지 않는다 (S8 — VPN 직접 접속 전용)
 
 범위 밖: 카카오·네이버 지도, 사용자별 바탕 기억.
 

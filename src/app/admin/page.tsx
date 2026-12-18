@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { isPublicRequest } from "@/lib/admin";
+import { isAdminRequest } from "@/lib/admin";
 import { BASEMAPS, getSettings, vworldKey, type Basemap } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "관리자 · 지도 설정 — 야장 길잡이", robots: { index: false } };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; err?: string }> }) {
-  if (isPublicRequest(await headers())) notFound(); // 공개 도메인에선 없는 페이지 (VPN 전용)
+  if (!isAdminRequest(await headers())) notFound(); // VPN 직접 접속이 아니면 없는 페이지
   const { saved, err } = await searchParams;
   const s = await getSettings();
   const hasKey = !!vworldKey();
