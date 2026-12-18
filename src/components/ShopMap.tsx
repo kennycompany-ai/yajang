@@ -10,9 +10,9 @@ const COLOR: Record<string, string> = {
 };
 
 export default function ShopMap({
-  points, center, zoom = 17, focus = [], dim = false, height = 420, checked = [],
+  points, center, zoom = 17, focus = [], dim = false, height = 420, checked = [], link = "shop",
 }: {
-  points: Pt[]; center: [number, number]; zoom?: number; focus?: string[]; dim?: boolean; height?: number; checked?: string[];
+  points: Pt[]; center: [number, number]; zoom?: number; focus?: string[]; dim?: boolean; height?: number; checked?: string[]; link?: "shop" | "gu";
 }) {
   const el = useRef<HTMLDivElement>(null);
   const key = JSON.stringify([focus, dim, checked]);
@@ -39,7 +39,7 @@ export default function ShopMap({
           opacity: faded ? 0.2 : 1,
         }).addTo(map);
         m.bindTooltip(p.name, { permanent: isF && fset.size <= 2, direction: "top" });
-        m.on("click", () => { window.location.href = `/shop/${encodeURIComponent(p.id)}`; });
+        m.on("click", () => { window.location.href = link === "gu" ? `/gu?shop=${encodeURIComponent(p.id)}` : `/shop/${encodeURIComponent(p.id)}`; });
       }
     })();
     return () => { map?.remove(); };

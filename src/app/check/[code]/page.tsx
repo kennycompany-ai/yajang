@@ -29,7 +29,7 @@ function Basis({ r, gwanak }: { r: Row; gwanak: boolean }) {
         const url = k === "ordinance" && gwanak ? data.ordin.url : src.url;
         return (
           <li key={k}>
-            <b>{src.name}</b> · {src.org} · 기준 {src.at}
+            <b>{src.name}</b> · {src.org} · 기준 {src.at.replace(/\s*\(F-[^)]*\)/g, "")}
             {url && <> · <a href={url} target="_blank" rel="noreferrer">원문</a></>}
           </li>
         );
@@ -47,7 +47,7 @@ function RowItem({ r, gwanak }: { r: Row; gwanak: boolean }) {
         <span className={s.code}>{r.code}</span>
       </div>
       <p className={s.val}>{r.text}</p>
-      <Basis r={r} gwanak={gwanak} />
+      <details className={s.why}><summary>근거</summary><Basis r={r} gwanak={gwanak} /></details>
     </li>
   );
 }
@@ -101,47 +101,45 @@ export default async function CheckCodePage({ params }: { params: Promise<{ code
   const base = `/shop/${encodeURIComponent(d.shopId)}`;
   const code = pretty(normalize(input));
 
+  const nx = rows.filter((r) => r.mark === "x").length;
+  const nw = rows.filter((r) => r.mark === "warn").length;
   return (
-    <main className="wrap">
-      <h1 className={s.h1}>서류 확인</h1>
-      <p className={s.okLine} data-testid="check-ok">이 번호에 담긴 가게·면적으로 공공데이터 근거를 보여 줍니다 · <code>{code}</code></p>
-
-      <section className={s.app} aria-label="사장님 신청 내용" data-testid="check-app">
-        <h2 className={s.h2}>사장님 신청 내용</h2>
-        <dl className={s.dl}>
-          <div><dt>가게</dt><dd>{name}</dd></div>
-          <div><dt>주소</dt><dd>{addr}</dd></div>
-          <div><dt>바깥 면적</dt><dd data-k="area">{d.area > 0 ? `${d.area}㎡ · 약 ${pyeong(d.area)}평` : "적지 않음"}</dd></div>
-          <div><dt>발급일</dt><dd data-k="issued">{d.issued}</dd></div>
-          <div><dt>인허가 관리번호</dt><dd>{d.shopId}</dd></div>
-        </dl>
-        <p className={s.muted}>
-          <Link href={`${base}/draft${d.area > 0 ? `?out=${d.area}` : ""}`}>신청서 초안 보기</Link> · <Link href={`${base}/plan`}>참고 도면 보기</Link> · <Link href={`/gu?shop=${encodeURIComponent(d.shopId)}`}>판정 지도에서 보기</Link> · <Link href={`${base}/live`} data-testid="radar-link">골목 레이더</Link>
-        </p>
+    <main className={`wrap ${s.wide}`}>
+      <section className={s.band} aria-label="사장님 신청 내용" data-testid="check-app">
+        <div className={s.bandMain}>
+          <p className={s.okLine} data-testid="check-ok">서류 확인 · <code>{code}</code></p>
+          <h1 className={s.bandName}>{name}</h1>
+          <p className={s.bandLine}>{addr} · 바깥 <b data-k="area">{d.area > 0 ? `${d.area}㎡(약 ${pyeong(d.area)}평)` : "면적 적지 않음"}</b> · 발급 <span data-k="issued">{d.issued}</span> · 관리번호 {d.shopId}</p>
+          <p className={s.badges} data-testid="check-badges">
+            <span data-m="x">❌ 불가 {nx}</span><span data-m="warn">⚠ 주의 {nw}</span><span data-m="ask">⬜ 확인 {ask.length}</span><span data-m="ok">✔ 걸림 없음 {ok.length}</span>
+          </p>
+          <p className={s.links}>
+            <Link href={`${base}/draft${d.area > 0 ? `?out=${d.area}` : ""}`}>신청서 초안</Link> · <Link href={`${base}/plan`}>참고 도면</Link> · <Link href={`/gu?shop=${encodeURIComponent(d.shopId)}`}>판정 지도</Link> · <Link href={`${base}/live`} data-testid="radar-link">골목 레이더</Link>
+          </p>
+        </div>
+        <div className={s.bandForm}><CheckForm /></div>
       </section>
 
-      <section aria-label="먼저 볼 것" data-testid="check-first">
-        <h2 className={s.h2}>먼저 볼 것 — 불가 사유·주의 {first.length}칸</h2>
-        {first.length ? <ul className={s.list}>{first.map((r, i) => <RowItem key={i} r={r} gwanak={gwanak} />)}</ul> : <p>걸리는 칸이 없습니다.</p>}
-      </section>
+      <div className={s.cols}>
+        <section aria-label="먼저 볼 것" data-testid="check-first">
+          <h2 className={s.h2}>먼저 볼 것 — 불가·주의 {first.length}칸</h2>
+          {first.length ? <ul className={s.list}>{first.map((r, i) => <RowItem key={i} r={r} gwanak={gwanak} />)}</ul> : <p>걸리는 칸이 없습니다.</p>}
+        </section>
+        <section aria-label="담당자 확인" data-testid="check-ask">
+          <h2 className={s.h2}>담당자 확인 — {ask.length}칸</h2>
+          <p className={s.muted}>공공데이터로 판정할 수 없어 서류·현장으로 확인할 칸입니다.</p>
+          <ul className={s.list}>{ask.map((r, i) => <RowItem key={i} r={r} gwanak={gwanak} />)}</ul>
+          {ok.length > 0 && (
+            <details className={s.more}>
+              <summary>걸리는 점 없는 칸 {ok.length}개</summary>
+              <ul className={s.list}>{ok.map((r, i) => <RowItem key={i} r={r} gwanak={gwanak} />)}</ul>
+            </details>
+          )}
+        </section>
+      </div>
 
-      <section aria-label="담당자 확인 필요" data-testid="check-ask">
-        <h2 className={s.h2}>담당자 확인 필요 — {ask.length}칸</h2>
-        <p className={s.muted}>공공데이터로 판정할 수 없어 서류·현장으로 확인할 칸입니다.</p>
-        <ul className={s.list}>{ask.map((r, i) => <RowItem key={i} r={r} gwanak={gwanak} />)}</ul>
-      </section>
-
-      {ok.length > 0 && (
-        <details className={s.more}>
-          <summary>걸리는 점 없는 칸 {ok.length}개</summary>
-          <ul className={s.list}>{ok.map((r, i) => <RowItem key={i} r={r} gwanak={gwanak} />)}</ul>
-        </details>
-      )}
-
-      {!real && <p className={s.muted}>이 가게는 시연용 상세 점검(3곳) 밖이라 조례 시간·공통 칸만 보여 줍니다.</p>}
-      <p className={s.note}>발급 뒤 공공데이터가 바뀌었으면 지금 값을 보여 줍니다(원본 고정은 다음 단계). 사전 점검 참고용이며 최종 판단은 구청이 합니다.</p>
-
-      <CheckForm />
+      {!real && <p className={s.muted}>이 가게는 상세 점검 자료(관악구 남현동 3곳) 밖이라 조례 시간·공통 칸만 보여 줍니다.</p>}
+      <p className={s.note}>사전 점검 참고용이며 최종 판단은 구청이 합니다. 발급 뒤 공공데이터가 바뀌었으면 지금 값을 보여 줍니다.</p>
     </main>
   );
 }
