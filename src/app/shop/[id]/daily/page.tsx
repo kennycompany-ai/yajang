@@ -162,7 +162,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
           <section className={s.panel} data-sec="close" data-kind={al ? "limit" : noLimit ? "free" : "ask"}>
             <h2 className={s.h2}>정리 시각</h2>
             {al ? (
-              <p className={s.closeW}><b>{korTime(al.stop)} 바깥 영업 금지{al.est ? "(추정)" : ""}</b><span>{korTime(al.alert)}에 「30분 뒤 종료」 알림</span></p>
+              <p className={s.closeW}><b>{korTime(al.stop)} 바깥 영업 금지{al.est ? "(구청 확인)" : ""}</b><span>{korTime(al.alert)}에 「30분 뒤 종료」 알림</span></p>
             ) : noLimit ? (
               <p className={s.closeW}><b>시간 제한 없음</b><span>조례상 바깥 영업 금지 시각 없음 · 알림 없음</span></p>
             ) : (
