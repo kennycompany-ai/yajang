@@ -1,5 +1,6 @@
 // T-87 내 가게 신고서 초안 /shop/[id]/draft — 별지 제41호 모양, 앱이 아는 값만 채움
 import { test, expect } from "@playwright/test";
+import { openMap } from "./s01-helpers";
 
 const CHICKEN = "3200000-101-2017-00387"; // 21C치킨 (관악구 남현동, 대표 가게)
 const GANGNAM = "3220000-101-2013-00158"; // 세로수맥주창고 (강남구 — 남현동 밖 서울 가게)
@@ -44,7 +45,7 @@ test.describe("신고서 초안 @S-07", () => {
     expect(r!.status()).toBe(404);
   });
   test("T-87 @S-07 지도 확인서 ② 줄 버튼 — 입력한 바깥 면적을 들고 초안으로", async ({ page }) => {
-    await page.goto("/");
+    await openMap(page); // 시작 가게 없음(T-180) — 검색으로 21C치킨
     await page.locator('[data-testid="bm-detail"] summary').first().click(); // §7 이후 ②줄은 「더 보기」 안
     const link = page.getByRole("link", { name: "내 가게 신고서 초안" });
     await expect(link).toHaveAttribute("href", new RegExp(`/shop/${CHICKEN}/draft\\?fa=24`));

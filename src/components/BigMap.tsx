@@ -188,7 +188,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
 
       const m = new maplibregl.Map({
         container: el.current,
-        center: [center[1], center[0]], zoom: initialId ? 18 : 16.5, minZoom: 9, maxZoom: 19,
+        center: [center[1], center[0]], zoom: initialId ? 18 : 17.5, // 시작 가게 없음(T-180) — 같은 동네를 가게 점이 보이게 minZoom: 9, maxZoom: 19,
         // 북쪽 고정 (T-170) — 돌리기·기울이기 끔. 사장님이 방향을 잃지 않게
         dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, bearing: 0,
         // 휴대폰 세로 화면에서도 서울 전체(「서울 전체 보기」)가 들어오도록 위아래를 넉넉히 — 서울 밖은 mask 가 덮는다

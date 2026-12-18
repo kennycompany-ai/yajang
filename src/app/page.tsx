@@ -15,7 +15,6 @@ export default async function Home() {
       center={[first.lat, first.lon]}
       vworldKey={vworldKey()}
       defaultBasemap={s.basemap}
-      initialId={a}
       pair={{ [a]: b, [b]: a }}
       pts={Object.fromEntries(shops.map((x) => [x.id, [x.lon, x.lat] as [number, number]]))}
     />
