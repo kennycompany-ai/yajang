@@ -9,7 +9,8 @@ import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { SEOUL_STATUS } from "@/lib/seoul";
 import { initialBase, type Basemap } from "@/lib/basemap";
-import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
+import { SAMPLE_BY_ID, SAMPLE_SHOPS, yajangState } from "@/lib/samples";
+import { readApply } from "@/lib/apply-store";
 import { useShops } from "@/lib/use-owner-store";
 
 const SHOW_SHOPS = 13;
@@ -191,11 +192,14 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
     if (!m || !ready) return;
     const pos = new Map(SAMPLE_SHOPS.map((x) => [x.shopId, [x.lon, x.lat] as [number, number]]));
     const feats: GeoJSON.Feature[] = [];
-    for (const x of SAMPLE_SHOPS) feats.push({ type: "Feature", properties: { id: x.shopId, f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
+    // 이 브라우저 기록이 예시보다 우선 (사장님 지도 T-230 과 같은 규칙) — 야장 해요를 끄면 예시 가게도 표시가 사라진다
+    const recOf = new Map(mine.map((x) => [x.shopId, x.rec]));
+    for (const x of SAMPLE_SHOPS) if (!recOf.has(x.shopId)) feats.push({ type: "Feature", properties: { id: x.shopId, f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
     for (const { shopId, rec } of mine) {
-      if (rec.yajang !== "yes" || SAMPLE_BY_ID.has(shopId)) continue;
+      const st = yajangState(shopId, rec);
+      if (!st) continue;
       const c = pos.get(shopId) ?? pts[shopId];
-      if (c) feats.push({ type: "Feature", properties: { id: shopId, f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
+      if (c) feats.push({ type: "Feature", properties: { id: shopId, f: st === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
     const ids = feats.map((f) => f.properties!.id as string);
     m.setFilter("shop", ["!", ["in", ["get", "id"], ["literal", ids]]]);
@@ -203,8 +207,8 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
     const src = m.getSource("marks") as ML.GeoJSONSource | undefined;
     if (src) { src.setData(data); return; }
     m.addSource("zones", { type: "geojson", data: { type: "FeatureCollection", features: zones.map((z) => ({ type: "Feature", properties: { id: z.id, a: z.area }, geometry: { type: "Polygon", coordinates: [z.ring] } })) } });
-    m.addLayer({ id: "zones-fill", type: "fill", source: "zones", minzoom: 17, paint: { "fill-color": "rgba(46,160,67,0.32)" } }, "shop");
-    m.addLayer({ id: "zones-line", type: "line", source: "zones", minzoom: 17, paint: { "line-color": "#2ea043", "line-width": 2 } }, "shop");
+    m.addLayer({ id: "zones-fill", type: "fill", source: "zones", minzoom: 17, paint: { "fill-color": ["case", ["==", ["coalesce", ["get", "s"], 1], 0], "rgba(176,120,0,0.28)", "rgba(46,160,67,0.32)"] } }, "shop");
+    m.addLayer({ id: "zones-line", type: "line", source: "zones", minzoom: 17, paint: { "line-color": ["case", ["==", ["coalesce", ["get", "s"], 1], 0], "#b07800", "#2ea043"], "line-width": 2 } }, "shop");
     m.addSource("marks", { type: "geojson", data });
     const R: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 1.6, 15, 3.5, 17, 6, 19, 9];
     const SW: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, 15, 1, 17, 1.5];
@@ -218,6 +222,25 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
     m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 1],
       layout: { "icon-image": "sq-filed", "icon-size": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0.16, 15, 0.35, 17, 0.6, 19, 0.9],
         "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+  }, [ready, mine, pts, zones]);
+
+  // 기록이 있는 가게의 바깥 구역 — 예시 구역 대신 기록대로(사장님 지도 T-226·230 과 같은 규칙). 신고 전 = 주황, 완료 = 초록
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    const recIds = new Set(mine.map((x) => x.shopId));
+    const want = mine.filter(({ shopId, rec }) => yajangState(shopId, rec))
+      .map(({ shopId, rec }) => ({ shopId, filed: !!rec.filed, area: readApply(shopId).area ?? (rec.filed ? rec.info?.outdoorArea ?? SAMPLE_BY_ID.get(shopId)?.outdoorArea ?? null : null) }))
+      .filter((x) => x.area && (pts[x.shopId] || SAMPLE_BY_ID.has(x.shopId)));
+    let alive = true;
+    Promise.all(want.map(async (x) => {
+      try { const r = await fetch(`/api/zone?id=${encodeURIComponent(x.shopId)}&area=${x.area}`); const j = await r.json() as { ring: [number, number][] | null }; return j.ring ? { id: x.shopId, area: x.area!, ring: j.ring, s: x.filed ? 1 : 0 } : null; } catch { return null; }
+    })).then((got) => {
+      if (!alive) return;
+      const all = [...zones.filter((z) => !recIds.has(z.id)).map((z) => ({ ...z, s: 1 })), ...got.filter((z): z is Zone & { s: number } => !!z)];
+      (m.getSource("zones") as ML.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: all.map((z) => ({ type: "Feature", properties: { id: z.id, a: z.area, s: z.s }, geometry: { type: "Polygon", coordinates: [z.ring] } })) });
+    });
+    return () => { alive = false; };
   }, [ready, mine, pts, zones]);
 
   return <div ref={el} style={{ position: "absolute", inset: 0 }} data-testid="gu-map" />;
