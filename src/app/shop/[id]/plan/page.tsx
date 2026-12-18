@@ -3,7 +3,7 @@
 // 사장님이 실측해 고치고 직접 낸다. 문서확인번호·QR 은 넣지 않는다(계획 단계).
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { byId } from "@/lib/shops";
+import { getShopAny } from "@/lib/shops";
 import { fromUV, frontOf, HYD_R, KEEP, layout, toUV, type Front, type Pt } from "@/lib/roadfront";
 import { ActionBar, More, OwnerPage } from "@/components/owner";
 import DocCode from "@/components/DocCode";
@@ -23,7 +23,7 @@ function num(v: string | undefined, def: number, lo: number, hi: number) {
 export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<RFParams> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const shop = byId.get(decodeURIComponent(id));
+  const shop = await getShopAny(decodeURIComponent(id));
   if (!shop) notFound();
   if (!cache.has(shop.id)) cache.set(shop.id, frontOf(shop.lon, shop.lat));
   const f = cache.get(shop.id)!;
@@ -142,7 +142,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <More label="치수·계산 더 보기">
       <table className={s.tbl}>
         <tbody>
-          <tr><th>가게</th><td>{shop.name} · 지번 {shop.jibun.replace("서울특별시 ", "")} · 작성 {today}</td></tr>
+          <tr><th>가게</th><td>{shop.name}{shop.jibun ? ` · 지번 ${shop.jibun.replace("서울특별시 ", "")}` : ""} · 작성 {today}</td></tr>
           <tr><th>그림 색</th><td>회색 = 도시계획 도로 · 빨간 선 = 가게 앞(추정) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 폭 · 주황 = 소화전</td></tr>
           <tr><th>도로 폭</th><td>약 {f1(W)}m (도시계획 도로 경계 기준, 범위 {f1(f.width.min)}~{f1(f.width.max)}m) — 실측 _______ m</td></tr>
           <tr><th>비워 둘 통행 폭</th><td>{KEEP}m (보·차도 혼용 골목, 서울시 옥외영업장 도로점용 가이드라인(안)) · 보도 있는 길이면 유효 보도폭 2.0m</td></tr>
