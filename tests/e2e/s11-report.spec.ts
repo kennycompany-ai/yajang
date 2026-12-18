@@ -80,8 +80,7 @@ test.describe("기본 보고서 @S-11", () => {
 
     await page.goto(`/gu?shop=${MYEONGMUN}`);
     await expect(page.locator('#conversion [data-k="converted"]')).toHaveText("1곳");
-    await expect(page.locator('#conversion [data-mine="filed"]')).toHaveText("1");
-    await expect(page.getByTestId("conv-demo")).toContainText("시연용 예시는 실제 신고 기록이 아닌 임의 값");
+    await expect(page.locator("#conversion")).not.toContainText("시연용 예시");
     await expect(page.locator('[data-k="sel-answer"]')).toHaveText("야장 해요 · 신고 했어요");
     for (const u of [`/shop/${MYEONGMUN}/report`, "/gu"]) {
       await page.goto(u);

@@ -31,6 +31,9 @@ export type ShopRecord = {
   info: ShopInfo | null; // 가게 정보 (아직 안 적었으면 null)
   alarmOn: boolean;
   converted: boolean; // 「아직」 → 「신고 했어요」로 바꾼 적 있음 (구청 전환 현황)
+  name?: string; // 가게 이름 (내 가게 목록 — 서울 어느 가게든)
+  alert?: string | null; // 알림 시각 "22:30" (조례 시간 제한 없으면 null)
+  stop?: string | null; // 바깥 영업 금지 시각 "23:00"
   updatedAt: string; // ISO
 };
 
@@ -120,6 +123,9 @@ function cleanShop(v: unknown): ShopRecord | null {
     info: cleanInfo(v.info),
     alarmOn: v.alarmOn === true,
     converted: v.converted === true,
+    name: typeof v.name === "string" ? v.name : undefined,
+    alert: typeof v.alert === "string" ? v.alert : v.alert === null ? null : undefined,
+    stop: typeof v.stop === "string" ? v.stop : v.stop === null ? null : undefined,
     updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : "",
   };
 }
@@ -150,6 +156,13 @@ export function kindOf(r: ShopRecord | null): AnswerKind | null {
   if (!r || !r.yajang) return null;
   if (r.yajang === "no") return "no";
   return r.filed ? "yes_filed" : "yes_unfiled";
+}
+
+/** 가게 이름·알림 시각을 기록에 적어 둔다 (기록이 있을 때만, 바뀐 게 있을 때만) */
+export function remember(shopId: string, meta: { name: string; alert: string | null; stop: string | null }, st?: KV | null) {
+  const cur = readShop(shopId, st);
+  if (!cur || (cur.name === meta.name && cur.alert === meta.alert && cur.stop === meta.stop)) return;
+  writeJson(shopKey(shopId), { ...cur, ...meta }, st);
 }
 
 export const saveInfo = (shopId: string, info: ShopInfo, st?: KV | null) => patchShop(shopId, { info }, st);

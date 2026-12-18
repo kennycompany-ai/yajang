@@ -3,7 +3,7 @@
 // 서버 그림(SSR)·처음 온 사람 = 「아직 신고 안 함」 화면. 표·조문 등 나머지는 page.tsx(SSR) 그대로.
 import { useEffect, useState, type ReactNode } from "react";
 import { ActionButton, Icon, OwnerHero, ownerStyles as o, StepBar, TaskCard, type IconName } from "@/components/owner";
-import { answer, setAlarm } from "@/lib/owner-store";
+import { answer, remember, setAlarm } from "@/lib/owner-store";
 import { closesBefore, hasGrill, hourText, korTime, nextAlarm, nextAt } from "@/lib/profile";
 import { ALARM_TITLE, alarmBody, askPermission, notify, scheduleAt, type Perm } from "@/lib/notify";
 import { useShop } from "@/lib/use-owner-store";
@@ -14,8 +14,8 @@ type Al = { alert: string; stop: string; est: boolean } | null;
 type Todo = { k: string; icon: IconName; title: ReactNode; sub: ReactNode; actions?: ReactNode };
 
 export default function OwnerTop({
-  shopId, shopName, base, al, houseD, unfiledTodos, done,
-}: { shopId: string; shopName: string; base: string; al: Al; houseD: number | null; unfiledTodos: ReactNode; done?: string }) {
+  shopId, shopName, base, al, alNote, houseD, unfiledTodos, done,
+}: { shopId: string; shopName: string; base: string; al: Al; alNote?: { title: string; sub: string } | null; houseD: number | null; unfiledTodos: ReactNode; done?: string }) {
   const { rec, ready } = useShop(shopId);
   const [perm, setPerm] = useState<Perm | null>(null);
   const [sent, setSent] = useState<"os" | "inpage" | null>(null);
@@ -25,6 +25,7 @@ export default function OwnerTop({
   const area = info?.outdoor && info.outdoorArea ? `?out=${info.outdoorArea}` : "";
   const grill = hasGrill(info);
   const url = `${base}/report`;
+  useEffect(() => { if (rec) remember(shopId, { name: shopName, alert: al?.alert ?? null, stop: al?.stop ?? null }); }, [rec, shopId, shopName, al]);
   const body = al ? alarmBody(korTime(al.stop)) : "";
 
   // 정해진 시각 알림 — 이 화면이 열려 있거나 뒤에 있을 때만 (앱이 완전히 닫혀도 울리는 서버 알림은 다음 단계)
@@ -69,7 +70,7 @@ export default function OwnerTop({
               ? <p className={s.permHint} data-testid="perm-hint">휴대폰 알림이 꺼져 있어서 이 화면 위에 알려 드려요. 이 화면을 열어 두세요.</p>
               : null,
         }
-      : { k: "alert", icon: "clock", title: "조례 시간 제한 없음 — 알림 없음", sub: alarmSub },
+      : { k: "alert", icon: "clock", title: alNote?.title ?? "조례 시간 제한 없음 — 알림 없음", sub: alNote?.sub ?? alarmSub },
   ];
   const count = filed ? filedTodos.filter((x) => x.k !== "alert" || al).length : 2 + grillTodo.length;
 
