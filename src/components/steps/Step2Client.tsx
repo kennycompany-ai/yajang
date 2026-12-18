@@ -10,6 +10,7 @@ import ShapeDrawing from "@/components/ShapeDrawing";
 import MapFocusButton from "./MapFocusButton";
 import type { PlanGeo } from "@/lib/roadfront";
 import { addApplyFile, readApply, setApplyArea, setStepDone } from "@/lib/apply-store";
+import { ensureYajang } from "@/lib/owner-store";
 
 type Pt = [number, number];
 export type RoadData = { W: number; keep: number; rings: Pt[][]; front: Pt[][]; hydrants: Pt[] };
@@ -49,6 +50,7 @@ export default function Step2Client({ shopId, road, why, name = "", addr = "", g
   const onPdf = (e: React.MouseEvent) => {
     if (!area) { e.preventDefault(); return; }
     setApplyArea(shopId, area);
+    ensureYajang(shopId); // 도면을 저장하면 야장 해요 — 지도에 주황 구역
     addApplyFile(shopId, { k: "plan", label: "참고 도면 PDF", href: planHref.replace("&print=1", "") });
     setStepDone(shopId, "plan", true);
   };
