@@ -1,0 +1,208 @@
+// 사장님 기록 — 브라우저(localStorage)에만 저장. 서버 저장·로그인·공유 없음 (T-159 §10, Kenny 확정)
+// 키: yj.v1.shop.{shopId} = 가게 1곳 기록 / yj.v1.docs = 이 브라우저에서 발급한 문서확인번호 목록
+// 저장이 막힌 브라우저(사생활 보호 모드 등)·처음 온 사람 = 빈 상태로 안전하게 동작한다 (모든 접근 try/catch).
+// 받지 않는 것: 연락처·사업자등록번호·대표자 이름·메뉴 가격·매출.
+//
+// 쓰는 법(클라이언트 컴포넌트만):
+//   import { useShop, useDocs } from "@/lib/use-owner-store";      // 읽기 + 바뀌면 다시 그림
+//   import { answer, saveInfo, setAlarm, addDoc, clearAll } from "@/lib/owner-store"; // 쓰기
+
+export const DAYS = ["월", "화", "수", "목", "금", "토", "일"] as const;
+export type Day = (typeof DAYS)[number];
+
+/** 야장 해요/안 해요 답 — /api/checkin 의 kind 와 같은 이름 */
+export type AnswerKind = "yes_filed" | "yes_unfiled" | "no";
+
+/** 가게 정보 (사장님이 고른 것) */
+export type ShopInfo = {
+  openDays: Day[];
+  openTime: string | null; // "17:00"
+  closeTime: string | null; // "23:00" · "01:00"
+  outdoor: boolean | null; // 바깥 자리 있어요?
+  outdoorArea: number | null; // ㎡
+  tables: number | null;
+  menuTypes: string[]; // 구이·찜…
+  menus: string[]; // 대표 메뉴 ≤3
+};
+
+export type ShopRecord = {
+  yajang: "yes" | "no" | null; // 야장 해요
+  filed: boolean | null; // 신고(허가) 했어요 — yajang=yes 일 때만 의미
+  info: ShopInfo | null; // 가게 정보 (아직 안 적었으면 null)
+  alarmOn: boolean;
+  updatedAt: string; // ISO
+};
+
+export type DocEntry = {
+  code: string; // YJ-XXXX-XXXX-XXXX
+  shopId: string;
+  name?: string; // 가게 이름 (목록 표시용)
+  area?: number; // 신청 면적 ㎡
+  issued: string; // YYYY-MM-DD
+  createdAt: string; // ISO
+};
+
+export const PREFIX = "yj.v1.";
+export const shopKey = (shopId: string) => `${PREFIX}shop.${shopId}`;
+export const DOCS_KEY = `${PREFIX}docs`;
+export const CHANGE_EVENT = "yj-store";
+const DOCS_MAX = 50;
+
+export const EMPTY_INFO: ShopInfo = { openDays: [], openTime: null, closeTime: null, outdoor: null, outdoorArea: null, tables: null, menuTypes: [], menus: [] };
+export const EMPTY_SHOP: ShopRecord = { yajang: null, filed: null, info: null, alarmOn: false, updatedAt: "" };
+
+type KV = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
+
+/** 브라우저 저장소. 서버·막힌 브라우저면 null */
+function ls(st?: KV | null): KV | null {
+  if (st !== undefined) return st;
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function notify() {
+  try {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGE_EVENT));
+  } catch { /* 무시 */ }
+}
+
+function readJson(k: string, st?: KV | null): unknown {
+  try {
+    const raw = ls(st)?.getItem(k);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJson(k: string, v: unknown, st?: KV | null): boolean {
+  const s = ls(st);
+  if (!s) return false;
+  try {
+    s.setItem(k, JSON.stringify(v));
+    notify();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const strArr = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const numOrNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const strOrNull = (v: unknown) => (typeof v === "string" && v ? v : null);
+const boolOrNull = (v: unknown) => (typeof v === "boolean" ? v : null);
+
+/** 저장된 값이 깨져 있어도 화면이 깨지지 않게 모양을 맞춘다 */
+function cleanInfo(v: unknown): ShopInfo | null {
+  if (!isObj(v)) return null;
+  return {
+    openDays: strArr(v.openDays).filter((d): d is Day => (DAYS as readonly string[]).includes(d)),
+    openTime: strOrNull(v.openTime),
+    closeTime: strOrNull(v.closeTime),
+    outdoor: boolOrNull(v.outdoor),
+    outdoorArea: numOrNull(v.outdoorArea),
+    tables: numOrNull(v.tables),
+    menuTypes: strArr(v.menuTypes),
+    menus: strArr(v.menus).map((m) => m.trim()).filter(Boolean).slice(0, 3),
+  };
+}
+
+function cleanShop(v: unknown): ShopRecord | null {
+  if (!isObj(v)) return null;
+  return {
+    yajang: v.yajang === "yes" || v.yajang === "no" ? v.yajang : null,
+    filed: boolOrNull(v.filed),
+    info: cleanInfo(v.info),
+    alarmOn: v.alarmOn === true,
+    updatedAt: typeof v.updatedAt === "string" ? v.updatedAt : "",
+  };
+}
+
+/** 가게 기록 읽기 — 없으면 null */
+export function readShop(shopId: string, st?: KV | null): ShopRecord | null {
+  return cleanShop(readJson(shopKey(shopId), st));
+}
+
+/** 가게 기록 일부 고치기 (수정 시각 자동). 저장 실패면 null */
+export function patchShop(shopId: string, patch: Partial<Omit<ShopRecord, "updatedAt">>, st?: KV | null): ShopRecord | null {
+  const cur = readShop(shopId, st) ?? EMPTY_SHOP;
+  const next: ShopRecord = { ...cur, ...patch, updatedAt: new Date().toISOString() };
+  if (patch.info !== undefined) next.info = cleanInfo(patch.info);
+  return writeJson(shopKey(shopId), next, st) ? next : null;
+}
+
+/** 「야장 해요 · 신고 했어요/아직이요」 또는 「안 할래요」 */
+export function answer(shopId: string, kind: AnswerKind, st?: KV | null): ShopRecord | null {
+  if (kind === "no") return patchShop(shopId, { yajang: "no", filed: null }, st);
+  return patchShop(shopId, { yajang: "yes", filed: kind === "yes_filed" }, st);
+}
+
+/** 이 기록이 어떤 답인지 (없으면 null) */
+export function kindOf(r: ShopRecord | null): AnswerKind | null {
+  if (!r || !r.yajang) return null;
+  if (r.yajang === "no") return "no";
+  return r.filed ? "yes_filed" : "yes_unfiled";
+}
+
+export const saveInfo = (shopId: string, info: ShopInfo, st?: KV | null) => patchShop(shopId, { info }, st);
+export const setAlarm = (shopId: string, on: boolean, st?: KV | null) => patchShop(shopId, { alarmOn: on }, st);
+
+/** 이 브라우저에 기록이 있는 가게 전부 (최근 수정 순) */
+export function listShops(st?: KV | null): { shopId: string; rec: ShopRecord }[] {
+  const s = ls(st);
+  if (!s) return [];
+  const out: { shopId: string; rec: ShopRecord }[] = [];
+  try {
+    const pre = `${PREFIX}shop.`;
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (!k?.startsWith(pre)) continue;
+      const rec = readShop(k.slice(pre.length), s);
+      if (rec) out.push({ shopId: k.slice(pre.length), rec });
+    }
+  } catch { /* 빈 목록 */ }
+  return out.sort((a, b) => b.rec.updatedAt.localeCompare(a.rec.updatedAt));
+}
+
+/** 신고 전환 현황 (이 브라우저 기록) — 야장 해요 중 신고한/안 한 가게 수 */
+export function conversionOf(shops: { rec: ShopRecord }[]) {
+  const yes = shops.filter((x) => x.rec.yajang === "yes");
+  return { yes: yes.length, filed: yes.filter((x) => x.rec.filed).length, unfiled: yes.filter((x) => !x.rec.filed).length };
+}
+
+/** 발급한 문서확인번호 목록 (최근 것 먼저) */
+export function readDocs(st?: KV | null): DocEntry[] {
+  const v = readJson(DOCS_KEY, st);
+  if (!Array.isArray(v)) return [];
+  return v.filter((d): d is DocEntry => isObj(d) && typeof d.code === "string" && typeof d.shopId === "string" && typeof d.issued === "string")
+    .map((d) => ({ ...d, createdAt: typeof d.createdAt === "string" ? d.createdAt : "" }));
+}
+
+/** 번호 추가 — 같은 번호는 맨 앞으로 옮기고 하나만 둔다. 최대 50개 */
+export function addDoc(d: Omit<DocEntry, "createdAt"> & { createdAt?: string }, st?: KV | null): boolean {
+  const entry: DocEntry = { ...d, createdAt: d.createdAt ?? new Date().toISOString() };
+  const list = [entry, ...readDocs(st).filter((x) => x.code !== d.code)].slice(0, DOCS_MAX);
+  return writeJson(DOCS_KEY, list, st);
+}
+
+/** 「내 기록 지우기」 — yj.v1.* 전부 */
+export function clearAll(st?: KV | null): boolean {
+  const s = ls(st);
+  if (!s) return false;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < s.length; i++) {
+      const k = s.key(i);
+      if (k?.startsWith(PREFIX)) keys.push(k);
+    }
+    keys.forEach((k) => s.removeItem(k));
+    notify();
+    return true;
+  } catch {
+    return false;
+  }
+}
