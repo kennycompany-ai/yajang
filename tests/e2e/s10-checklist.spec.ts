@@ -4,56 +4,69 @@ import { test, expect } from "@playwright/test";
 const MYEONGMUN = "3200000-101-2012-00235";
 const ALSSAM = "3200000-101-2001-11507";
 const BOKDON = "3200000-101-2005-00498";
-const DISC = "사전 점검 참고용입니다. 최종 판단은 구청이 합니다.";
 
 test.describe("사전 점검표·야장 체크 @S-10", () => {
   test("T-160 @S-10 명문삼겹살 점검표 — 바깥 조리 ❌ · 23~07시 ❌ · 도로 점용허가 ⚠ · 고지 · 출처 ?", async ({ page }) => {
     await page.goto(`/shop/${MYEONGMUN}`);
+    await page.getByText("점검표 전체 보기").click();
     const ck = page.getByTestId("checklist");
-    await expect(ck.locator("tr.ck-x")).toHaveCount(2);
-    await expect(ck.locator("tr.ck-x").nth(0)).toContainText("바깥 조리");
-    await expect(ck.locator("tr.ck-x").nth(1)).toContainText("23~07시 불가");
-    await expect(ck.locator("tr.ck-warn", { hasText: "도로점용허가 필요" })).toHaveCount(1);
-    await expect(ck).toContainText(DISC);
-    await expect(ck.locator("tr.ck-x .src-q").first()).toHaveAttribute("data-src", "rule_annex17");
+    await expect(ck.locator("li.ck-x")).toHaveCount(2);
+    await expect(ck.locator("li.ck-x").nth(0)).toContainText("바깥 조리");
+    await expect(ck.locator("li.ck-x").nth(1)).toContainText("23~07시 불가");
+    await expect(ck.locator("li.ck-warn", { hasText: "도로점용허가 필요" })).toHaveCount(1);
+    await expect(page.locator("main")).toContainText("참고용이에요. 최종 결정은 구청이 해요.");
+    await expect(ck.locator("li.ck-x .src-q").first()).toHaveAttribute("data-src", "rule_annex17");
   });
 
   test("T-160 @S-10 알쌈·복돈이 점검표 — 시간 ✔, 전면공지·남는 폭 ⚠", async ({ page }) => {
     await page.goto(`/shop/${ALSSAM}`);
+    await page.getByText("점검표 전체 보기").click();
     let ck = page.getByTestId("checklist");
-    await expect(ck.locator("tr.ck-ok", { hasText: "준주거지역" })).toHaveCount(1);
-    await expect(ck.locator("tr.ck-warn", { hasText: "제1종지구단위계획구역" })).toHaveCount(1);
+    await expect(ck.locator("li.ck-ok", { hasText: "준주거지역" })).toHaveCount(1);
+    await expect(ck.locator("li.ck-warn", { hasText: "제1종지구단위계획구역" })).toHaveCount(1);
     await page.goto(`/shop/${BOKDON}`);
+    await page.getByText("점검표 전체 보기").click();
     ck = page.getByTestId("checklist");
-    await expect(ck.locator("tr.ck-warn", { hasText: "0.2m" })).toHaveCount(1);
-    await expect(ck.locator("tr.ck-x")).toHaveCount(1);
+    await expect(ck.locator("li.ck-warn", { hasText: "0.2m" })).toHaveCount(1);
+    await expect(ck.locator("li.ck-x")).toHaveCount(1);
+    await expect(page.getByTestId("signal").filter({ hasText: "거의 없어요" })).toHaveCount(1);
   });
 
-  test("T-160 @S-10 「야장 해요」 버튼 3개 = /api/checkin form, kind 3종", async ({ page }) => {
-    await page.goto(`/shop/${BOKDON}`);
-    const f = page.locator("main").getByTestId("yajang-ask");
-    await expect(f).toHaveAttribute("action", "/api/checkin");
-    await expect(f).toHaveAttribute("method", "post");
-    await expect(f.locator('input[name="shopId"]')).toHaveValue(BOKDON);
-    await expect(f.locator('button[name="kind"]')).toHaveText(["야장 해요 · 바깥 신고 했어요", "야장 해요 · 아직 안 했어요", "야장 안 해요"]);
-    for (const [i, v] of ["yes_filed", "yes_unfiled", "no"].entries()) await expect(f.locator('button[name="kind"]').nth(i)).toHaveAttribute("value", v);
-    await expect(page.getByRole("link", { name: "가게 앞 참고 도면 (PDF로 저장)", exact: true })).toHaveAttribute("href", `/shop/${BOKDON}/plan`);
+  test("T-160 @S-10 첫 화면 = 단계·결론·신호등·아래 고정 버튼, 「할 일 보기」 → 신고 여부 한 화면 → /api/checkin", async ({ page }) => {
+    await page.goto(`/shop/${MYEONGMUN}`);
+    await expect(page.getByTestId("stepbar").locator("[aria-current=step]")).toContainText("확인");
+    await expect(page.getByTestId("owner-hero")).toContainText("밤 11시~아침 7시엔 가게 밖 영업이 안 돼요");
+    await expect(page.getByTestId("signal").first()).toContainText("안 돼요");
+    await expect(page.getByTestId("signal").first()).toContainText("그럼 안에서 구워 내가세요.");
+    const bar = page.getByTestId("action-bar");
+    await expect(bar.getByRole("link", { name: "가게 밖 영업 할래요 → 할 일 보기" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/ask`);
+    await expect(bar.locator('form[action="/api/checkin"] input[name="kind"]')).toHaveValue("no");
+    await expect(page.getByRole("link", { name: "가게 앞 참고 도면 보기" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/plan`);
+    await page.goto(`/shop/${BOKDON}/ask`);
+    await expect(page.getByTestId("owner-hero")).toContainText("가게 밖 자리, 구청에 신고"); await expect(page.getByTestId("owner-hero")).toContainText("하셨어요?");
+    const forms = page.getByTestId("action-bar").locator('form[action="/api/checkin"]');
+    await expect(forms.locator('input[name="kind"]')).toHaveCount(2);
+    await expect(forms.nth(0).locator('input[name="kind"]')).toHaveValue("yes_filed");
+    await expect(forms.nth(0).getByRole("button")).toHaveText("네, 했어요");
+    await expect(forms.nth(1).locator('input[name="kind"]')).toHaveValue("yes_unfiled");
+    await expect(forms.nth(1).getByRole("button")).toHaveText("아직이요");
+    await expect(forms.nth(0).locator('input[name="shopId"]')).toHaveValue(BOKDON);
   });
 
   test("T-160 @S-10 다른 가게는 조례 시간·바깥 조리만 판정, 「준비 중」 안내", async ({ page }) => {
     await page.goto(`/shop/3200000-101-2017-00387`);
+    await page.getByText("점검표 전체 보기").click();
     const ck = page.getByTestId("checklist");
     await expect(ck).toContainText("바깥 조리");
     await expect(ck).toContainText("자동 판정 준비 중");
-    await expect(ck).toContainText(DISC);
   });
 
-  test("T-160 @S-10 메뉴 = 사장님·자치구·시, 조례 시각 앞 「오늘」 없음", async ({ page }) => {
+  test("T-160 @S-10 메뉴 = 사장님·구청 확인, 조례 시각 앞 「오늘」 없음", async ({ page }) => {
     await page.goto(`/shop/${MYEONGMUN}`);
     const nav = page.locator("nav.desk");
     await expect(nav.getByRole("link", { name: "사장님" })).toHaveAttribute("href", "/");
-    await expect(nav.getByRole("link", { name: "자치구" })).toHaveAttribute("href", "/gu");
-    await expect(nav.getByRole("link", { name: "시", exact: true })).toHaveAttribute("href", "/gu?sim=1");
+    await expect(nav.getByRole("link", { name: "구청 확인" })).toHaveAttribute("href", "/gu");
+    await expect(nav.getByRole("link", { name: "영업 금지 시각 바꿔 보기" })).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText("오늘 야장 운영");
   });
 });
@@ -67,7 +80,8 @@ test.describe("가게 앞 참고 도면 @S-10", () => {
     await expect(svg.getByTestId("dim-L")).toContainText("가게 앞 길이 6m");
     await expect(svg.getByTestId("plan-area")).toHaveCount(1);
     await expect(page.locator("main")).toContainText("가게 정면·왼쪽·오른쪽 사진을 찍어 바깥 자리 위치를 표시해 함께 내세요.");
-    await expect(page.getByRole("button", { name: "인쇄 · PDF로 저장" })).toBeVisible();
+    await expect(page.getByTestId("plan-tape")).toHaveText("줄자로 재서 고친 뒤 내세요");
+    await expect(page.getByTestId("action-bar").getByRole("button", { name: "인쇄 / PDF 저장" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText("문서확인번호");
   });
 

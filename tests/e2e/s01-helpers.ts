@@ -108,3 +108,9 @@ export async function onScreen(page: Page, lon: number, lat: number) {
 
 export const layerVis = (page: Page, id: string) =>
   page.evaluate((i) => (window as any).__bm.map.getLayoutProperty(i, "visibility") ?? "visible", id);
+
+/** 사장님 확인서의 「더 보기 — 신고서·서식·땅 주인」 펼치기 (T159 §7 이후 ①~④ 표는 접힘 안) */
+export async function openDetail(page: Page) {
+  const d = page.locator('[data-testid="bm-detail"] details').first();
+  if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator("summary").first().click();
+}

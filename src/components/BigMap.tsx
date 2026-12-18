@@ -3,8 +3,8 @@
 // 바탕지도 3종 전환: 브이월드 일반·항공사진(실시간 WMTS) / 자체 공공데이터 지도(공공 SHP 로 구운 벡터 타일 /tiles).
 // 브이월드가 실패하면(키 없음·점검·장애) 자체 지도로 자동 전환. 가게·필지·조례 색은 어느 바탕에서나 위에 겹친다.
 // 축소: 25개 구를 옥외영업 조례 유형 색으로 / 확대(13~): 서울 전체 일반·휴게음식점 점.
-import Checklist from "./Checklist";
-import YajangAsk from "./YajangAsk";
+import OwnerVerdict from "./OwnerVerdict";
+import { ActionBar, More, OwnerFoot, OwnerPage } from "./owner";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -672,41 +672,43 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
           <button className="bm-x" onClick={closeSel} aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" stroke="currentColor" strokeWidth="2" /></svg></button>
           <div className="bm-doc">
             <p className="bm-meta">{sel.id === initialId ? "예시 가게 · 관악구 남현동 (사당역 인근)" : `${ordOf(sel.gu).name || ""} · ${sel.b}`}</p>
-            {role !== "guest" && sealOf && <div key={sel.id} className={`bm-seal${sealOf[1] ? "" : " ink"}`} aria-hidden="true">{sealOf[0]}</div>}
-            <p className={`bm-status${role !== "guest" && isLimit(sel.st) ? " limit" : ""}`}>
+            {role === "gu" && sealOf && <div key={sel.id} className={`bm-seal${sealOf[1] ? "" : " ink"}`} aria-hidden="true">{sealOf[0]}</div>}
+            {role !== "owner" && <p className={`bm-status${role !== "guest" && isLimit(sel.st) ? " limit" : ""}`}>
               <i style={{ background: SEOUL_STATUS[sel.st]?.color }} />{role === "guest" ? guestLine(sel.st) : v.head}
-            </p>
-            <h2 className="bm-name">{sel.n}</h2>
-            <p className="bm-basis">{role === "guest" ? "바깥 자리를 실제로 운영하는지는 가게마다 다릅니다." : v.basis}</p>
+            </p>}
+            <h2 className={`bm-name${role === "owner" ? " owner" : ""}`}>{sel.n}</h2>
+            {role !== "owner" && <p className="bm-basis">{role === "guest" ? "바깥 자리를 실제로 운영하는지는 가게마다 다릅니다." : v.basis}</p>}
             {roads.length > 0 && <p className="bm-roadnote-m"><span className="bm-key road" />파란 점선 = 맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
             {role !== "guest" && partnerId && <div className="bm-act"><button onClick={compare}>{cmpDist ? `${cmpDist}m ` : ""}옆 가게와 비교</button></div>}
           </div>
 
-          {role !== "gu" && (
+          {role === "owner" && (
+            <div className="bm-now">
+              <OwnerPage>
+                <OwnerVerdict id={sel.id} kind={sel.st === "limit23" || sel.st === "limit22" || sel.st === "free" ? sel.st : "other"} max={3} />
+                {detail.current.has(sel.id) && <a className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</a>}
+              </OwnerPage>
+            </div>
+          )}
+          {role === "guest" && (
             <table className="bm-tbl">
               <tbody>
                 <tr><th scope="row">소재지</th><td>{sel.a}</td></tr>
-                {role === "owner" && <>
-                  <tr><th scope="row">지번</th><td>{sel.j}</td></tr>
-                  <tr><th scope="row">용도지역</th><td>{sel.z || "-"}</td></tr>
-                  <tr><th scope="row">조례</th><td>{ord?.name ? `${ord.name} — ${ord.label}` : ord?.label}</td></tr>
-                </>}
-                {role === "guest" && <tr><th scope="row">업종</th><td>{sel.k} · {sel.b}</td></tr>}
+                <tr><th scope="row">업종</th><td>{sel.k} · {sel.b}</td></tr>
               </tbody>
             </table>
           )}
-
           {role === "owner" && (
             <>
-              <Checklist id={sel.id} mode="summary"
-                time={{ mark: sel.st === "limit23" || sel.st === "limit22" ? "x" : sel.st === "free" ? "ok" : "ask", text: v.head.replace(/^조례상 /, "") }}
-                href={detail.current.has(sel.id) ? `/shop/${encodeURIComponent(sel.id)}#checklist` : undefined} />
-              {detail.current.has(sel.id) && (
-                <div className="bm-yj">
-                  <h3>야장 하시나요?</h3>
-                  <YajangAsk shopId={sel.id} compact />
-                </div>
-              )}
+            <div className="bm-detail" data-testid="bm-detail"><More label="더 보기 — 신고서·서식·땅 주인">
+            <table className="bm-tbl">
+              <tbody>
+                <tr><th scope="row">소재지</th><td>{sel.a}</td></tr>
+                  <tr><th scope="row">지번</th><td>{sel.j}</td></tr>
+                  <tr><th scope="row">용도지역</th><td>{sel.z || "-"}</td></tr>
+                  <tr><th scope="row">조례</th><td>{ord?.name ? `${ord.name} — ${ord.label}` : ord?.label}</td></tr>
+              </tbody>
+            </table>
               <h3>바깥 자리 준비: 확인할 항목</h3>
               <table className="bm-check">
                 <tbody>
@@ -768,6 +770,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                   <p>땅 구분은 확인의 출발점입니다 — 사용권한이나 점용허가를 증명하지 않습니다. 실제 가능 여부와 필요한 서류는 구청에 확인하세요.</p>
                 </details>
               </div>
+              </More></div>
+              <OwnerPage><OwnerFoot /></OwnerPage>
+              {detail.current.has(sel.id) && (
+                <ActionBar sticky
+                  primary={{ label: "가게 밖 영업 할래요 → 할 일 보기", href: `/shop/${encodeURIComponent(sel.id)}/ask` }}
+                  secondary={{ label: "안 할래요", post: "/api/checkin", fields: { shopId: sel.id, kind: "no" } }} />
+              )}
             </>
           )}
 

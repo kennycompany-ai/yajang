@@ -8,6 +8,7 @@ const SHOT = process.env.T143_SHOT; // 캡처 폴더 (있을 때만)
 test.describe("가게 앞 바깥 자리 @S-09", () => {
   test("T-143 @S-09 명문삼겹살 — 폭 6.7m, 예시 테이블, 고지·출처, 입력 바꾸면 다시 계산", async ({ page }) => {
     await page.goto(`/shop/${MYEONGMUN}`);
+    await page.getByTestId("front-more").locator("summary").click();
     const card = page.locator("#front");
     await expect(card.getByRole("heading", { name: "가게 앞 바깥 자리" })).toBeVisible();
     await expect(card).toContainText("약 6.7m");
@@ -29,6 +30,7 @@ test.describe("가게 앞 바깥 자리 @S-09", () => {
 
   test("T-143 @S-09 복돈이부추삼겹살 — 4.2m, 평소엔 펼 공간 없음", async ({ page }) => {
     await page.goto(`/shop/${BOKDON}`);
+    await page.getByTestId("front-more").locator("summary").click();
     const card = page.locator("#front");
     await expect(card).toContainText("약 4.2m");
     await expect(card.getByTestId("rf-none")).toContainText("평소엔 펼 공간 없음 — 차량통제 행사·구청 예외일 때만, 구청 확인");
@@ -39,6 +41,7 @@ test.describe("가게 앞 바깥 자리 @S-09", () => {
 
   test("T-143 @S-09 출처 ? — 펼치면 데이터명·원본 링크", async ({ page }) => {
     await page.goto(`/shop/${MYEONGMUN}`);
+    await page.getByTestId("front-more").locator("summary").click();
     const q = page.locator('#front .src-q[data-src="upis_road"]');
     await q.getByRole("button", { name: "출처 보기" }).click();
     await expect(q.getByRole("tooltip")).toBeVisible();

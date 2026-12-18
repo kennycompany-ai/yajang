@@ -1,0 +1,32 @@
+// 신고 여부 묻기 — 한 화면 한 질문 (T159 §7-3). 답은 /api/checkin (app) 이 저장하고 보고서로 보낸다.
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { byId } from "@/lib/shops";
+import { TEL } from "@/lib/contacts";
+import { ActionBar, CallButton, More, OwnerFoot, OwnerHero, OwnerPage, PlainTerm, StepBar } from "@/components/owner";
+
+export default async function AskPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const s = byId.get(decodeURIComponent(id));
+  if (!s) notFound();
+  return (
+    <main className="wrap shop">
+      <p><Link href={`/shop/${encodeURIComponent(s.id)}`} className="muted">← {s.name}</Link></p>
+      <OwnerPage>
+        <StepBar now={2} />
+        <OwnerHero q={`사장님, ${s.name}`}>
+          가게 밖 자리, 구청에 <PlainTerm plain="신고" legal="옥외영업 신고 · 영업장 면적 변경신고 (식품위생법 시행규칙 제43조)" />하셨어요?
+        </OwnerHero>
+        <p className="owner-lead">신고했는지는 공공 자료에 칸이 없어서 사장님께 여쭤요. 아직이면 신고하는 순서·서류·비용을 먼저 보여 드려요.</p>
+        <More label="잘 모르겠어요">
+          <p>가게 밖 자리를 넣어 「영업장 면적 변경신고」를 했다면 신고증에 바깥 면적이 적혀 있어요. 모르면 구청 위생과에 물어보세요.</p>
+          <CallButton num={TEL.hygiene.num} label="위생과 전화" />
+        </More>
+        <OwnerFoot />
+        <ActionBar
+          primary={{ label: "네, 했어요", post: "/api/checkin", fields: { shopId: s.id, kind: "yes_filed" } }}
+          secondary={{ label: "아직이요", post: "/api/checkin", fields: { shopId: s.id, kind: "yes_unfiled" } }} />
+      </OwnerPage>
+    </main>
+  );
+}

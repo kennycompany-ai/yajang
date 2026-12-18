@@ -336,3 +336,64 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
   body { background: #fff; }
   @page { size: A4; margin: 12mm; }
 }
+
+/* ── T-160 §6 「한눈에·짧게」 ── */
+.shop .now { margin: 4px 0 18px; }
+.shop .now h1 { margin: 2px 0 6px; font-size: 30px; line-height: 1.15; }
+.now-meta { margin: 0; font-size: 13px; word-break: keep-all; }
+.now-time { font-size: 21px; font-weight: 800; margin: 0 0 8px; letter-spacing: -0.02em; word-break: keep-all; }
+.now-time.limit { color: var(--seal); }
+.ck-badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; }
+.ck-b { display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px; border: 1.5px solid var(--rule); font-weight: 800; font-size: 14px; background: #fff; }
+.ck-b.x { border-color: #b3261e; color: #b3261e; background: #fbeceb; }
+.ck-b.warn { border-color: #b07800; color: #7a5300; background: #fdf5e4; }
+.ck-b.ok { border-color: #2a9d8f; color: #1d6f65; }
+.ck-b.ask { color: var(--ink-3); }
+.ck-bline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ck-bline .ck-badges { margin: 0; }
+.ck-lbl { font-weight: 800; font-size: 14px; }
+.ck-all { font-size: 13px; font-weight: 700; }
+.ck-list { list-style: none; margin: 0 0 4px; padding: 0; }
+.ck-list li { display: flex; gap: 6px; padding: 6px 0; border-top: 1px solid var(--rule); font-size: 14px; line-height: 1.45; word-break: keep-all; }
+.ck-list li.ck-x { color: #8c1d16; }
+.ck-list .ck-i { flex: none; width: 1.4em; text-align: center; }
+.ck-rest { margin-top: 2px; }
+.yj-ask { display: block; margin: 10px 0 4px; }
+.yj-ask > summary { list-style: none; width: 100%; font-size: 17px; padding: 12px 14px; background: var(--ink); color: var(--paper); }
+.yj-ask > summary::-webkit-details-marker { display: none; }
+.yj-ask[open] > summary { background: var(--paper-2); color: var(--ink); }
+.yj-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.yj-form .btn { width: 100%; padding: 11px 12px; font-size: 15px; }
+.yj-form .btn.go { background: var(--ink); color: var(--paper); }
+.yj-form .yj-no { border-color: var(--rule); font-weight: 600; }
+.yj-q { margin: 0; font-weight: 700; }
+.fold-h { font-size: 17px; margin: 0 0 8px; word-break: keep-all; }
+.fold-all > summary { font-size: 15px; }
+.foot-disc { font-size: 12px; color: var(--ink-3); margin: 18px 0 8px; }
+.bm-now { margin: 4px 0 8px; }
+.bm-detail { margin-top: 10px; }
+.bm-detail > summary { font-size: 14px; }
+.bm-foot { font-size: 12px; color: var(--ink-3); margin: 10px 0 0; }
+@media (max-width: 640px) {
+  .bm-panel .bm-basis, .bm-panel .bm-roadnote-m { display: none; }
+  .bm-panel .bm-name { font-size: 28px; }
+}
+
+/* ── T159 §7 사장님 화면 (페이지 쪽 보조) ── */
+.shop .owner-name { font-size: 22px; font-weight: 900; margin: 0; letter-spacing: -0.02em; }
+.shop .owner-addr { margin: 0 0 14px; font-size: 18px; color: var(--ink-2); }
+.owner-done { font-size: 18px; font-weight: 700; color: #186158; margin: 0 0 8px; }
+.owner-lead { font-size: 18px; margin: 0 0 12px; }
+.owner-2btn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+@media print { [data-testid="action-bar"] { display: none !important; } }
+.bm-name.owner { font-size: 24px; margin-bottom: 10px; }
+.bm-full { display: inline-block; font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+.bm-panel [data-testid="action-bar"] { margin: 16px -22px -24px; }
+@media (max-width: 640px) {
+  .bm-panel, .bm-panel.with-base { max-height: 76%; }
+  .bm-panel [data-testid="action-bar"] { margin: 16px -16px -22px; }
+}
+.shop > p:first-child a { font-size: 18px; }
+@media (max-width: 640px) { .bm-panel .bm-meta { font-size: 18px; } }
+@media (max-width: 640px) { .noscreen-sm { display: none; } }
+@media print { .noscreen-sm { display: block !important; } }

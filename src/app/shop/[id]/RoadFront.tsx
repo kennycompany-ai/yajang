@@ -12,6 +12,12 @@ function frontCached(id: string, lon: number, lat: number) {
   return cache.get(id)!;
 }
 
+/** 가게 앞 도로 폭(계획도로 중앙값) — 가게 화면 카드 제목용. 도로를 못 찾으면 null */
+export function frontWidth(id: string, lon: number, lat: number): number | null {
+  const f = frontCached(id, lon, lat);
+  return f ? f.width.med : null;
+}
+
 function num(v: string | undefined, def: number, lo: number, hi: number) {
   const x = Number(v);
   return v != null && v !== "" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : def;

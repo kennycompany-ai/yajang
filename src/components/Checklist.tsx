@@ -26,50 +26,51 @@ export function checkRows(id: string, time: { mark: Mark; text: string }): { row
   return { rows: [t, ...data.generic].sort((a, b) => ORDER[a.mark] - ORDER[b.mark]), real: false };
 }
 
+/** 신호등 배지 줄 — ❌ n ⚠ n ✔ n ⬜ n */
+export function Badges({ rows }: { rows: Row[] }) {
+  const n = (m: Mark) => rows.filter((r) => r.mark === m).length;
+  return (
+    <p className="ck-badges" data-testid="ck-badges">
+      {(["x", "warn", "ok", "ask"] as Mark[]).map((m) => (
+        <span key={m} className={`ck-b ${m}`} title={data.legend[m]}>{ICON[m]} {n(m)}</span>
+      ))}
+    </p>
+  );
+}
+
 export default function Checklist({ id, time, mode = "full", href }: {
-  id: string; time: { mark: Mark; text: string }; mode?: "full" | "summary"; href?: string;
+  id: string; time: { mark: Mark; text: string }; mode?: "full" | "badges"; href?: string;
 }) {
   const { rows, real } = checkRows(id, time);
-  const nx = rows.filter((r) => r.mark === "x").length;
-  const nw = rows.filter((r) => r.mark === "warn").length;
 
-  if (mode === "summary") {
-    const top = rows.filter((r) => r.mark === "x" || r.mark === "warn").slice(0, 3);
+  if (mode === "badges") {
     return (
       <div className="ck ck-sum" data-testid="checklist-summary">
-        <p className="ck-count"><b>사전 점검표</b> <span className="ck-n x">❌ {nx}</span> <span className="ck-n warn">⚠ {nw}</span></p>
-        <ul className="ck-top">
-          {top.map((r) => (
-            <li key={r.code + r.item} className={`ck-${r.mark}`}>
-              <span className="ck-i" aria-label={data.legend[r.mark]}>{ICON[r.mark]}</span> <b>{r.item}</b> {r.text}
-            </li>
-          ))}
-        </ul>
-        {href && <a className="bm-btn" href={href}>점검표 전체</a>}
-        <p className="ck-disc">{data.disclaimer}</p>
+        <div className="ck-bline"><span className="ck-lbl">사전 점검표</span><Badges rows={rows} />{href && <a className="ck-all" href={href}>걸린 항목 보기 →</a>}</div>
       </div>
     );
   }
 
+  const hit = rows.filter((r) => r.mark === "x" || r.mark === "warn");
+  const rest = rows.filter((r) => r.mark === "ok" || r.mark === "ask");
+  const line = (r: Row) => (
+    <li key={r.code + r.item} className={`ck-${r.mark}`}>
+      <span className="ck-i" aria-label={data.legend[r.mark]}>{ICON[r.mark]}</span>
+      <span className="ck-t"><b>{r.item}</b> {r.text}
+        {(r.mark === "x" || r.mark === "warn") && <> <Src k={r.src} calc={`근거 ${r.f}`} /></>}</span>
+    </li>
+  );
   return (
     <div className="ck" id="checklist" data-testid="checklist">
-      <p className="ck-count"><span className="ck-n x">❌ 불가 사유 {nx}</span> <span className="ck-n warn">⚠ 주의 {nw}</span></p>
-      <table className="ck-tbl">
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.code + r.item} className={`ck-${r.mark}`}>
-              <td className="ck-i" aria-label={data.legend[r.mark]}>{ICON[r.mark]}</td>
-              <th scope="row">{r.item}</th>
-              <td>{r.text}
-                {(r.mark === "x" || r.mark === "warn") && <> <Src k={r.src} calc={`근거 ${r.f}`} /></>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="muted ck-legend">❌ 불가 사유 발견 · ✔ 이 항목에서 걸리는 점 없음(허가 보장 아님) · ⚠ 실측·확인 필요 · ⬜ 사장님·구청 확인
-        {!real && " · 이 가게는 공공데이터 자동 판정 준비 중 — 조례 시간·바깥 조리만 판정했습니다"}</p>
-      <p className="ck-disc">{data.disclaimer}</p>
+      <Badges rows={rows} />
+      <ul className="ck-list">{hit.map(line)}</ul>
+      <details className="bm-more ck-rest">
+        <summary>걸리는 점 없음 ✔ · 확인할 것 ⬜ {rest.length}개 자세히</summary>
+        <ul className="ck-list">{rest.map(line)}</ul>
+        <p className="muted ck-legend">❌ 불가 사유 발견 · ✔ 이 항목에서 걸리는 점 없음(허가 보장 아님) · ⚠ 실측·확인 필요 · ⬜ 사장님·구청 확인
+          {!real && " · 이 가게는 공공데이터 자동 판정 준비 중 — 조례 시간·바깥 조리만 판정했습니다"}</p>
+      </details>
+      {!real && <p className="muted ck-legend">자동 판정 준비 중 — 조례 시간·바깥 조리만 판정</p>}
     </div>
   );
 }

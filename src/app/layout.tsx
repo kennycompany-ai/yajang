@@ -26,17 +26,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
             <nav className="nav desk" aria-label="화면">
               <Link href="/">사장님</Link>
-              <Link href="/gu">자치구</Link>
+              <Link href="/gu">구청 확인</Link>
               <Link href="/gu/rules" className="sub">조례 → 규칙 변환(AI)</Link>
-              <Link href="/gu?sim=1">시</Link>
             </nav>
             <details className="menu">
               <summary>메뉴</summary>
               <nav aria-label="화면">
                 <Link href="/">사장님</Link>
-                <Link href="/gu">자치구</Link>
+                <Link href="/gu">구청 확인</Link>
                 <Link href="/gu/rules" className="sub">└ 조례 → 규칙 변환(AI)</Link>
-                <Link href="/gu?sim=1">시</Link>
               </nav>
             </details>
           </div>
