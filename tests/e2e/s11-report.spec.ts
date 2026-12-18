@@ -119,7 +119,7 @@ test.describe("기본 보고서 @S-11", () => {
     await expect(page).toHaveURL(new RegExp(`/shop/${CH}/report$`));
     await expect(page.locator('[data-store="ready"][data-filed="no"]')).toBeVisible();
     await expect(page.locator('[data-todo="road"]').getByTestId("call")).toHaveAttribute("href", "tel:120");
-    await expect(page.locator('[data-todo="road"]')).toContainText("강동구에 확인");
+    await expect(page.locator('[data-todo="road"]')).toContainText("강동구에 물어보세요");
     await page.getByTestId("more").locator("summary").first().click();
     await page.locator("#legal > summary").click();
     await expect(page.getByTestId("legal-other")).toContainText("강동구에 확인하세요");
