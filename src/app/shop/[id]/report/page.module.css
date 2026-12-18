@@ -1,0 +1,16 @@
+.sec { margin-top: 18px; }
+.tbl { width: 100%; border-collapse: collapse; margin: 6px 0; }
+.tbl th, .tbl td { border-top: 1px solid var(--rule); padding: 6px 6px; text-align: left; vertical-align: top; }
+.f { color: var(--muted, #666); font-size: .8em; white-space: nowrap; }
+.small { font-size: .9em; color: var(--muted, #555); }
+.lead { font-size: 1.1em; font-weight: 700; margin: 4px 0 8px; }
+.ok { color: #2a7d3a; font-weight: 700; }
+.state { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.alertCard { border: 1px dashed var(--ink); padding: 10px 12px; margin: 10px 0; }
+.toast { margin-top: 8px; padding: 10px 12px; background: var(--ink); color: var(--paper); }
+@media (max-width: 640px) {
+  .tbl thead { display: none; }
+  .tbl tr { display: block; border-top: 1px solid var(--rule); padding: 6px 0; }
+  .tbl td { display: block; border: 0; padding: 2px 0; }
+}
+.locked { opacity: .75; border-style: dashed; }
