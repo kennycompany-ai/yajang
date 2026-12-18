@@ -1,10 +1,12 @@
+import { tonightWeather } from "./kma";
 // 골목 레이더(실시간) 데이터 — 서버 전용. 지금 인파·활기(citydata, 5분 캐시) + 지금 날씨(기상청 초단기실황, 10분 캐시).
 // 키는 서버에서만 쓴다(KMA_SERVICE_KEY · SEOUL_OPENAPI_KEY). 실패한 칸은 null.
 import { crowdOf, type Crowd } from "@/lib/crowd";
 import { toGrid } from "@/lib/kma";
 
 export type NowWx = { t1h: number | null; rn1: string; pty: number; wsd: number | null; reh: number | null; at: string };
-export type Live = { at: string; crowd: Crowd | null; wx: NowWx | null };
+export type NightPop = { t: number; pop: number | null };
+export type Live = { at: string; crowd: Crowd | null; wx: NowWx | null; night: { issued: string; line: NightPop[] } | null };
 
 /** 초단기실황 발표 시각 — 매시 정각 자료가 40분 뒤에 나온다(여유 5분). KST */
 export function ncstBase(now = new Date()): { date: string; time: string } {
@@ -33,6 +35,7 @@ export async function nowWeather(lat: number, lon: number, now = new Date()): Pr
 }
 
 export async function liveOf(lat: number, lon: number): Promise<Live> {
-  const [crowd, wx] = await Promise.all([crowdOf(lat, lon), nowWeather(lat, lon)]);
-  return { at: new Date().toISOString(), crowd, wx };
+  const [crowd, wx, nt] = await Promise.all([crowdOf(lat, lon), nowWeather(lat, lon), tonightWeather(lat, lon).catch(() => null)]);
+  const night = nt ? { issued: nt.issued, line: nt.line.map((r) => ({ t: Number(r.t), pop: r.pop ?? null })) } : null;
+  return { at: new Date().toISOString(), crowd, wx, night };
 }
