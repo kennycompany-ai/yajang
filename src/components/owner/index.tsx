@@ -40,14 +40,14 @@ export function OwnerHero({ q, children, sub, tone = "no" }: { q?: React.ReactNo
 
 export type Level = "no" | "ask" | "ok";
 const WORD: Record<Level, string> = { no: "안 돼요", ask: "구청에 물어보세요", ok: "괜찮아요" };
-/** 신호등 한 줄 — 색 + 아이콘 + 글자. no 는 then(「그럼 이렇게 하세요」)을 꼭 준다 */
+/** 신호등 한 줄 — 색 + 아이콘 + 글자. no 는 then(이렇게 하세요 — 다음 줄 일반 글자)을 꼭 준다 */
 export function Signal({ level, children, then }: { level: Level; children: React.ReactNode; then?: React.ReactNode }) {
   return (
     <li className={`${s.signal} ${s[level]}`} data-level={level} data-testid="signal">
       <Icon name={level} className={s.ico} />
       <span className={s.word}>{WORD[level]}</span>
       <span className={s.what}>{children}</span>
-      {then && <span className={s.then}><b>그럼</b> {then}</span>}
+      {then && <span className={s.then}>{then}</span>}
     </li>
   );
 }

@@ -120,10 +120,10 @@ export function NightTimeline({ line, stop, alert }: { line: NightRow[]; stop: s
   );
 }
 
-/* ───────── 동네 인파 — 지금 + 앞으로 12시간 예측 범위 ───────── */
+/* ───────── 동네 인파 — 앞으로 12시간 예측 범위 (지금 값은 골목 레이더) ───────── */
 const LV = ["여유", "보통", "약간 붐빔", "붐빔"];
-export function CrowdBars({ now, fcst }: { now: { lvl: string; min: number; max: number; time: string }; fcst: { t: string; lvl: string; min: number; max: number }[] }) {
-  const items = [{ t: "지금", lvl: now.lvl, min: now.min, max: now.max }, ...fcst.slice(0, 12).map((f) => ({ ...f, t: `${Number(f.t)}시` }))];
+export function CrowdBars({ fcst }: { fcst: { t: string; lvl: string; min: number; max: number }[] }) {
+  const items = fcst.slice(0, 12).map((f) => ({ ...f, t: `${Number(f.t)}시` }));
   const W = 340, L = 34, R = 6, T = 16, H = 110;
   const top = Math.max(...items.map((i) => i.max)) * 1.08;
   const y = (v: number) => T + H - (v / top) * H;
@@ -131,7 +131,7 @@ export function CrowdBars({ now, fcst }: { now: { lvl: string; min: number; max:
   const bw = Math.min(14, step * 0.55);
   return (
     <figure className={s.fig}>
-      <svg viewBox={`0 0 ${W} ${T + H + 26}`} className={s.svg} role="img" aria-label={`인구 지금 ${man(now.min)}~${man(now.max)}명, 앞으로 12시간 예측`}>
+      <svg viewBox={`0 0 ${W} ${T + H + 26}`} className={s.svg} role="img" aria-label="앞으로 12시간 서울시 인구 예측">
         <line x1={L} x2={W - R} y1={T + H} y2={T + H} className={s.base} />
         <line x1={L} x2={W - R} y1={y(top / 1.08)} y2={y(top / 1.08)} className={s.grid} />
         <text x={L - 4} y={y(top / 1.08) + 4} textAnchor="end" className={s.axT}>{man(Math.round(top / 1.08))}</text>
@@ -142,10 +142,10 @@ export function CrowdBars({ now, fcst }: { now: { lvl: string; min: number; max:
           return (
             <g key={i}>
               <path d={topRound(cx - bw / 2, y1, bw, T + H - y1)} className={`${s.ccol} ${s.grow}`} data-lvl={it.lvl} style={{ animationDelay: `${i * 40}ms` }} />
-              <rect x={cx - bw / 2} y={y1} width={bw} height={Math.max(4, y2 - y1)} rx={3} className={`${s.cbar} ${s.grow}`} data-lvl={it.lvl} data-now={i === 0 ? "1" : undefined} style={{ animationDelay: `${i * 40}ms` }}>
+              <rect x={cx - bw / 2} y={y1} width={bw} height={Math.max(4, y2 - y1)} rx={3} className={`${s.cbar} ${s.grow}`} data-lvl={it.lvl} style={{ animationDelay: `${i * 40}ms` }}>
                 <title>{`${it.t} ${it.lvl} · ${man(it.min)}~${man(it.max)}명 (서울시 예측 범위)`}</title>
               </rect>
-              {(i === 0 || i % 2 === 0) && <text x={cx} y={T + H + 16} textAnchor="middle" className={i === 0 ? s.axNow : s.axT}>{it.t}</text>}
+              {i % 2 === 0 && <text x={cx} y={T + H + 16} textAnchor="middle" className={s.axT}>{it.t}</text>}
             </g>
           );
         })}

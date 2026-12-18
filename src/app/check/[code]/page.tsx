@@ -116,7 +116,7 @@ export default async function CheckCodePage({ params }: { params: Promise<{ code
           <div><dt>인허가 관리번호</dt><dd>{d.shopId}</dd></div>
         </dl>
         <p className={s.muted}>
-          <Link href={`${base}/draft${d.area > 0 ? `?out=${d.area}` : ""}`}>신청서 초안 보기</Link> · <Link href={`${base}/plan`}>참고 도면 보기</Link> · <Link href={`/gu?shop=${encodeURIComponent(d.shopId)}`}>판정 지도에서 보기</Link>
+          <Link href={`${base}/draft${d.area > 0 ? `?out=${d.area}` : ""}`}>신청서 초안 보기</Link> · <Link href={`${base}/plan`}>참고 도면 보기</Link> · <Link href={`/gu?shop=${encodeURIComponent(d.shopId)}`}>판정 지도에서 보기</Link> · <Link href={`${base}/live`} data-testid="radar-link">골목 레이더</Link>
         </p>
       </section>
 

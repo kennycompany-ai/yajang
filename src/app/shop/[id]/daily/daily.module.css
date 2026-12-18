@@ -163,7 +163,10 @@
 .foot { padding: 12px 16px 4px; font-size: 13px; color: var(--ink-3); }
 .foot p { margin: 2px 0; }
 .footB { font-size: 15px; font-weight: 700; color: var(--ink-2); }
-.pdf { padding: 12px 16px 16px; }
+.radar { padding: 14px 16px 0; }
+.radarBtn { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 16px; background: #fff; color: var(--ink); font-size: 18px; font-weight: 800; text-decoration: none; border: 2px solid var(--ink); }
+.radarBtn span { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.pdf { padding: 10px 16px 16px; }
 .pdf button { width: 100%; min-height: 56px; }
 
 /* 효과 — 처음 열릴 때만, 줄이기 설정·인쇄에서는 최종 상태 */
