@@ -421,6 +421,16 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       const nearestShop = (pt: ML.Point, r: number): ML.MapGeoJSONFeature | undefined => {
         if (m.getZoom() < SHOW_SHOPS) return undefined;
         const fs = m.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["shop"] });
+        // 내 가게·신고 표시(네모·원)·바깥 구역을 눌러도 그 가게로 (T-228) — 원래 점은 투명이라 그 위 표시에서 id 를 얻어 가게 점을 찾는다
+        const extra = ["marks-sq", "marks-dot", "zones-fill"].filter((l) => m.getLayer(l));
+        if (extra.length) {
+          const hit = m.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: extra })[0];
+          const id = hit?.properties?.id as string | undefined;
+          if (id) {
+            const f = fs.find((x) => x.properties.id === id) ?? (m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], id] })[0] as ML.MapGeoJSONFeature | undefined);
+            if (f) return f;
+          }
+        }
         let best: ML.MapGeoJSONFeature | undefined, bd = r * r;
         for (const f of fs) {
           if (HIDDEN_SHOP_IDS.includes(String(f.properties?.id))) continue; // 화면에서 뺀 가게는 눌리지 않게
