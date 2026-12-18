@@ -107,6 +107,34 @@ test.describe("기본 보고서 @S-11", () => {
     await expect(page.getByTestId("sent-os").or(page.getByTestId("inpage-notice"))).toBeVisible();
   });
 
+  test("T-181 @S-11 서울 다른 구 가게(돼봉삼겹살 천호점·강동구) — 가게 정보 → 할 일(구청 확인·다산콜) → 신고 함 → 서류 확인 → 내 가게", async ({ page }) => {
+    const CH = "3240000-101-2023-00460";
+    await page.goto(`/shop/${CH}/profile?from=ask&ans=yes_unfiled`);
+    await expect(page.getByTestId("owner-hero")).toContainText("돼봉삼겹살");
+    const form = page.locator('#profile[data-loaded="1"]');
+    await form.getByRole("button", { name: "금", exact: true }).click();
+    await form.getByRole("button", { name: "구이" }).click();
+    await expect(page.getByTestId("grill-warn")).toBeVisible();
+    await page.getByRole("button", { name: "저장하고 할 일 보기" }).click();
+    await expect(page).toHaveURL(new RegExp(`/shop/${CH}/report$`));
+    await expect(page.locator('[data-store="ready"][data-filed="no"]')).toBeVisible();
+    await expect(page.locator('[data-todo="road"]').getByTestId("call")).toHaveAttribute("href", "tel:120");
+    await expect(page.locator('[data-todo="road"]')).toContainText("강동구에 확인");
+    await page.getByTestId("more").locator("summary").first().click();
+    await page.locator("#legal > summary").click();
+    await expect(page.getByTestId("legal-other")).toContainText("강동구에 확인하세요");
+    await expect(page.locator("#legal")).not.toContainText("02-879");
+    await page.locator("#layout > summary").click();
+    await expect(page.getByTestId("front-other")).toContainText("⚠ 구청에 확인");
+    await page.getByRole("button", { name: "바깥 신고 했어요" }).click();
+    await expect(page.locator('[data-todo="alert"]')).toBeVisible();
+    const code = encodeDoc({ shopId: CH, area: 10, issued: "2026-12-19" })!;
+    await page.goto(`/check/${code}`);
+    await expect(page.getByTestId("check-app")).toContainText("돼봉삼겹살");
+    await page.goto("/mine");
+    await expect(page.locator(`[data-shop="${CH}"]`)).toContainText("돼봉삼겹살");
+  });
+
   test("T-175 @S-11 내 가게 — 처음엔 빈 목록 · 두 가게 등록하면 가게별 상태·다음 알림·이어 하기", async ({ page }) => {
     await page.goto("/mine");
     await expect(page.getByTestId("mine-empty")).toBeVisible();

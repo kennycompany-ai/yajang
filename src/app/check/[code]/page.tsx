@@ -4,8 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { checkRows, type Mark, type Row } from "@/components/Checklist";
 import { decodeDoc, normalize, pretty } from "@/lib/doccode";
-import { findShop } from "@/lib/shop-index";
-import { byId, data, verdict } from "@/lib/shops";
+import { data, getShopAny, verdictAny } from "@/lib/shops";
 import { SOURCES } from "@/lib/sources";
 import CheckForm from "../CheckForm";
 import s from "../check.module.css";
@@ -72,11 +71,10 @@ export default async function CheckCodePage({ params }: { params: Promise<{ code
     );
   }
 
-  const nh = byId.get(d.shopId);
-  const idx = nh ? null : await findShop(d.shopId);
-  const name = nh?.name ?? idx?.name;
-  const addr = nh?.addr ?? idx?.addr;
-  if (!name) {
+  const shop = await getShopAny(d.shopId);
+  const name = shop?.name;
+  const addr = shop?.addr;
+  if (!shop || !name) {
     return (
       <main className="wrap">
         <h1 className={s.h1}>서류 확인</h1>
@@ -89,10 +87,13 @@ export default async function CheckCodePage({ params }: { params: Promise<{ code
     );
   }
 
-  const gwanak = !!nh || (addr ?? "").includes("관악구");
-  const time: { mark: Mark; text: string } = nh
-    ? nh.st === "free" ? { mark: "ok", text: verdict(nh).head } : nh.st === "unknown" ? { mark: "ask", text: "용도지역 확인 필요" } : { mark: "x", text: verdict(nh).head }
-    : { mark: "ask", text: "조례상 시간 — 가게 화면에서 확인" };
+  const gwanak = shop.gu === "관악구";
+  // 조례상 바깥 영업 시간 — 남현동은 기존 판정, 서울 다른 가게는 구별 조례(verdictAny). 금지 시각이 있으면 ❌, 없으면 ✔, 모르면 ⬜
+  const vd = verdictAny(shop);
+  const time: { mark: Mark; text: string } =
+    shop.st === "free" ? { mark: "ok", text: vd.head }
+      : shop.st === "limit23" || shop.st === "limit22" || shop.st === "limit23est" ? { mark: "x", text: vd.head }
+        : { mark: "ask", text: vd.head || "조례상 시간 — 구청 확인 필요" };
   const { rows, real } = checkRows(d.shopId, time);
   const first = rows.filter((r) => r.mark === "x" || r.mark === "warn").sort((a, b) => (a.mark === b.mark ? 0 : a.mark === "x" ? -1 : 1));
   const ask = rows.filter((r) => r.mark === "ask");

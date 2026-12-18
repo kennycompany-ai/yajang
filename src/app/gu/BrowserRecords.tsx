@@ -38,8 +38,8 @@ export function Conversion({ sample }: { sample: { filed: number; intent: number
     <div className="card" id="conversion">
       <p className={s.big}>「야장 해요」 가게 {filed + unfiled}곳 중 <b data-k="filed-total">{filed}곳</b>이 바깥 신고를 마쳤어요</p>
       <ul className={s.counts}>
-        <li data-k="filed"><span>바깥 신고 했어요</span><b data-n="filed">{filed}곳</b></li>
-        <li data-k="unfiled"><span>아직 신고 안 했어요</span><b data-n="unfiled">{unfiled}곳</b></li>
+        <li data-k="filed"><span>신고 완료</span><b data-n="filed">{filed}곳</b></li>
+        <li data-k="unfiled"><span>야장 해요 · 신고 전</span><b data-n="unfiled">{unfiled}곳</b></li>
         <li data-k="converted-row"><span>「아직」 → 「신고 했어요」로 바뀐 가게</span><b data-k="converted">{c.converted}곳</b></li>
       </ul>
     </div>

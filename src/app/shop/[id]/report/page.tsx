@@ -12,7 +12,7 @@ import { FORMS, LINKS, TEL, telHref } from "@/lib/contacts";
 import {
   alertOf, COMPLAINTS, CONTACTS, exampleTables, KEEP, MINWON, minwonOf, PACKAGE, PENALTY, TODAY_Q,
 } from "@/lib/report";
-import { byId } from "@/lib/shops";
+import { getShopAny, verdictAny } from "@/lib/shops";
 import s from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -25,13 +25,21 @@ export default async function ReportPage({
 }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; qa?: string; open?: string } & RFParams> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const shop = byId.get(decodeURIComponent(id));
+  const shop = await getShopAny(decodeURIComponent(id));
   if (!shop) notFound();
   const base = `/shop/${encodeURIComponent(shop.id)}`;
   const rep = `${base}/report`;
-  const mw = minwonOf(shop.id);
+  const pilot = shop.pilot === true; // 관악구 남현동 시범 — 가게 앞 실측·앞집 거리·날씨 예시
+  const gwanak = shop.gu === "관악구"; // 관악 연락처·수수료 표
+  const guName = shop.gu || "구청";
+  const mw = pilot ? minwonOf(shop.id) : null;
   const al = alertOf(shop);
-  const tables = exampleTables(shop);
+  const tables = pilot ? exampleTables(shop) : null;
+  // 금지 시각이 없을 때 알림 카드 문구 — 조례상 제한 없음(free·조례 없음) / 그 밖은 구청 확인
+  const noLimit = shop.st === "free" || shop.seoulSt === "none";
+  const alNote = al ? null : noLimit
+    ? { title: "조례 시간 제한 없음 — 알림 없음", sub: "이 자리는 조례상 바깥 영업 금지 시간이 없어요" }
+    : { title: "바깥 영업 금지 시각 — 구청에 확인", sub: `${verdictAny(shop).head} · ${guName}에 물어보세요` };
   const open = (k: string) => sp.open === k;
   const anyOpen = sp.open != null || sp.qa != null || Object.keys(sp).some((k) => k.startsWith("rf_"));
   const w22 = MINWON.weather.rows.find((r) => r.t === "22시");
@@ -41,14 +49,14 @@ export default async function ReportPage({
     <>
       <div data-todo="road">
         <TaskCard icon="table" title={<PlainTerm plain="길에 테이블 놓는 허가" legal="도로점용허가 (도로법 제61조)" />}>
-          <p className={s.tSub}>신청하면 5일 걸려요</p>
-          <CallButton num={TEL.roadNamhyeon.num} />
+          <p className={s.tSub}>{gwanak ? "신청하면 5일 걸려요" : `처리 기간은 ${guName}에 물어보세요`}</p>
+          {gwanak ? <CallButton num={TEL.roadNamhyeon.num} /> : <CallButton num="120" label={`${guName}에 확인 · 다산콜`} />}
         </TaskCard>
       </div>
       <div data-todo="area">
         <TaskCard icon="doc" title={<PlainTerm plain="가게 넓이 바뀐 신고" legal="영업장 면적 변경신고 (식품위생법 시행규칙 제43조)" />}>
           <p className={s.tSub}>바꾼 날부터 7일 안에 해요</p>
-          <CallButton num={TEL.hygiene.num} />
+          {gwanak ? <CallButton num={TEL.hygiene.num} /> : <CallButton num="120" label={`${guName}에 확인 · 다산콜`} />}
         </TaskCard>
       </div>
     </>
@@ -58,7 +66,7 @@ export default async function ReportPage({
     <main className={`wrap ${s.page}`}>
       <OwnerPage>
       <p className={s.back}><Link href={base}>← 가게 화면</Link></p>
-      <OwnerTop shopId={shop.id} shopName={shop.name} base={base} al={al ? { alert: al.alert, stop: al.stop, est: !!al.est } : null}
+      <OwnerTop shopId={shop.id} shopName={shop.name} base={base} al={al ? { alert: al.alert, stop: al.stop, est: !!al.est } : null} alNote={alNote}
         houseD={mw ? mw.house.d : null} unfiledTodos={unfiledTodos} done={sp.done} />
 
       {/* 더 보기 — 표·조문·연락처·배치·날씨·기록 */}
@@ -70,6 +78,9 @@ export default async function ReportPage({
           <summary>신고 절차·서류·비용·연락처</summary>
           <p className={s.small}><b>신고한 뒤 지킬 것</b></p>
           <ul className={s.keep}>{KEEP.map((k) => <li key={k}>{k}</li>)}</ul>
+          {!gwanak && (
+            <p className={s.lead} data-testid="legal-other">수수료·처리 기간·접수 부서는 {guName}에 확인하세요 · 120 다산콜. 아래 표는 관악구 예시입니다.</p>
+          )}
           <table className={s.tbl}>
             <thead><tr><th>순서</th><th>무엇</th><th>서류 · 제출처</th><th>기한 · 처리</th><th>비용</th></tr></thead>
             <tbody>
@@ -80,16 +91,16 @@ export default async function ReportPage({
               ))}
             </tbody>
           </table>
-          <p className={s.small}><b>어기면</b> — {PENALTY.text} <F f={PENALTY.f} /> <Src k={["road_permit", "form41", "form24"]} /></p>
+          <p className={s.small}><b>어기면</b> — {gwanak ? PENALTY.text : PENALTY.text.split(" · 허가 면적 초과")[0]} <F f={PENALTY.f} /> <Src k={["road_permit", "form41", "form24"]} /></p>
           <div className={s.acts}>
             <Link className={s.doc} href={`${base}/draft`}>신청서 초안</Link>
             <Link className={s.doc} href={`${base}/plan`}>참고 도면 PDF</Link>
             <a className={s.doc} href={FORMS.change41.hwp} download>변경신고서 서식</a>
           </div>
           <p className={s.small}>온라인: 정부24 변경신고에 PDF 첨부 (<a href={LINKS.gov24Change} target="_blank" rel="noreferrer">정부24 안내</a>) · 오프라인: 출력·휴대폰으로 구청 방문 · 서류는 사장님이 직접 냅니다</p>
-          <p className={s.small}>
+          {gwanak ? <p className={s.small}>
             연락처 — {CONTACTS.map((c, i) => <span key={c.num}>{i > 0 && " · "}{c.dept} <a href={telHref(c)}>{c.num}</a></span>)}
-          </p>
+          </p> : <p className={s.small}>연락처 — {guName}에 확인 · 서울 다산콜 <a href="tel:120">120</a></p>}
         </details>
 
         <details id="minwon" className={s.det} open={open("minwon")}>
@@ -130,17 +141,19 @@ export default async function ReportPage({
         </details>
 
         <details id="layout" className={s.det} open={open("layout")}>
-          <summary>가게 앞 테이블 배치 — {tables == null ? "도로 자료 없음" : tables > 0 ? `테이블 ${tables}개(예시)` : "펼 자리 거의 없음(예시)"}</summary>
-          <RoadFront id={shop.id} lon={shop.lon} lat={shop.lat} sp={sp} />
+          <summary>가게 앞 테이블 배치 — {!pilot ? "⚠ 구청에 확인" : tables == null ? "도로 자료 없음" : tables > 0 ? `테이블 ${tables}개(예시)` : "펼 자리 거의 없음(예시)"}</summary>
+          {pilot ? <RoadFront id={shop.id} lon={shop.lon} lat={shop.lat} sp={sp} /> : (
+            <p data-testid="front-other">⚠ 구청에 확인 — 가게 앞 도로 폭 실측 자료는 시범 지역(관악구 남현동)에만 있어요. 참고 도면에서 길이를 직접 재서 고쳐 쓰세요.</p>
+          )}
           <div className={s.acts}><Link className={s.doc} href={`${base}/plan`}>참고 도면 PDF</Link></div>
         </details>
 
-        <details id="ref" className={s.det} open={open("ref")}>
+        {pilot && <details id="ref" className={s.det} open={open("ref")}>
           <summary>날씨·골목 소리 (5/16 예시)</summary>
           <p>{MINWON.weather.station} {MINWON.weather.date} — {MINWON.weather.rows.map((r) => `${r.t} ${r.ta}℃ · 바람 ${r.ws}m/s · 비 ${r.rn}`).join(" / ")} <Src k="asos" /></p>
           {mw?.sdot ? <p>골목 평소 소리 — {mw.sdot.eve}, {mw.sdot.night}</p> : w22 && <p>22시 {w22.ta}℃</p>}
           <p className={s.small}>지난 공공 기록으로 보여 주는 예시 값입니다. 손님 수·매출을 예측하지 않습니다.</p>
-        </details>
+        </details>}
 
 
         <details id="today-q" className={s.det} open={sp.qa != null}>
