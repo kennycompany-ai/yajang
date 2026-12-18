@@ -10,7 +10,7 @@ export default function InboxPage() {
   return (
     <main className={`wrap ${s.page}`}>
       <OwnerPage>
-        <OwnerHero tone="ok" sub="영업하는 날 하루 한 번 「오늘의 가게 브리핑」과 정리 알림이 여기에 쌓여요.">알림함</OwnerHero>
+        <OwnerHero sub="영업하는 날 하루 한 번 「오늘의 가게 브리핑」과 정리 알림이 여기에 쌓여요.">알림함</OwnerHero>
         <InboxList />
         <OwnerFoot />
       </OwnerPage>

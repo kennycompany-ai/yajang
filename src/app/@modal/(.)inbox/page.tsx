@@ -3,5 +3,5 @@ import ShopModal from "@/components/ShopModal";
 import Page from "@/app/inbox/page";
 
 export default function Modal() {
-  return <ShopModal><Page /></ShopModal>;
+  return <ShopModal title="알림함"><Page /></ShopModal>;
 }
