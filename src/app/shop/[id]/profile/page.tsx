@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OwnerFoot, OwnerHero, OwnerPage, StepBar } from "@/components/owner";
-import { byId } from "@/lib/shops";
+import { getShopAny } from "@/lib/shops";
 import ProfileForm from "./ProfileForm";
 import s from "./profile.module.css";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "가게 정보 — 야장 길잡이",
 export default async function ProfilePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string; ans?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const shop = byId.get(decodeURIComponent(id));
+  const shop = await getShopAny(decodeURIComponent(id));
   if (!shop) notFound();
   const base = `/shop/${encodeURIComponent(shop.id)}`;
   return (

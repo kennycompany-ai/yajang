@@ -78,7 +78,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
       </div>
 
       {/* ③ 신고 전환 현황 */}
-      <h2 className={s.h2}><span className={s.no}>3</span> 신고 전환 현황 <span className="muted">— 시연용 예시 + 이 브라우저 기록</span></h2>
+      <h2 className={s.h2}><span className={s.no}>3</span> 신고 전환 현황 </h2>
       <Conversion sample={sample} />
 
       {/* ① 판정 지도 — 그 가게 강조 */}
