@@ -434,3 +434,18 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .owner-clear { margin: 20px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 18px; }
 .owner-clear p { margin: 0 0 8px; }
 .owner-clear button { min-height: 56px; width: 100%; font-size: 18px; font-weight: 800; border-color: var(--rule); }
+
+/* PWA (T159 §12) */
+.pwa-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: var(--paper-2); border-bottom: 1.5px solid var(--rule); }
+.pwa-bar button { min-height: 56px; padding: 10px 18px; font-size: 18px; font-weight: 900; background: var(--ink); color: var(--paper); flex: 1 1 220px; max-width: 360px; }
+.pwa-bar span { font-size: 16px; color: var(--ink-2); }
+.pwa-ios { margin: 0; padding: 12px 16px; background: #fff; border-bottom: 1.5px solid var(--rule); font-size: 18px; line-height: 1.6; }
+.pwa-ios p { margin: 0 0 4px; }
+.pwa-ios ol { margin: 0 0 8px; padding-left: 1.4em; }
+.pwa-ios button { min-height: 48px; padding: 6px 16px; font-size: 16px; }
+.pwa-share { display: inline-block; padding: 0 6px; border: 1.5px solid var(--ink-3); font-weight: 800; }
+.pwa-toast { position: fixed; z-index: 2000; left: 16px; right: 16px; top: calc(12px + env(safe-area-inset-top)); max-width: 520px; margin: 0 auto; padding: 14px 16px; background: var(--ink); color: var(--paper); box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 18px; line-height: 1.5; }
+.pwa-toast p { margin: 0 0 6px; }
+.pwa-toast .t { font-weight: 900; }
+.pwa-toast button { min-height: 48px; width: 100%; background: var(--paper); color: var(--ink); font-size: 18px; }
+@media (display-mode: standalone) { .pwa-bar, .pwa-ios { display: none; } }
