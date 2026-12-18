@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import RoleSwitch from "@/components/RoleSwitch";
 import PwaClient from "@/components/PwaClient";
+import SeedClient from "@/components/SeedClient";
 
 export const metadata: Metadata = {
   title: "야장 길잡이",
@@ -29,6 +30,7 @@ export default function RootLayout({ children, modal }: { children: React.ReactN
             <RoleSwitch />
           </div>
         </header>
+        <SeedClient />
         <PwaClient />
         {children}
         {modal}
