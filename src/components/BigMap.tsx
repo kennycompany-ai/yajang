@@ -433,7 +433,6 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         }
         let best: ML.MapGeoJSONFeature | undefined, bd = r * r;
         for (const f of fs) {
-          if (HIDDEN_SHOP_IDS.includes(String(f.properties?.id))) continue; // 화면에서 뺀 가게는 눌리지 않게
           const q = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
           const d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
           if (d <= bd) { bd = d; best = f; }
@@ -551,7 +550,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       geometry: { type: "LineString", coordinates: [[sel.lon, sel.lat], [other.lon, other.lat]] } }] : [] });
     const named = [sel?.id ?? "", cmp?.id ?? "", sel && role !== "guest" ? (pair[sel.id] ?? "") : ""];
     m.setFilter("shop-sel-name", ["in", ["get", "id"], ["literal", named]]);
-    m.setFilter("shop-name", ["!", ["in", ["get", "id"], ["literal", [...named, ...HIDDEN_SHOP_IDS]]]]);
+    m.setFilter("shop-name", ["!", ["in", ["get", "id"], ["literal", named]]]);
     if (!sel) return;
     if (cmp) {
       m.fitBounds([[Math.min(sel.lon, cmp.lon), Math.min(sel.lat, cmp.lat)], [Math.max(sel.lon, cmp.lon), Math.max(sel.lat, cmp.lat)]],
