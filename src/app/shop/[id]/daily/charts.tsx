@@ -42,7 +42,7 @@ export function NightTimeline({ line, stop, alert }: { line: NightRow[]; stop: s
   if (!pts.length) return null;
   const tMin = Math.min(...pts.map((p) => p.t)), tMax = Math.max(...pts.map((p) => p.t));
   const mid = (tMin + tMax) / 2, span = Math.max(6, tMax - tMin + 2);
-  const A0 = 26, AH = 84; // 기온 칸
+  const A0 = 40, AH = 76; // 기온 칸
   const yT = (t: number) => A0 + AH - ((t - (mid - span / 2)) / span) * AH;
   const B0 = 140, BH = 44; // 강수확률 칸
   const yP = (p: number) => B0 + BH - (p / 100) * BH;
@@ -58,7 +58,6 @@ export function NightTimeline({ line, stop, alert }: { line: NightRow[]; stop: s
   const bx = (h: number, side: -1 | 1) => Math.min(W - R, Math.max(L, x(h) + (side * step) / 2));
   const path = pts.map((p, i) => `${i ? "L" : "M"}${x(p.h).toFixed(1)},${yT(p.t).toFixed(1)}`).join("");
   const pick = new Set([pts[0], pts[pts.length - 1], pts.find((p) => p.t === tMin), pts.find((p) => p.t === tMax)]);
-  const maxPop = Math.max(...line.map((r) => r.pop ?? 0));
   return (
     <figure className={s.fig}>
       <svg viewBox={`0 0 ${W} 222`} className={s.svg} role="img" aria-label={`오늘 밤 17~24시 기온·강수확률${stop ? `, ${korTime(stop)} 바깥 영업 금지` : ""}`}>
@@ -84,14 +83,14 @@ export function NightTimeline({ line, stop, alert }: { line: NightRow[]; stop: s
         ))}
         {/* 강수확률 칸 */}
         <line x1={L} x2={W - R} y1={B0 + BH} y2={B0 + BH} className={s.base} />
-        {line.map((r) => {
+        {line.map((r, i) => {
           const h = Number(r.t), p = r.pop ?? 0, bw = step * 0.46;
           return (
             <g key={r.t}>
               <path d={topRound(x(h) - bw / 2, yP(p), bw, B0 + BH - yP(p))} className={`${s.pbar} ${s.grow}`} style={{ animationDelay: `${(h - 17) * 50}ms` }}>
                 <title>{`${hh(h)} 강수확률 ${p}%`}</title>
               </path>
-              {(p >= 30 || (p === maxPop && p > 0)) && <text x={x(h)} y={yP(p) - 4} textAnchor="middle" className={s.val}>{p}</text>}
+              {p > 0 && (i === 0 || p !== (line[i - 1].pop ?? 0)) && <text x={x(h)} y={yP(p) - 4} textAnchor="middle" className={s.val}>{p}</text>}
             </g>
           );
         })}
@@ -142,6 +141,7 @@ export function CrowdBars({ now, fcst }: { now: { lvl: string; min: number; max:
           const y1 = y(it.max), y2 = y(it.min);
           return (
             <g key={i}>
+              <path d={topRound(cx - bw / 2, y1, bw, T + H - y1)} className={`${s.ccol} ${s.grow}`} data-lvl={it.lvl} style={{ animationDelay: `${i * 40}ms` }} />
               <rect x={cx - bw / 2} y={y1} width={bw} height={Math.max(4, y2 - y1)} rx={3} className={`${s.cbar} ${s.grow}`} data-lvl={it.lvl} data-now={i === 0 ? "1" : undefined} style={{ animationDelay: `${i * 40}ms` }}>
                 <title>{`${it.t} ${it.lvl} · ${man(it.min)}~${man(it.max)}명 (서울시 예측 범위)`}</title>
               </rect>
@@ -159,7 +159,7 @@ export function CrowdBars({ now, fcst }: { now: { lvl: string; min: number; max:
 
 /* ───────── 골목 활기 — 반원 게이지 (숫자는 보이지 않음) ───────── */
 export function VitalGauge({ v, level }: { v: number; level: string }) {
-  const MAX = 150, cx = 110, cy = 104, r = 84;
+  const MAX = 150, cx = 110, cy = 118, r = 80;
   const pt = (val: number, rr = r) => {
     const a = Math.PI * (1 - Math.min(val, MAX) / MAX);
     return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)];
@@ -172,13 +172,13 @@ export function VitalGauge({ v, level }: { v: number; level: string }) {
   const on = level === "조용" ? 0 : level === "평소 수준" ? 1 : 2;
   const zones: [number, number, string, string][] = [[0, 59, "z1", "조용"], [61, 99, "z2", "평소"], [101, MAX, "z3", "활기"]];
   return (
-    <svg viewBox="0 0 220 128" className={s.gauge} role="img" aria-label={`골목 활기 ${level}`}>
+    <svg viewBox="0 0 220 132" className={s.gauge} role="img" aria-label={`골목 활기 ${level}`}>
       {zones.map(([a, b, k, lab], i) => {
-        const [lx, ly] = pt((a + b) / 2, r + 0);
+        const [lx, ly] = pt((a + b) / 2, r + 22);
         return (
           <g key={k}>
             <path d={arc(a, b)} className={s.zone} data-z={k} data-on={i === on ? "1" : undefined} />
-            <text x={lx} y={ly + (k === "z2" ? -18 : -14)} textAnchor="middle" className={s.zoneT} dx={k === "z1" ? 14 : k === "z3" ? -14 : 0}>{lab}</text>
+            <text x={lx} y={ly + 4} textAnchor="middle" className={s.zoneT} data-on={i === on ? "1" : undefined}>{lab}</text>
           </g>
         );
       })}

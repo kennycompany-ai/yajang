@@ -73,7 +73,7 @@
 .svg { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
 .axT { font-size: 11px; fill: var(--ink-3); }
 .axNow { font-size: 11px; fill: var(--ink); font-weight: 800; }
-.val { font-size: 11px; fill: var(--ink-2); font-weight: 700; }
+.val { font-size: 11px; fill: var(--ink-2); font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
 .valHot { font-size: 12px; fill: var(--ink); font-weight: 800; }
 .base { stroke: var(--ink-3); stroke-width: 1; }
 .grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 3; }
@@ -96,6 +96,8 @@
 .kLv[data-lvl="보통"], .cbar[data-lvl="보통"] { background: var(--d-l2); fill: var(--d-l2); }
 .kLv[data-lvl="약간 붐빔"], .cbar[data-lvl="약간 붐빔"] { background: var(--d-l3); fill: var(--d-l3); }
 .kLv[data-lvl="붐빔"], .cbar[data-lvl="붐빔"] { background: var(--d-l4); fill: var(--d-l4); }
+.ccol { opacity: .28; }
+.ccol[data-lvl="여유"] { fill: var(--d-l1); } .ccol[data-lvl="보통"] { fill: var(--d-l2); } .ccol[data-lvl="약간 붐빔"] { fill: var(--d-l3); } .ccol[data-lvl="붐빔"] { fill: var(--d-l4); }
 .cbar[data-now] { stroke: var(--ink); stroke-width: 2; }
 .sbar { fill: #c9c4b8; }
 .sbar[data-hot] { fill: var(--d-good); }
@@ -107,10 +109,11 @@
 .zone { fill: none; stroke-width: 18; }
 .zone[data-z="z1"] { stroke: #dfe6e3; } .zone[data-z="z2"] { stroke: var(--d-good-3); } .zone[data-z="z3"] { stroke: #b6d1c8; }
 .zone[data-on][data-z="z1"] { stroke: #8fa39c; } .zone[data-on][data-z="z2"] { stroke: var(--d-good-2); } .zone[data-on][data-z="z3"] { stroke: var(--d-good); }
-.zoneT { font-size: 12px; fill: var(--ink-2); font-weight: 700; }
+.zoneT { font-size: 13px; fill: var(--ink-3); font-weight: 700; }
+.zoneT[data-on] { fill: var(--ink); font-weight: 800; }
 .needle { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 .hub { fill: var(--ink); }
-.swing { transform-box: view-box; transform-origin: 110px 104px; transform: rotate(var(--deg)); animation: swing .9s cubic-bezier(.2,.7,.2,1) both; }
+.swing { transform-box: view-box; transform-origin: 110px 118px; transform: rotate(var(--deg)); animation: swing .9s cubic-bezier(.2,.7,.2,1) both; }
 .vWord { margin: 0; font-size: 26px; font-weight: 800; }
 .vWord[data-vital="평소보다 활기"] { color: var(--d-good); }
 .vWord[data-vital="조용"] { color: var(--ink-2); }
