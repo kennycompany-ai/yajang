@@ -12,11 +12,12 @@
 //     보다 멀면(공원 등 5곳) K 를 쓰지 않고 활기는 「준비 중」. 예: 사당역 → 사당1동먹자골목 29.3% → K 2.17
 //   표시: 100 이상 「평소보다 활기」 / 60~99 「평소 수준」 / 60 미만 「조용」 — 숫자는 보이지 않는다
 export type Crowd = {
-  area: string; code: string; place: string; m: number; time: string; lvl: string;
+  area: string; code: string; place: string; m: number;
+  street: { name: string; night: number; slots: number[]; k: number | null; quarter: string }; time: string; lvl: string;
   min: number; max: number;
   fcst: { t: string; lvl: string; min: number; max: number }[];
   pm25: string | null; pm10: string | null; airTime: string | null;
-  vital: { level: "평소보다 활기" | "평소 수준" | "조용"; payOnly: boolean; noPay: boolean; time: string } | null;
+  vital: { level: "평소보다 활기" | "평소 수준" | "조용"; v: number; payOnly: boolean; noPay: boolean; time: string } | null;
 };
 
 import placeData from "@/data/citydata-places.json";
@@ -28,7 +29,9 @@ export const TRDAR_MAX_KM = 1;
 /** T-136 기준값 — 서울 상권 21~24시 음식 매출 비중 중앙값 (%) */
 export const NIGHT_MEDIAN = 13.5;
 
-export type Place = { code: string; name: string; lat: number; lon: number; trdarNm: string; trdarKm: number; night: number };
+export type Place = { code: string; name: string; lat: number; lon: number; trdarNm: string; trdarKm: number; night: number; trdar: string; slots: number[] };
+/** slots 6칸의 이름 (상권분석서비스 시간대 구간) */
+export const SLOT_NAMES = ["00~06", "06~11", "11~14", "14~17", "17~21", "21~24"];
 export const PLACES: Place[] = placeData.places;
 export const kNightOf = (p: Place) => (p.trdarKm <= TRDAR_MAX_KM ? p.night / NIGHT_MEDIAN : null);
 
@@ -54,7 +57,7 @@ export function vitalOf(pplLvl: string, pay: { lvl: string; n: number }[], k: nu
   const payPos = tot ? w.reduce((a, x) => a + POS[x.lvl] * x.n, 0) / tot : null;
   const b = 100 * (payPos == null ? ppl : 0.8 * payPos + 0.2 * ppl);
   const v = b * k;
-  return { level: (v >= 100 ? "평소보다 활기" : v >= 60 ? "평소 수준" : "조용") as "평소보다 활기" | "평소 수준" | "조용", noPay: payPos == null, payOnly: false };
+  return { v: Math.round(v), level: (v >= 100 ? "평소보다 활기" : v >= 60 ? "평소 수준" : "조용") as "평소보다 활기" | "평소 수준" | "조용", noPay: payPos == null, payOnly: false };
 }
 
 export async function crowdOf(lat: number, lon: number): Promise<Crowd | null> {
@@ -78,7 +81,8 @@ export async function crowdOf(lat: number, lon: number): Promise<Crowd | null> {
     const v = k == null ? null : vitalOf(String(pp.AREA_CONGEST_LVL), food, k);
     const ct = String(cm?.CMRCL_TIME ?? "");
     return {
-      area: String(pp.AREA_NM), code: p.code, place: p.name, m: p.m, time: String(pp.PPLTN_TIME), lvl: String(pp.AREA_CONGEST_LVL),
+      area: String(pp.AREA_NM), code: p.code, place: p.name, m: p.m,
+      street: { name: p.trdarNm, night: p.night, slots: p.slots, k, quarter: placeData.quarter }, time: String(pp.PPLTN_TIME), lvl: String(pp.AREA_CONGEST_LVL),
       min: Number(pp.AREA_PPLTN_MIN), max: Number(pp.AREA_PPLTN_MAX), fcst,
       pm25: w?.PM25_INDEX ? String(w.PM25_INDEX) : null, pm10: w?.PM10_INDEX ? String(w.PM10_INDEX) : null, airTime: w?.WEATHER_TIME ? String(w.WEATHER_TIME) : null,
       vital: v ? { ...v, time: ct ? `${ct.slice(4, 6)}-${ct.slice(6, 8)} ${ct.slice(9, 11)}:${ct.slice(11, 13)}` : String(pp.PPLTN_TIME) } : null,

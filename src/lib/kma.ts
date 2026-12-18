@@ -40,7 +40,7 @@ export function baseOf(now = new Date()): { date: string; time: string } {
 }
 
 export type NightRow = { t: string; tmp: number | null; pty: number; pop: number | null; wsd: number | null; pcp: string };
-export type Night = { date: string; base: string; nx: number; ny: number; rows: NightRow[]; level: "좋음" | "보통" | "권하지 않음"; reason: string };
+export type Night = { date: string; base: string; nx: number; ny: number; rows: NightRow[]; line: NightRow[]; level: "좋음" | "보통" | "권하지 않음"; reason: string };
 
 const PTY: Record<number, string> = { 1: "비", 2: "비·눈", 3: "눈", 4: "소나기" };
 
@@ -59,7 +59,10 @@ export function judge(rows: NightRow[]): { level: Night["level"]; reason: string
   return { level: "좋음", reason: `비 예보 없음 · 밤 최저 ${minT}℃` };
 }
 
-/** 오늘(KST) 밤 18~24시 예보. 키 없음·실패·자료 없음 = null */
+/** 한 시각이 바깥 영업에 괜찮은지 — 판단 기준 중 「권하지 않음」 조건이 하나도 없으면 true (타임라인 권장 띠) */
+export const hourOk = (r: NightRow) => r.pty === 0 && (r.pop ?? 0) < 60 && (r.tmp ?? 99) >= 0 && (r.wsd ?? 0) < 9;
+
+/** 오늘(KST) 밤 18~24시 예보 (rows = 판단용 18~23시, line = 타임라인용 17~24시). 키 없음·실패·자료 없음 = null */
 export async function tonightWeather(lat: number, lon: number, now = new Date()): Promise<Night | null> {
   const key = process.env.KMA_SERVICE_KEY;
   if (!key) return null;
@@ -72,15 +75,17 @@ export async function tonightWeather(lat: number, lon: number, now = new Date())
     const j = await res.json();
     const items: { category: string; fcstDate: string; fcstTime: string; fcstValue: string }[] = j?.response?.body?.items?.item ?? [];
     const rows: NightRow[] = [];
-    for (const h of ["18", "19", "20", "21", "22", "23"]) {
-      const at = items.filter((x) => x.fcstDate === today && x.fcstTime === `${h}00`);
+    const next = new Date(now.getTime() + 33 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
+    for (const h of ["17", "18", "19", "20", "21", "22", "23", "24"]) {
+      const at = items.filter((x) => (h === "24" ? x.fcstDate === next && x.fcstTime === "0000" : x.fcstDate === today && x.fcstTime === `${h}00`));
       if (!at.length) continue;
       const v = (c: string) => at.find((x) => x.category === c)?.fcstValue;
       const n = (c: string) => { const x = Number(v(c)); return Number.isFinite(x) ? x : null; };
       rows.push({ t: h, tmp: n("TMP"), pty: n("PTY") ?? 0, pop: n("POP"), wsd: n("WSD"), pcp: v("PCP") ?? "" });
     }
-    if (!rows.length) return null;
-    return { date: today, base: `${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00 발표`, nx, ny, rows, ...judge(rows) };
+    const judged = rows.filter((r) => r.t >= "18" && r.t <= "23");
+    if (!judged.length) return null;
+    return { date: today, base: `${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00 발표`, nx, ny, rows: judged, line: rows, ...judge(judged) };
   } catch {
     return null;
   }

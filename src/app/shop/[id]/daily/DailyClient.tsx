@@ -20,24 +20,48 @@ export function DailyMine({ shopId, base }: { shopId: string; base: string }) {
   const { rec, ready } = useShop(shopId);
   if (!ready) return <p className={s.small}>불러오는 중…</p>;
   const k = kindOf(rec);
-  const rows: { mark: "no" | "ask" | "ok"; text: string; href?: string; go?: string }[] = [];
-  if (hasGrill(rec?.info ?? null)) rows.push({ mark: "no", text: "메뉴에 구이 — 바깥에서 굽기는 안 돼요, 안에서 구워 내가세요" });
-  if (k === "yes_filed") rows.push({ mark: "ok", text: "바깥 신고 했어요 (사장님 답)" });
-  else if (k === "yes_unfiled") rows.push({ mark: "ask", text: "바깥 신고 아직 — 길에 테이블 놓는 허가 · 가게 넓이 바뀐 신고", href: `${base}/report`, go: "할 일 보기" });
-  else rows.push({ mark: "ask", text: "야장 할지 아직 안 골랐어요", href: base, go: "가게 화면" });
-  if (!rec?.info) rows.push({ mark: "ask", text: "가게 정보(영업 요일·메뉴)가 비어 있어요", href: `${base}/profile`, go: "가게 정보 알려 주기" });
+  const grill = hasGrill(rec?.info ?? null);
+  // 할 일 3가지 — 야장 할지 고르기 · 바깥 신고 · 가게 정보
+  const rows: { done: boolean; text: string; href?: string; go?: string }[] = [
+    !k
+      ? { done: false, text: "야장 할지 아직 안 골랐어요", href: base, go: "가게 화면" }
+      : { done: true, text: k === "no" ? "야장 안 하기로 했어요" : "야장 하기로 했어요" },
+    k === "yes_filed"
+      ? { done: true, text: "바깥 신고 했어요 (사장님 답)" }
+      : k === "yes_unfiled"
+        ? { done: false, text: "바깥 신고 아직 — 길에 테이블 놓는 허가 · 가게 넓이 바뀐 신고", href: `${base}/report`, go: "할 일 보기" }
+        : { done: k === "no", text: k === "no" ? "바깥 신고 필요 없음" : "바깥 신고는 야장을 고른 뒤에", href: k === "no" ? undefined : base, go: "가게 화면" },
+    rec?.info
+      ? { done: true, text: "가게 정보(영업 요일·메뉴) 알려 줬어요" }
+      : { done: false, text: "가게 정보(영업 요일·메뉴)가 비어 있어요", href: `${base}/profile`, go: "가게 정보 알려 주기" },
+  ];
+  const n = rows.filter((r) => r.done).length;
+  const C = 2 * Math.PI * 26;
   return (
-    <ul className={s.checks} data-testid="daily-mine">
-      {rows.map((r, i) => (
-        <li key={i} data-mark={r.mark}>
-          <Icon name={r.mark} />
-          <span>{r.text}{r.href && <> · <Link href={r.href} className="noprint">{r.go} →</Link></>}</span>
-        </li>
-      ))}
-    </ul>
+    <div className={s.mine} data-testid="daily-mine">
+      {grill && (
+        <p className={s.warn} data-mark="no"><Icon name="fire" /><span><b>메뉴에 구이가 있어요</b> 바깥에서 굽기는 안 돼요, 안에서 구워 내가세요</span></p>
+      )}
+      <div className={s.mineRow}>
+        <svg viewBox="0 0 64 64" className={s.ring} role="img" aria-label={`할 일 ${rows.length}개 중 ${n}개 끝`}>
+          <circle cx="32" cy="32" r="26" className={s.ringBg} />
+          <circle cx="32" cy="32" r="26" className={`${s.ringFg} ${s.ringAnim}`} strokeDasharray={`${(C * n) / rows.length} ${C}`} transform="rotate(-90 32 32)" />
+          <text x="32" y="37" textAnchor="middle" className={s.ringT}>{n}/{rows.length}</text>
+        </svg>
+        <ul className={s.checks}>
+          {rows.map((r, i) => (
+            <li key={i} data-mark={r.done ? "ok" : "ask"}>
+              <Icon name={r.done ? "ok" : "ask"} />
+              <span>{r.text}{r.href && !r.done && <> · <Link href={r.href} className="noprint">{r.go} →</Link></>}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
+/** PDF 받기 — 본문 맨 끝 흐름 안(고정 아님)이라 본문을 가리지 않는다 */
 export function PdfButton({ file }: { file: string }) {
   function print() {
     const t = document.title;
@@ -46,11 +70,8 @@ export function PdfButton({ file }: { file: string }) {
     setTimeout(() => { document.title = t; }, 1000);
   }
   return (
-    <>
-      <div className={o.barSpace} aria-hidden="true" />
-      <div className={o.bar} data-testid="action-bar">
-        <button type="button" className={`${o.btn} ${o.primary}`} onClick={print}><Icon name="print" />PDF 받기</button>
-      </div>
-    </>
+    <div className={`${s.pdf} noprint`} data-testid="action-bar">
+      <button type="button" className={`${o.btn} ${o.primary}`} onClick={print}><Icon name="print" />PDF 받기</button>
+    </div>
   );
 }
