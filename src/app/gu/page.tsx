@@ -7,6 +7,8 @@ import ShopMap from "@/components/ShopMap";
 import Sources from "@/components/Sources";
 import CheckForm from "@/app/check/CheckForm";
 import { sadangNow } from "@/lib/citydata";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { Conversion, MyDocs, SelAnswer } from "./BrowserRecords";
 import { byId, data, mapPoints, shops, STATUS, unknownReason, verdict } from "@/lib/shops";
 import s from "./gu.module.css";
@@ -27,10 +29,21 @@ function ruleLine(st: string): { art: string; text: string } | null {
   return null;
 }
 
+/** 시연용 예시 가게(web: src/data/sample-filed-shops.json) — 없거나 깨져 있으면 0곳 */
+async function sampleCounts(): Promise<{ filed: number; intent: number }> {
+  try {
+    const j = JSON.parse(await readFile(path.join(process.cwd(), "src", "data", "sample-filed-shops.json"), "utf-8")) as { shops?: { status?: string }[] };
+    const list = Array.isArray(j.shops) ? j.shops : [];
+    return { filed: list.filter((x) => x.status === "filed").length, intent: list.filter((x) => x.status === "intent").length };
+  } catch {
+    return { filed: 0, intent: 0 };
+  }
+}
+
 export default async function GuPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
   const { shop: shopQ } = await searchParams;
   const sel = byId.get(shopQ ?? "") ?? byId.get(DEMO[0].id)!;
-  const now = await sadangNow();
+  const [now, sample] = await Promise.all([sadangNow(), sampleCounts()]);
   const c = data.counts;
   const unclear = shops.filter((x) => x.st === "unknown" || x.st === "limit23est");
 
@@ -65,8 +78,8 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
       </div>
 
       {/* ③ 신고 전환 현황 */}
-      <h2 className={s.h2}><span className={s.no}>3</span> 신고 전환 현황 <span className="muted">— 시연: 이 브라우저에서 만든 기록</span></h2>
-      <Conversion />
+      <h2 className={s.h2}><span className={s.no}>3</span> 신고 전환 현황 <span className="muted">— 시연용 예시 + 이 브라우저 기록</span></h2>
+      <Conversion sample={sample} />
 
       {/* ① 판정 지도 — 그 가게 강조 */}
       <h2 className={s.h2} id="map"><span className={s.no}>4</span> 판정 지도</h2>
