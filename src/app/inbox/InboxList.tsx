@@ -33,7 +33,7 @@ export default function InboxList() {
               const rec = shops.find((y) => y.shopId === x.shopId)?.rec;
               return (
                 <li key={x.id} className={s.card} data-kind={x.kind} data-read={x.read ? "1" : "0"} data-testid="inbox-card">
-                  <p className={s.kind}><Icon name={x.kind === "daily" ? "doc" : "clock"} />{x.title}{!x.read && <span className={s.new}>새 알림</span>}</p>
+                  <p className={s.kind}><Icon name={x.kind === "daily" ? "doc" : x.kind === "live" ? "table" : "clock"} />{x.title}{!x.read && <span className={s.new}>새 알림</span>}</p>
                   {(many || x.name) && <p className={s.shop}>{x.name}</p>}
                   <p className={s.body}>{x.kind === "daily" && rec ? briefBody(rec) : x.body}</p>
                   {x.kind === "daily" && (
@@ -41,7 +41,7 @@ export default function InboxList() {
                       <Icon name="doc" />상세 보고서
                     </Link>
                   )}
-                  {x.kind === "close" && <Link className={`${o.btn} ${o.primary}`} href={`/shop/${encodeURIComponent(x.shopId)}/live`} data-testid="radar-link">골목 레이더</Link>}
+                  {(x.kind === "close" || x.kind === "live") && <Link className={`${o.btn} ${o.primary}`} href={`/shop/${encodeURIComponent(x.shopId)}/live`} data-testid="radar-link">골목 레이더</Link>}
                 </li>
               );
             })}
