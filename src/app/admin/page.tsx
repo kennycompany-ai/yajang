@@ -1,21 +1,34 @@
 import Link from "next/link";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
-import { isAdminRequest } from "@/lib/admin";
+import { cookies } from "next/headers";
+import { ADMIN_COOKIE, adminConfigured, isAdminCookie } from "@/lib/admin";
 import { BASEMAPS, getSettings, vworldKey, type Basemap } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "관리자 · 지도 설정 — 야장 길잡이", robots: { index: false } };
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; err?: string }> }) {
-  if (!isAdminRequest(await headers())) notFound(); // VPN 직접 접속이 아니면 없는 페이지
-  const { saved, err } = await searchParams;
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; err?: string; fail?: string; wait?: string }> }) {
+  const { saved, err, fail, wait } = await searchParams;
+  if (!isAdminCookie((await cookies()).get(ADMIN_COOKIE)?.value)) {
+    return (
+      <main className="wrap">
+        <h1>관리자 로그인</h1>
+        {!adminConfigured() ? <p className="card">관리자 비밀번호가 설정되지 않아 관리자 기능이 닫혀 있습니다.</p> : (
+          <form method="post" action="/api/admin/login" className="card">
+            {fail && <p role="alert">비밀번호가 맞지 않습니다.</p>}
+            {wait && <p role="alert">시도가 너무 많습니다 — 1분 뒤에 다시 해 주세요.</p>}
+            <label style={{ display: "block", padding: "8px 0" }}>비밀번호 <input type="password" name="password" autoComplete="current-password" required /></label>
+            <button type="submit">로그인</button>
+          </form>
+        )}
+        <p><Link href="/">지도로 돌아가기 →</Link></p>
+      </main>
+    );
+  }
   const s = await getSettings();
   const hasKey = !!vworldKey();
   return (
     <main className="wrap">
       <h1>관리자 · 지도 설정</h1>
-      <p className="muted">이 화면은 VPN(내부망)에서만 열립니다. 공개 주소에서는 보이지 않습니다.</p>
       <p className="lead">지도 화면을 처음 열 때 보일 바탕지도를 고릅니다. 이용자는 지도 위 버튼으로 언제든 바꿀 수 있습니다.</p>
       {saved && <p className="card">저장했습니다.</p>}
       {err && <p className="card">저장하지 못했습니다 — 다시 골라 주세요.</p>}
@@ -31,7 +44,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <button type="submit">저장</button>
       </form>
       {s.updatedAt && <p className="muted">마지막 변경: {new Date(s.updatedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</p>}
-      <p><Link href="/map">지도 보기 →</Link></p>
+      <p><Link href="/">지도 보기 →</Link></p>
+      <form method="post" action="/api/admin/logout"><button type="submit">로그아웃</button></form>
     </main>
   );
 }
