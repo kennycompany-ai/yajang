@@ -48,7 +48,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
           <h1 className={s.title}>{shop.name}</h1>
           <dl className={s.meta}>
             <div><dt>날짜</dt><dd>{dateLabel}</dd></div>
-            <div><dt>보고서 번호</dt><dd className={s.no}>{no}</dd></div>
+            <div className={s.noRow}><dt>보고서 번호</dt><dd className={s.no}>{no}</dd></div>
             <div><dt>오늘</dt><dd><DailyDay shopId={shop.id} date={date} /></dd></div>
           </dl>
           <p className={s.addr}>{shop.addr}</p>
@@ -59,7 +59,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
           <h2>① 오늘 밤 바깥 영업 날씨 <Src k={[]} calc={`기상청 단기예보(공공데이터포털 VilageFcstInfoService_2.0) · 격자 ${wx ? `${wx.nx},${wx.ny}` : "—"} · ${wx?.base ?? "—"} · 판단 기준: ${WEATHER_RULE}`} /></h2>
           {wx ? (
             <>
-              <p className={s.big} data-level={wx.level}><b>{wx.level === "좋음" ? "바깥 자리 좋음" : wx.level === "보통" ? "바깥 자리 보통" : "바깥 자리 권하지 않음"}</b> — {wx.reason}</p>
+              <p className={s.big} data-level={wx.level}><b>{wx.level === "좋음" ? "바깥 자리 좋음" : wx.level === "보통" ? "바깥 자리 보통" : "바깥 자리 권하지 않음"}</b><span className={s.sub}>{wx.reason}</span></p>
               <table className={s.tbl}>
                 <thead><tr><th>시각</th><th>기온</th><th>강수확률</th><th>바람</th></tr></thead>
                 <tbody>
@@ -76,11 +76,11 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
         <section className={s.sec} data-sec="close">
           <h2>② 정리 시각 <Src k="ordinance" /></h2>
           {al ? (
-            <p className={s.big}><b>{korTime(al.stop)}부터 바깥 영업 금지{al.est ? "(추정)" : ""}</b> · {korTime(al.alert)}에 「30분 뒤 종료」 알림</p>
+            <p className={s.big}><b>{korTime(al.stop)}부터 바깥 영업 금지{al.est ? "(추정)" : ""}</b><span className={s.sub}>{korTime(al.alert)}에 「30분 뒤 종료」 알림</span></p>
           ) : noLimit ? (
-            <p className={s.big}><b>조례상 바깥 영업 금지 시각 없음</b> — 알림 없음</p>
+            <p className={s.big}><b>조례상 바깥 영업 금지 시각 없음</b><span className={s.sub}>알림 없음</span></p>
           ) : (
-            <p className={s.big}><b>구청에 확인</b> — {vd.head}</p>
+            <p className={s.big}><b>구청에 확인</b><span className={s.sub}>{vd.head}</span></p>
           )}
           <p className={s.small}>{vd.basis}</p>
         </section>
@@ -90,7 +90,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
           {cr ? (
             <>
               <p className={s.small} data-testid="crowd-place">{cr.place} 근처 · {distText(cr.m)}</p>
-              <p className={s.big}><b>{cr.area} 지금 「{cr.lvl}」</b> · {man(cr.min)}~{man(cr.max)} 명 ({cr.time.slice(11)} 기준)</p>
+              <p className={s.big}><b>{cr.area} 지금 「{cr.lvl}」</b><span className={s.sub}>{man(cr.min)}~{man(cr.max)}명 · {cr.time.slice(11)} 기준</span></p>
               {night.length > 0 && (
                 <div className={s.curve} role="img" aria-label={`${cr.area} 오늘 밤 인구 예측 곡선`}>
                   {night.map((f) => (

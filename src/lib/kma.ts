@@ -51,10 +51,10 @@ export function judge(rows: NightRow[]): { level: Night["level"]; reason: string
   const maxW = Math.max(...rows.map((r) => r.wsd ?? 0));
   if (rain) return { level: "권하지 않음", reason: `${rain.t}시 ${PTY[rain.pty] ?? "비"} 예보` };
   if (maxPop >= 60) return { level: "권하지 않음", reason: `강수확률 최고 ${maxPop}%` };
-  if (minT < 0) return { level: "권하지 않음", reason: `밤 최저 ${minT}℃ — 영하` };
+  if (minT < 0) return { level: "권하지 않음", reason: `밤 최저 ${minT}℃ · 영하` };
   if (maxW >= 9) return { level: "권하지 않음", reason: `바람 최고 ${maxW}m/s` };
   if (maxPop >= 30) return { level: "보통", reason: `강수확률 최고 ${maxPop}%` };
-  if (minT < 10) return { level: "보통", reason: `밤 최저 ${minT}℃ — 쌀쌀해요` };
+  if (minT < 10) return { level: "보통", reason: `밤 최저 ${minT}℃ · 쌀쌀해요` };
   if (maxW >= 5) return { level: "보통", reason: `바람 최고 ${maxW}m/s` };
   return { level: "좋음", reason: `비 예보 없음 · 밤 최저 ${minT}℃` };
 }

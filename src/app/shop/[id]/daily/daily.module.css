@@ -9,7 +9,8 @@
 .meta div { min-width: 0; }
 .meta dt { font-size: 13px; color: var(--ink-3); }
 .meta dd { margin: 0; font-weight: 700; }
-.no { font-variant-numeric: tabular-nums; letter-spacing: .02em; overflow-wrap: anywhere; }
+.noRow { grid-column: 1 / -1; }
+.no { font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap; font-size: clamp(15px, 4.4vw, 17px); }
 .addr { margin: 6px 0 0; font-size: 15px; color: var(--ink-2); }
 .note { margin: 8px 0 0; padding: 8px 10px; background: var(--paper-2); font-size: 15px; }
 .sec { border-bottom: 1px solid var(--rule); padding: 12px 0; break-inside: avoid; }
@@ -17,6 +18,8 @@
 .big { font-size: 19px; margin: 0 0 6px; }
 .big[data-level="권하지 않음"] b { color: #a4161a; }
 .big[data-level="좋음"] b { color: #186158; }
+.big b { display: block; }
+.sub { display: block; font-size: 17px; color: var(--ink-2); margin-top: 2px; }
 .small { font-size: 15px; color: var(--ink-2); margin: 4px 0 0; }
 .empty { margin: 0; padding: 10px 12px; border: 1px dashed var(--rule); color: var(--ink-2); }
 .tbl { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -35,7 +38,7 @@
 .checks svg { width: 22px; height: 22px; flex: none; margin-top: 3px; }
 .checks li[data-mark="no"] { color: #a4161a; }
 .checks li[data-mark="ok"] { color: #186158; }
-.foot { padding-top: 10px; font-size: 13px; color: var(--ink-3); }
+.foot { padding-top: 10px; padding-bottom: 4px; font-size: 13px; color: var(--ink-3); }
 .foot p { margin: 2px 0; }
 @media (max-width: 420px) { .bl { display: none; } }
 @media print {
