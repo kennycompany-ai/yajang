@@ -34,3 +34,26 @@
 .more { margin: 14px 0; border: 1px solid var(--rule); padding: 8px 12px; background: #fff; }
 .more > summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .note { margin: 16px 0; padding: 10px 12px; background: var(--paper-2); word-break: keep-all; }
+
+/* ── 서류 확인 한 화면 (T-205) — 위 요약 띠(오른쪽 번호 입력) · 아래 2열 ── */
+.wide { max-width: 1280px; padding-top: 12px; }
+.band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: 16px; align-items: start; padding: 12px 16px; background: #fff; border: 1.5px solid var(--ink); }
+.bandMain > * { margin: 0 0 4px; }
+.bandName { font-size: 24px; margin: 0; }
+.bandLine { color: var(--ink-2); word-break: keep-all; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px !important; }
+.badges span { padding: 2px 10px; border: 1px solid var(--rule); font-weight: 800; font-variant-numeric: tabular-nums; }
+.badges [data-m="x"] { border-color: #b3261e; background: #fdf1f0; color: #8f1d17; }
+.badges [data-m="warn"] { border-color: #a86f00; background: #fdf6e6; color: #6b4600; }
+.badges [data-m="ok"] { border-color: #2a9d8f; color: #186158; }
+.links { font-size: .92em; }
+.bandForm form { margin: 0; padding: 12px; max-width: none; }
+.bandForm form p { display: none; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.cols .h2 { margin: 16px 0 8px; }
+.item { padding: 8px 12px; }
+.val { margin: 2px 0 4px; }
+.why > summary { cursor: pointer; font-size: .9em; font-weight: 700; color: var(--ink-2); min-height: 28px; }
+@media (max-width: 860px) {
+  .band, .cols { grid-template-columns: 1fr; }
+}

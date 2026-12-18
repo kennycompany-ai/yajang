@@ -1,6 +1,6 @@
-// 자치구 화면 (5.4판 §5 · 시연 6장 흐름, T-159 §7 정신 — 결론 먼저·표는 접기·숫자 한 줄)
+// 자치구 화면 (5.4판 §5 · 6장 흐름, T-159 §7 정신 — 결론 먼저·표는 접기·숫자 한 줄)
 // 흐름 (T-159 §8): ① 문서확인번호로 서류 확인 → ② 조례 → 규칙 확인 → ③ 신고 전환 현황 → ④ 판정 지도(그 가게 강조)·판정 근거
-// ?shop={id} 로 들어오면 그 가게를 강조한다. 없으면 시연 가게(명문삼겹살).
+// ?shop={id} 로 들어오면 그 가게를 강조한다. 없으면 예시 가게(명문삼겹살).
 import Link from "next/link";
 import "./stack.css";
 import ShopMap from "@/components/ShopMap";
@@ -10,6 +10,7 @@ import { sadangNow } from "@/lib/citydata";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { Conversion, MyDocs, SelAnswer } from "./BrowserRecords";
+import { FiledCount, SourcesModal, Tabs } from "./GuTabs";
 import { byId, data, mapPoints, shops, STATUS, unknownReason, verdict } from "@/lib/shops";
 import s from "./gu.module.css";
 
@@ -29,7 +30,7 @@ function ruleLine(st: string): { art: string; text: string } | null {
   return null;
 }
 
-/** 시연용 예시 가게(web: src/data/sample-filed-shops.json) — 없거나 깨져 있으면 0곳 */
+/** 예시 가게(web: src/data/sample-filed-shops.json) — 없거나 깨져 있으면 0곳 */
 async function sampleCounts(): Promise<{ filed: number; intent: number }> {
   try {
     const j = JSON.parse(await readFile(path.join(process.cwd(), "src", "data", "sample-filed-shops.json"), "utf-8")) as { shops?: { status?: string }[] };
@@ -51,104 +52,69 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
   const rule = ruleLine(sel.st);
   const selUrl = (id: string) => `/gu?shop=${encodeURIComponent(id)}#map`;
 
+  const filedSample = sample.filed;
+  const legend = (["limit23", "free", "limit23est", "unknown"] as const).filter((k) => (c[k] ?? 0) > 0);
+  const legendLabel = (k: string) => (k === "limit23est" ? "확인 필요" : STATUS[k as keyof typeof STATUS].short);
+
   return (
-    <main className="wrap">
-      <h1>달빛야장 상권 점검 — 예시: 사당오락 (관악구 남현동)</h1>
-      <p className={s.concl}>
-        영업 음식점 <b>{data.total}곳</b> 중 <b className={s.red}>{c.limit23}곳</b>은 밤 11시부터 바깥 영업 금지 자리입니다.
-      </p>
-
-      {/* ① 문서확인번호로 서류 확인 */}
-      <h2 className={s.h2}><span className={s.no}>1</span> 문서확인번호로 서류 확인</h2>
-      <CheckForm />
-      <MyDocs />
-
-      <div className="grid2">
-        <div className="card"><div className="muted">영업 중 일반음식점</div><div className="stat">{data.total}</div></div>
-        <div className="card"><div className="muted">23시부터 금지 자리</div><div className="stat">{c.limit23}</div><div className="muted">일반주거지역</div></div>
-        <div className="card"><div className="muted">조례상 시간 제한 없음</div><div className="stat">{c.free}</div><div className="muted">상업·준주거</div></div>
-        {(c.unknown ?? 0) + (c.limit23est ?? 0) > 0 && <div className="card"><div className="muted">확인 필요</div><div className="stat">{(c.unknown ?? 0) + (c.limit23est ?? 0)}</div><div className="muted">용도지역 못 받음</div></div>}
-      </div>
-
-      {/* ② 조례 → 규칙 확인 */}
-      <h2 className={s.h2}><span className={s.no}>2</span> 조례 → 규칙 확인</h2>
-      <div className="card">
-        <p>AI가 조례 조문에서 구역·시간·조건을 판정 규칙으로 뽑고, 담당자가 원문과 나란히 놓고 확인합니다. 판정은 확인된 규칙으로 코드가 해서 같은 서류엔 같은 답이 나옵니다.</p>
-        <div className="row"><Link className="btn go" href="/gu/rules">조례 → 규칙 확인 화면</Link></div>
-      </div>
-
-      {/* ③ 신고 전환 현황 */}
-      <h2 className={s.h2}><span className={s.no}>3</span> 신고 전환 현황 </h2>
-      <Conversion sample={sample} />
-
-      {/* ① 판정 지도 — 그 가게 강조 */}
-      <h2 className={s.h2} id="map"><span className={s.no}>4</span> 판정 지도</h2>
-      <div className={s.pick} aria-label="가게 고르기">
-        <span className="muted">가게:</span>
-        {DEMO.map((d) => (
-          <Link key={d.id} href={selUrl(d.id)} className={d.id === sel.id ? s.on : s.off} aria-current={d.id === sel.id ? "true" : undefined}>{d.n}</Link>
-        ))}
-      </div>
-      <div className="legend">
-        {(["limit23", "free", "limit23est", "unknown"] as const).map((k) => (
-          <span key={k}>{STATUS[k].short}</span>
-        ))}
-      </div>
-      <ShopMap
-        points={mapPoints()}
-        center={[sel.lat, sel.lon]}
-        zoom={17}
-        focus={[sel.id]}
-      />
-
-      {/* ② 판정 근거 한 장면 */}
-      <h3 className={s.h3}>판정 근거 — {sel.name}</h3>
-      <div className="card" id="basis" data-shop={sel.id}>
-        <ol className={s.chain}>
-          <li><span className="muted">가게 자리 용도지역</span><b>{sel.zones.length ? sel.zones.join(" · ") : "확인 필요"}</b></li>
-          <li><span className="muted">{rule ? rule.art : "조례"}</span><b>{rule ? rule.text : unknownReason(sel)}</b></li>
-          <li><span className="muted">판정</span><b className={sel.st === "free" ? s.green : s.red}>{v.head}</b></li>
-        </ol>
-        <p className="muted">
-          사장님 체크(이 브라우저): <SelAnswer shopId={sel.id} /> · <Link href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 사장님 화면</Link> · <Link href="/gu/rules">조례 → 규칙 확인</Link>
-        </p>
-        <details>
-          <summary>관악구 조례 조문 원문</summary>
-          <div className="quote">{data.ordin.art5}</div>
-          <div className="quote">{data.ordin.art4}</div>
-          <p className="muted"><a href={data.ordin.url} target="_blank" rel="noreferrer">{data.ordin.name}</a> ({data.ordin.no}, {data.ordin.promulgated})</p>
-        </details>
-      </div>
-
-      <div className="card">
-        <div className="row">
-          <b>지금 사당역 인파</b>
-          <span className="muted">서울시 실시간 도시데이터 · {now.live ? "방금 조회" : now.note}</span>
+    <main className={s.dash} data-testid="gu-dash">
+      <section className={s.mapPane} aria-label="판정 지도">
+        <div className={s.mapBox}>
+          <ShopMap points={mapPoints()} center={[sel.lat, sel.lon]} zoom={17} focus={[sel.id]} link="gu" />
         </div>
-        <p>{now.min.toLocaleString()}~{now.max.toLocaleString()}명 · {now.lvl}</p>
-        <p className="muted">관측 기준 {now.time} · 사당역 일대 지표이며 남현동 가게별 손님 수가 아닙니다.</p>
-      </div>
+        <div className={s.legendOv}>
+          <b>사당오락 · 관악구 남현동</b>
+          {legend.map((k) => <span key={k}><i style={{ background: STATUS[k].color }} />{legendLabel(k)}</span>)}
+          <span className={s.legendHint}>가게 점을 누르면 오른쪽에 판정 근거</span>
+        </div>
+      </section>
 
+      <aside className={s.panel} aria-label="구청 확인">
+        <h1 className={s.title}>야장 서류 확인 · 판정 지도</h1>
+        <CheckForm />
 
-      {unclear.length === 0 ? <p className="muted">남현동 {data.total}곳 모두 용도지역 확인됨</p> : (
-        <details className="card">
-          <summary>확인 필요 {unclear.length}곳 — 숨기지 않고 사유를 보여 줍니다</summary>
-          <table className="stack">
-            <thead><tr><th>가게</th><th>지번</th><th>사유</th></tr></thead>
-            <tbody>
-              {unclear.map((x) => (
-                <tr key={x.id}>
-                  <td data-th="가게"><Link href={selUrl(x.id)}>{x.name}</Link>{x.st === "limit23est" && <div className="muted">23시 금지로 추정</div>}</td>
-                  <td data-th="지번">{x.jibun.replace("서울특별시 관악구 ", "")}</td>
-                  <td data-th="사유" className="muted">{x.st === "limit23est" ? `용도지역 못 받음 · 주변 구분 「${x.surr}」으로 추정` : unknownReason(x)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
+        <ul className={s.stats} data-testid="gu-stats">
+          <li><span>영업 음식점</span><b>{data.total}</b></li>
+          <li><span>23시부터 금지</span><b className={s.red}>{c.limit23}</b></li>
+          <li><span>시간 제한 없음</span><b className={s.green}>{c.free}</b></li>
+          <li><span>신고 완료</span><b data-k="filed-stat"><FiledCount sample={filedSample} /></b></li>
+        </ul>
 
-      <Sources />
+        <section className={s.basis} id="basis" data-shop={sel.id}>
+          <div className={s.basisHead}>
+            <b>판정 근거 — {sel.name}</b>
+            <span className={s.pick}>{DEMO.map((d) => <Link key={d.id} href={selUrl(d.id)} className={d.id === sel.id ? s.on : s.off} aria-current={d.id === sel.id ? "true" : undefined}>{d.n}</Link>)}</span>
+          </div>
+          <ol className={s.chain}>
+            <li><span className="muted">용도지역</span><b>{sel.zones.length ? sel.zones.join(" · ") : "확인 필요"}</b></li>
+            <li><span className="muted">{rule ? rule.art : "조례"}</span><b>{rule ? rule.text : unknownReason(sel)}</b></li>
+            <li><span className="muted">판정</span><b className={sel.st === "free" ? s.green : s.red}>{v.head}</b></li>
+          </ol>
+          <p className={s.small}>사장님 체크(이 브라우저): <SelAnswer shopId={sel.id} /> · <Link href={`/shop/${encodeURIComponent(sel.id)}`}>사장님 화면</Link></p>
+        </section>
+
+        <Tabs tabs={[
+          { k: "docs", label: "최근 들어온 서류", body: <MyDocs /> },
+          { k: "conv", label: "신고 전환", body: <Conversion sample={sample} /> },
+          { k: "rules", label: "조례 규칙", body: (
+            <div className={s.rules}>
+              <p>조례 조문에서 구역·시간·조건을 판정 규칙으로 뽑고, 담당자가 원문과 나란히 놓고 확인합니다. 같은 서류엔 같은 답이 나옵니다.</p>
+              <div className="quote">{data.ordin.art5}</div>
+              <p className={s.small}><a href={data.ordin.url} target="_blank" rel="noreferrer">{data.ordin.name}</a> ({data.ordin.no}, {data.ordin.promulgated})</p>
+              <Link className="btn go" href="/gu/rules">조례 → 규칙 확인 화면</Link>
+            </div>
+          ) },
+        ]} />
+
+        <SourcesModal>
+          <div className="card">
+            <b>지금 사당역 인파</b> <span className="muted">서울시 실시간 도시데이터 · {now.live ? "방금 조회" : now.note}</span>
+            <p>{now.min.toLocaleString()}~{now.max.toLocaleString()}명 · {now.lvl} <span className="muted">(관측 {now.time} · 사당역 일대, 가게별 손님 수 아님)</span></p>
+          </div>
+          {unclear.length > 0 && <p className="muted">확인 필요 {unclear.length}곳 — 용도지역을 받지 못한 자리입니다.</p>}
+          <Sources />
+        </SourcesModal>
+      </aside>
     </main>
   );
 }
