@@ -786,7 +786,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               {detail.current.has(sel.id) && (
                 <ActionBar sticky
                   primary={{ label: "가게 밖 영업 할래요 → 할 일 보기", href: `/shop/${encodeURIComponent(sel.id)}/ask` }}
-                  secondary={{ label: "안 할래요", post: "/api/checkin", fields: { shopId: sel.id, kind: "no" } }} />
+                  secondary={{ label: "안 할래요", href: `/shop/${encodeURIComponent(sel.id)}/go?kind=no` }} />
               )}
             </>
           )}

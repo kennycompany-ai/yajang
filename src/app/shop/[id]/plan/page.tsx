@@ -158,7 +158,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       </div>
 
       </More>
-      <DocCode shopId={shop.id} area={lay.none ? 0 : Math.round(lay.area * 10) / 10} />
+      <DocCode shopId={shop.id} area={lay.none ? 0 : Math.round(lay.area * 10) / 10} name={shop.name} save />
       <p className="foot-disc">참고용 도면이에요. 측량 결과·허가 범위가 아니고, 최종 결정은 구청이 해요.</p>
       <ActionBar primary={{ label: "인쇄 / PDF 저장", print: true, icon: "print" }} />
       </OwnerPage>

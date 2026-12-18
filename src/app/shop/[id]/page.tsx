@@ -5,6 +5,7 @@ import Checklist, { type Mark } from "@/components/Checklist";
 import OwnerVerdict, { type TimeKind } from "@/components/OwnerVerdict";
 import { ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerPage, TaskCard } from "@/components/owner";
 import { TEL } from "@/lib/contacts";
+import OwnerClear from "@/components/OwnerClear";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
 import { byId, data, mapPoints, shops, verdict } from "@/lib/shops";
 
@@ -91,9 +92,10 @@ export default async function ShopPage({
         </More>
 
         <OwnerFoot>참고용이에요. 최종 결정은 구청이 해요.</OwnerFoot>
+        <OwnerClear />
         <ActionBar
           primary={{ label: "가게 밖 영업 할래요 → 할 일 보기", href: `/shop/${enc}/ask` }}
-          secondary={{ label: "안 할래요", post: "/api/checkin", fields: { shopId: s.id, kind: "no" } }} />
+          secondary={{ label: "안 할래요", href: `/shop/${enc}/go?kind=no` }} />
       </OwnerPage>
     </main>
   );
