@@ -616,7 +616,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       if (c) feats.push({ type: "Feature", properties: { id: shopId, f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
     const ids = feats.map((f) => f.properties!.id as string);
-    m.setFilter("shop", ["!", ["in", ["get", "id"], ["literal", ids]]]);
+    // 표시한 가게는 원래 점을 투명하게(빼면 검색·누르기로 고를 수 없다 — T-223) — 네모·원만 보인다
+    const hide: ML.ExpressionSpecification = ["case", ["in", ["get", "id"], ["literal", ids]], 0, 1];
+    m.setPaintProperty("shop", "circle-opacity", hide);
+    m.setPaintProperty("shop", "circle-stroke-opacity", hide);
     const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: feats };
     const src = m.getSource("marks") as ML.GeoJSONSource | undefined;
     if (src) { src.setData(data); return; }
