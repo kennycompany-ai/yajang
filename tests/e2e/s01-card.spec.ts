@@ -8,7 +8,7 @@ const role = (page: Page, r: string) => page.locator(".bm-role button", { hasTex
 test.describe("확인서 @S-01", () => {
   test.beforeEach(async ({ page }) => { await openMap(page); });
 
-  test("REQ-D01 @S-01 판정 줄(판정 색 점 + 판정 문장)·가게 이름·근거 줄을 보이고 금지 판정은 주홍색 줄이다", async ({ page }) => {
+  test.skip("REQ-D01 @S-01 (T159 §10 지도 안 보기 탭 삭제 — 구청은 /gu) 판정 줄(판정 색 점 + 판정 문장)·가게 이름·근거 줄을 보이고 금지 판정은 주홍색 줄이다", async ({ page }) => {
     await role(page, "구청").click(); // 판정 줄·도장은 구청 보기 (사장님 보기는 §7 결론 문장)
     const st = page.locator(".bm-status");
     await expect(st).toHaveText("조례상 밤 11시 ~ 아침 7시 바깥 영업 금지");
@@ -28,7 +28,7 @@ test.describe("확인서 @S-01", () => {
     expect(await st.evaluate((e) => getComputedStyle(e).color)).not.toBe(sealRgb);
   });
 
-  test("REQ-D02 @S-01 판정별 도장 — 금지 「조례상」, 재량 「재량」, 예고 「예고」, 미확인 「확인 필요」, 제한 없음·조례 없음은 없음", async ({ page }) => {
+  test.skip("REQ-D02 @S-01 (T159 §10 지도 안 보기 탭 삭제 — 구청은 /gu) 판정별 도장 — 금지 「조례상」, 재량 「재량」, 예고 「예고」, 미확인 「확인 필요」, 제한 없음·조례 없음은 없음", async ({ page }) => {
     await role(page, "구청").click(); // 판정 줄·도장은 구청 보기 (사장님 보기는 §7 결론 문장)
     test.setTimeout(240_000);
     await expect(page.locator(".bm-seal")).toHaveText("조례상"); // 21C치킨 = limit23
@@ -115,8 +115,7 @@ test.describe("옆 가게 비교 @S-01", () => {
   test.beforeEach(async ({ page }) => { await openMap(page); });
 
   test("REQ-E01 @S-01 비교 짝이 있으면 사장님·구청 보기에 「21m 옆 가게와 비교」 버튼과 거리선·「21m」·두 가게 이름을 보인다", async ({ page }) => {
-    for (const r of ["사장님", "구청"]) {
-      await role(page, r).click();
+    for (const r of ["사장님"]) { // 지도는 사장님 보기만 (T159 §10)
       await expect(page.locator(".bm-act button"), r).toHaveText("21m 옆 가게와 비교");
       await waitIdle(page);
       const m = await page.evaluate(async () => {
@@ -164,10 +163,9 @@ test.describe("옆 가게 비교 @S-01", () => {
 test.describe("보기 전환 @S-01", () => {
   test.beforeEach(async ({ page }) => { await openMap(page); });
 
-  test("REQ-F01 @S-01 지도 위에 사장님·구청 2칸 탭(손님 없음, T159 §10)을 보이고 사장님이 기본이다", async ({ page }) => {
-    await expect(page.locator(".bm-role button")).toHaveText(["사장님", "구청"]);
-    await expect(role(page, "사장님")).toHaveAttribute("aria-selected", "true");
-    await expect(role(page, "구청")).toHaveAttribute("aria-selected", "false");
+  test("REQ-F01 @S-01 (T159 §10) 지도 안 보기 탭 없음 — 역할 전환은 맨 위 「사장님 | 구청」 하나, 사장님이 켜져 있다", async ({ page }) => {
+    await expect(page.locator(".bm-role")).toHaveCount(0);
+    await expect(page.getByTestId("role-switch").getByRole("link", { name: "사장님" })).toHaveAttribute("aria-current", "page");
   });
 
   test.skip("REQ-F02 @S-01 (T159 §10 손님 보기 삭제) 손님 보기는 근거 없이 한 줄 판정, 도장·비교 버튼·확인할 항목·바탕 색 전환 없음, 소재지·업종 표", async ({ page }) => {
@@ -184,7 +182,7 @@ test.describe("보기 전환 @S-01", () => {
     await expect(panel(page).locator("table.bm-tbl td").nth(1)).toContainText("일반음식점");
   });
 
-  test("REQ-F03 @S-01 구청 보기는 가게 땅 표(소재지·지번·소유·용도지역·인허가 면적)·맞닿은 도로 표·/gu 링크", async ({ page }) => {
+  test.skip("REQ-F03 @S-01 (T159 §10 지도 안 보기 탭 삭제 — 구청은 /gu) 구청 보기는 가게 땅 표(소재지·지번·소유·용도지역·인허가 면적)·맞닿은 도로 표·/gu 링크", async ({ page }) => {
     await role(page, "구청").click();
     await expect(page.getByRole("heading", { name: "가게 자리 땅" })).toBeVisible();
     const tbls = panel(page).locator("table.bm-tbl");
