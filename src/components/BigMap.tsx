@@ -204,6 +204,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     const h = document.querySelector("header") as HTMLElement | null;
     if (h) setTop(h.offsetHeight);
     let map: ML.Map | undefined;
+    // 받는 중에 화면이 바뀌거나 개발 모드가 두 번 붙이면(앞의 것 정리) 앞의 것은 지도를 만들지 않는다 — 지도 2개가 겹쳐 네모·원이 안 보이던 문제
+    let dead = false;
     (async () => {
       // 첫 화면에 꼭 필요한 작은 파일만 한꺼번에 받는다. 공원·물·역·구 경계(수백 KB)는 지도가 뜬 뒤 받는다(loadExtras).
       const [st, colors, gl, dal] = await Promise.all([
@@ -218,7 +220,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       const maplibregl = await import("maplibre-gl");
       // 번들러가 worker 상대경로를 못 찾아서, public 에 둔 같은 버전 worker 를 지정 (maplibre-gl 6.22.0)
       maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
-      if (!el.current) return;
+      if (!el.current || dead) return;
       const origin = window.location.origin;
       // 사장님↔구청 전환 뒤 돌아와도 보던 자리 그대로 (이 탭에만 저장)
       let cam0: { c: [number, number]; z: number } | null = null;
@@ -514,7 +516,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       });
     })();
     // 다른 화면으로 갈 때 지도 정리는 다음 틈에 — 화면 전환이 먼저 그려지게 (T-221)
-    return () => { const mm = map; mapRef.current = null; setTimeout(() => mm?.remove(), 0); };
+    return () => { dead = true; const mm = map; mapRef.current = null; setTimeout(() => mm?.remove(), 0); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
