@@ -1,5 +1,6 @@
 "use client";
 // 내 가게 목록 — owner-store 의 yj.v1.shop.* 전부. 알림 켠 가게는 이 화면이 열려 있는 동안 가게마다 영업일 기준으로 예약.
+import Link from "next/link";
 import { useEffect } from "react";
 import { ActionBar, Icon, ownerStyles as o } from "@/components/owner";
 import { kindOf, type ShopRecord } from "@/lib/owner-store";
@@ -65,7 +66,7 @@ export default function MineList({ briefs }: { briefs: Record<string, Brief> }) 
                 {k && k !== "no" && (
                   <p className={s.alarm} data-testid="mine-alarm"><Icon name="clock" />{k === "yes_filed" ? alarmLine(rec, b) : "신고를 마치면 알림을 켤 수 있어요"}</p>
                 )}
-                <a className={o.btn} href={k ? `${base}/report` : base}>이어 하기</a>
+                <Link className={o.btn} href={k ? `${base}/report` : base}>이어 하기</Link>
               </li>
             );
           })}

@@ -1,5 +1,6 @@
 "use client";
 // 사장님 가게 정보 입력 — 큰 버튼 선택식, 브라우저에만 저장 (T-169). 구이를 고르면 바로 바깥 조리 경고.
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ownerStyles as o, Signal, Signals } from "@/components/owner";
 import { answer, EMPTY_INFO, readShop, saveInfo } from "@/lib/owner-store";
@@ -7,6 +8,7 @@ import { CLOSE_OPTS, DAYS, hourText, MENU_TYPES, OPEN_OPTS, TABLE_OPTS, type Day
 import s from "./profile.module.css";
 
 export default function ProfileForm({ shopId, next, skipIfSaved, ans }: { shopId: string; next: string; skipIfSaved: boolean; ans?: "yes_filed" | "yes_unfiled" }) {
+  const router = useRouter(); // 모달(지도 위) 안에서도 같은 흐름으로 이동
   const [p, setP] = useState<Profile>(EMPTY_INFO);
   const [loaded, setLoaded] = useState(false);
   const [err, setErr] = useState("");
@@ -14,10 +16,10 @@ export default function ProfileForm({ shopId, next, skipIfSaved, ans }: { shopId
   useEffect(() => {
     if (ans) answer(shopId, ans); // 옛 form POST(/api/checkin) 로 온 답을 이 브라우저에 기록
     const saved = readShop(shopId)?.info ?? null;
-    if (saved && skipIfSaved) { window.location.replace(next); return; }
+    if (saved && skipIfSaved) { router.replace(next); return; }
     if (saved) setP(saved);
     setLoaded(true);
-  }, [shopId, next, skipIfSaved, ans]);
+  }, [shopId, next, skipIfSaved, ans, router]);
 
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((x) => ({ ...x, [k]: v }));
   const toggle = <T extends string>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -26,7 +28,7 @@ export default function ProfileForm({ shopId, next, skipIfSaved, ans }: { shopId
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!saveInfo(shopId, p)) { setErr("이 브라우저에 저장할 수 없어요 (사생활 보호 모드 등). 보고서는 그대로 볼 수 있어요."); return; }
-    window.location.href = next;
+    router.push(next);
   }
 
   const chip = (on: boolean) => `${s.chip}${on ? ` ${s.on}` : ""}`;
