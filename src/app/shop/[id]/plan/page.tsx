@@ -57,6 +57,11 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                 </>); })()}
               </svg>
   ) : null;
+  const embed = (sp as { embed?: string }).embed === "1";
+  const embedCss = <style>{`header.top,.noprint,footer{display:none!important}body{background:#fff}main{padding:0!important;margin:0!important;max-width:none!important}figure{margin:0}figure svg{width:100%;height:auto;display:block}`}</style>;
+  if (embed && !f) {
+    return <main data-embed="1">{embedCss}{manSvg ? <figure>{manSvg}</figure> : <p style={{ padding: 16, fontSize: 15 }}>가게 앞 도로 자료가 없어 자동 도면을 그리지 않았어요 — 실측 도면을 받아 확인하세요.</p>}</main>;
+  }
   if (!f) {
     return (
       <main className={`wrap ${s.page}`}>
@@ -167,6 +172,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           </g>
         </svg>
   );
+  if (embed) return <main data-embed="1">{embedCss}<figure>{shapeSvg ?? roadSvg}</figure></main>;
   return (
     <main className={`wrap ${s.page}`}>
       <OwnerPage>
