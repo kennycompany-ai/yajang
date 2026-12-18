@@ -1,6 +1,6 @@
 // T-159 §10 사장님 기록(브라우저 저장) — 빈 상태·깨진 값·막힌 저장소에서도 안전
 import { describe, expect, it } from "vitest";
-import { addDoc, answer, clearAll, conversionOf, DOCS_KEY, kindOf, listShops, readDocs, readShop, saveInfo, setAlarm, shopKey, EMPTY_INFO } from "@/lib/owner-store";
+import { addInbox, markRead, readInbox, addDoc, answer, clearAll, conversionOf, DOCS_KEY, kindOf, listShops, readDocs, readShop, saveInfo, setAlarm, shopKey, EMPTY_INFO } from "@/lib/owner-store";
 
 function fake() {
   const m = new Map<string, string>();
@@ -66,5 +66,17 @@ describe("owner-store @S-13", () => {
     expect(conversionOf(listShops(st))).toEqual({ yes: 3, filed: 2, unfiled: 1, converted: 1 });
     expect(clearAll(st)).toBe(true);
     expect([...st.m.keys()]).toEqual(["other"]);
+  });
+  it("알림함: 가게·날짜·종류마다 한 장, 안 읽음 → 읽음", () => {
+    const st = fake();
+    const base = { shopId: ID, name: "명문삼겹살", date: "2026-12-19", title: "오늘의 가게 브리핑", body: "밤 11시 정리" };
+    expect(addInbox({ ...base, kind: "daily" }, st)).toBe(true);
+    expect(addInbox({ ...base, kind: "daily" }, st)).toBe(false);
+    addInbox({ ...base, kind: "close" }, st);
+    expect(readInbox(st).filter((x) => !x.read)).toHaveLength(2);
+    markRead("daily:" + ID + ":2026-12-19", st);
+    expect(readInbox(st).filter((x) => !x.read).map((x) => x.kind)).toEqual(["close"]);
+    markRead(undefined, st);
+    expect(readInbox(st).every((x) => x.read)).toBe(true);
   });
 });

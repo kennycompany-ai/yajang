@@ -10,3 +10,4 @@
 .state svg { width: 24px; height: 24px; flex: none; }
 .state[data-level="ok"] { color: #186158; }
 .state[data-level="ask"] { color: #8a5a00; }
+.bellRow { margin: -6px 0 10px; }
