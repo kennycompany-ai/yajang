@@ -112,6 +112,7 @@ export default async function CheckCodePage({ params }: { params: Promise<{ code
           <p className={s.bandLine}>{addr} · 바깥 <b data-k="area">{d.area > 0 ? `${d.area}㎡(약 ${pyeong(d.area)}평)` : "면적 적지 않음"}</b> · 발급 <span data-k="issued">{d.issued}</span> · 관리번호 {d.shopId}</p>
           <p className={s.badges} data-testid="check-badges">
             <span data-m="x">❌ 불가 {nx}</span><span data-m="warn">⚠ 주의 {nw}</span><span data-m="ask">⬜ 확인 {ask.length}</span><span data-m="ok">✔ 걸림 없음 {ok.length}</span>
+            {!real && <span data-m="scope" data-testid="check-scope">조례 시간·공통 항목 기준</span>}
           </p>
           <p className={s.links}>
             <Link href={`${base}/draft${d.area > 0 ? `?out=${d.area}` : ""}`}>신청서 초안</Link> · <Link href={`${base}/plan`}>참고 도면</Link> · <Link href={`/gu?shop=${encodeURIComponent(d.shopId)}`}>판정 지도</Link> · <Link href={`${base}/live`} data-testid="radar-link">골목 레이더</Link>
@@ -138,7 +139,6 @@ export default async function CheckCodePage({ params }: { params: Promise<{ code
         </section>
       </div>
 
-      {!real && <p className={s.muted}>이 가게는 상세 점검 자료(관악구 남현동 3곳) 밖이라 조례 시간·공통 칸만 보여 줍니다.</p>}
       <p className={s.note}>사전 점검 참고용이며 최종 판단은 구청이 합니다. 발급 뒤 공공데이터가 바뀌었으면 지금 값을 보여 줍니다.</p>
     </main>
   );

@@ -1,0 +1,25 @@
+/* 조례 → 규칙 시험 — 한 화면 (T-205b). 위 머리 줄 · 아래 2열(원문·초안 | 고쳐서 시험·판정), 원문은 접기 */
+.wrap { max-width: 1320px; margin: 0 auto; padding: 12px 16px 24px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border: 1.5px solid var(--ink); background: #fff; }
+.head h1 { font-size: 22px; margin: 0; }
+.head p { margin: 0; color: var(--ink-2); font-size: .92em; word-break: keep-all; flex: 1 1 360px; }
+.tabs { display: flex; gap: 6px; }
+.tabs a { font-size: 14px; padding: 6px 12px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; margin-top: 12px; }
+.box { border: 1px solid var(--ink); background: var(--paper); padding: 10px 14px; margin: 0 0 12px; }
+.box h2 { font-size: 1.02em; margin: 0 0 6px; }
+.sub { color: var(--ink-3); font-size: .88em; margin: 0 0 6px; word-break: keep-all; }
+.t { width: 100%; border-collapse: collapse; font-size: .93em; }
+.t th, .t td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--rule); vertical-align: top; word-break: keep-all; }
+.t th { color: var(--ink-3); font-weight: 600; font-size: .9em; }
+.fold > summary { cursor: pointer; font-weight: 700; font-size: .9em; color: var(--ink-2); min-height: 28px; }
+.quote { white-space: pre-wrap; border: 1px solid var(--rule); background: var(--paper-2); padding: 6px 8px; margin: 4px 0; font-size: .9em; }
+.unclear { margin: 4px 0 0; padding-left: 18px; color: var(--ink-3); font-size: .9em; }
+.form { display: grid; gap: 6px; }
+.frow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.frow input { min-width: 0; padding: 6px 8px; font: inherit; border: 1px solid var(--ink); background: #fff; }
+.frow input[name^="z"] { flex: 2 1 140px; }
+.frow input[name^="s"], .frow input[name^="e"] { flex: 0 1 80px; width: 80px; }
+.note { margin: 6px 0 0; padding: 6px 10px; background: #fdf6e6; border: 1px solid #a86f00; font-size: .88em; word-break: keep-all; }
+.foot { color: var(--ink-3); font-size: .85em; margin: 0; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
