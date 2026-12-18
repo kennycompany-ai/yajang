@@ -7,5 +7,5 @@ export default async function Step4Report({ shopId }: { shopId: string }) {
   if (!s) return null;
   const fa = s.site_area ? Number(String(s.site_area).replace(/[^0-9.]/g, "")) || null : s.scl ? Number(s.scl) || null : null;
   const onRoad = !!s.land?.roads?.length || !s.pilot; // 남현동은 맞닿은 도로 필지로, 그 밖은 도로 위로 가정
-  return <Step4Client shopId={s.id} name={s.name} addr={s.addr} gu={s.gu} kind={s.kind} fa={fa} onRoad={onRoad} />;
+  return <Step4Client shopId={s.id} name={s.name} addr={s.addr} gu={s.gu} kind={s.kind} fa={fa} onRoad={onRoad} lon={s.lon} lat={s.lat} />;
 }

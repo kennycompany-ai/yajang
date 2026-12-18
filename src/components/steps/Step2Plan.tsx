@@ -16,5 +16,5 @@ export default async function Step2Plan({ shopId }: { shopId: string }) {
   }
   // 실제 필지 모양(남현동) — T-213
   const geo = s.pilot ? planGeo(s.lon, s.lat, s.land?.geo, shops.filter((o) => o.id !== s.id).map((o) => ({ lon: o.lon, lat: o.lat, geo: o.land?.geo }))) : null;
-  return <Step2Client shopId={s.id} road={road} why={chk.ok ? null : chk.why} name={s.name} addr={s.addr} geo={geo} />;
+  return <Step2Client shopId={s.id} road={road} why={chk.ok ? null : chk.why} name={s.name} addr={s.addr} geo={geo} lon={s.lon} lat={s.lat} />;
 }
