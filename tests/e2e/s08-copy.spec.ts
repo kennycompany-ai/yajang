@@ -9,7 +9,7 @@ test.describe("기획안 정합 문구 @S-08", () => {
   });
   test("T-88 @S-08 상단 메뉴 = 「조례 → 규칙 변환(AI)」, 중구 초안 인용은 「원문에 있음」", async ({ page }) => {
     await page.goto("/gu");
-    await expect(page.locator("nav.desk").getByRole("link", { name: "조례 → 규칙 변환(AI)" })).toHaveAttribute("href", "/gu/rules");
+    await expect(page.getByTestId("role-switch").getByRole("link", { name: "구청" })).toHaveAttribute("href", "/gu"); // T159 §10 — 맨 위는 「사장님 | 구청」 전환만, 조례→규칙은 /gu 안
     await expect(page.getByText("다른 자치구 적용")).toHaveCount(0);
     await page.goto("/gu/rules");
     const draft = page.locator(".card").filter({ hasText: "② AI 추출 초안" });

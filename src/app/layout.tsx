@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
+import RoleSwitch from "@/components/RoleSwitch";
 
 export const metadata: Metadata = {
   title: "야장 길잡이",
@@ -24,19 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/" className="brand">야장 길잡이</Link>
               <span className="tagline"><span className="long">서울 가게 바깥 자리, 밤 몇 시까지인지 조례 원문으로 확인</span><span className="short">가게 바깥 자리, 밤 몇 시까지? 조례 원문으로 확인</span></span>
             </div>
-            <nav className="nav desk" aria-label="화면">
-              <Link href="/">사장님</Link>
-              <Link href="/gu">구청 확인</Link>
-              <Link href="/gu/rules" className="sub">조례 → 규칙 변환(AI)</Link>
-            </nav>
-            <details className="menu">
-              <summary>메뉴</summary>
-              <nav aria-label="화면">
-                <Link href="/">사장님</Link>
-                <Link href="/gu">구청 확인</Link>
-                <Link href="/gu/rules" className="sub">└ 조례 → 규칙 변환(AI)</Link>
-              </nav>
-            </details>
+            <RoleSwitch />
           </div>
         </header>
         {children}

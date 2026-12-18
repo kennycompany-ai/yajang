@@ -111,6 +111,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   /** 「옆 가게와 비교」 짝 — 가게 id → 비교할 가게 id */ pair?: Record<string, string>;
 }) {
   const [role, setRole] = useState<Role>("owner");
+  const [bearing, setBearing] = useState(0);
   const [cmp, setCmp] = useState<Sel | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
   /** ②줄 바깥 자리 면적 입력 — 화면 안 계산만, 가게가 바뀌면 비운다 */
@@ -183,6 +184,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       const m = new maplibregl.Map({
         container: el.current,
         center: [center[1], center[0]], zoom: initialId ? 18 : 16.5, minZoom: 9, maxZoom: 19,
+        // 북쪽 고정 (T-170) — 돌리기·기울이기 끔. 사장님이 방향을 잃지 않게
+        dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, bearing: 0,
         // 휴대폰 세로 화면에서도 서울 전체(「서울 전체 보기」)가 들어오도록 위아래를 넉넉히 — 서울 밖은 mask 가 덮는다
         maxBounds: [[126.40, 37.15], [127.55, 38.0]],
         localIdeographFontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
@@ -324,7 +327,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         },
       });
       map = m;
-      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+      m.touchZoomRotate.disableRotation();
+      m.keyboard.disableRotation();
+      m.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: false }), "bottom-right");
+      m.on("rotate", () => setBearing(m.getBearing()));
       const toSel = (f: ML.MapGeoJSONFeature): Sel => {
         const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
         return { ...(f.properties as unknown as Sel), lon, lat };
@@ -565,6 +571,11 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   return (
     <div className="bm" style={{ top }}>
       <div ref={el} className="bm-map" />
+      <button type="button" className={`bm-north${sel ? " has-sel" : ""}`} data-testid="north" aria-label="북쪽이 위 — 누르면 지도를 북쪽 위로"
+        onClick={() => mapRef.current?.resetNorthPitch()}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" style={{ transform: `rotate(${-bearing}deg)` }}><path d="M12 2l6 18-6-4-6 4z" fill="currentColor" /></svg>
+        <span>북</span>
+      </button>
       {(["tl", "tr", "bl", "br"] as const).map((k) => (
         <svg key={k} className={`bm-reg ${k}`} viewBox="0 0 18 18" aria-hidden="true"><path d="M9 0v18M0 9h18" stroke="currentColor" strokeWidth="1.5" /></svg>
       ))}
@@ -594,7 +605,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
           )}
         </div>
         <div className="bm-role" role="tablist" aria-label="보기">
-          {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+          {(["owner", "gu"] as Role[]).map((r) => ( // 손님 보기 없음 (T159 §10)
             <button key={r} role="tab" aria-selected={role === r} className={role === r ? "on" : ""} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</button>
           ))}
         </div>

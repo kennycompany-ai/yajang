@@ -61,12 +61,16 @@ test.describe("사전 점검표·야장 체크 @S-10", () => {
     await expect(ck).toContainText("자동 판정 준비 중");
   });
 
-  test("T-160 @S-10 메뉴 = 사장님·구청 확인, 조례 시각 앞 「오늘」 없음", async ({ page }) => {
+  test("T-170 @S-10 맨 위 「사장님 | 구청」 전환 — 지금 역할 표시, 누르면 그 역할 첫 화면 · 「오늘」 없음", async ({ page }) => {
     await page.goto(`/shop/${MYEONGMUN}`);
-    const nav = page.locator("nav.desk");
-    await expect(nav.getByRole("link", { name: "사장님" })).toHaveAttribute("href", "/");
-    await expect(nav.getByRole("link", { name: "구청 확인" })).toHaveAttribute("href", "/gu");
-    await expect(nav.getByRole("link", { name: "영업 금지 시각 바꿔 보기" })).toHaveCount(0);
+    const sw = page.getByTestId("role-switch");
+    await expect(sw.getByRole("link")).toHaveText(["사장님", "구청"]);
+    await expect(sw.getByRole("link", { name: "사장님" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "영업 금지 시각 바꿔 보기" })).toHaveCount(0);
+    await sw.getByRole("link", { name: "구청" }).click();
+    await expect(page).toHaveURL(/\/gu$/);
+    await expect(page.getByTestId("role-switch").getByRole("link", { name: "구청" })).toHaveAttribute("aria-current", "page");
+    await page.goto(`/shop/${MYEONGMUN}`);
     await expect(page.locator("main")).not.toContainText("오늘 야장 운영");
   });
 });
