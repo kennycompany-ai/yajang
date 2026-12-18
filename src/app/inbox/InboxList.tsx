@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { ownerStyles as o, Icon } from "@/components/owner";
 import { briefBody } from "@/components/owner/InboxBell";
-import InboxBell from "@/components/owner/InboxBell";
 import { markRead } from "@/lib/owner-store";
 import { useInbox, useShops } from "@/lib/use-owner-store";
 import s from "./inbox.module.css";
@@ -21,7 +20,6 @@ export default function InboxList() {
   const many = new Set(items.map((x) => x.shopId)).size > 1;
   return (
     <>
-      <p className={s.bellRow}><InboxBell /></p>
       {items.length === 0 ? (
         <div className={s.empty} data-testid="inbox-empty">
           <p>아직 알림이 없어요.</p>

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ActionBar, Icon, ownerStyles as o } from "@/components/owner";
 import { kindOf, type ShopRecord } from "@/lib/owner-store";
-import InboxBell from "@/components/owner/InboxBell";
 import { closesBefore, korTime, nextAlarm } from "@/lib/profile";
 import { useShops } from "@/lib/use-owner-store";
 import s from "./mine.module.css";
@@ -36,7 +35,6 @@ export default function MineList({ briefs }: { briefs: Record<string, Brief> }) 
 
   return (
     <>
-      <p className={s.bellRow}><InboxBell /></p>
       {all.length === 0 ? (
         <p className={s.empty} data-testid="mine-empty">아직 등록한 가게가 없어요. 아래 「가게 추가」를 눌러 가게를 찾아 주세요.</p>
       ) : (
