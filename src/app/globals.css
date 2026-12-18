@@ -564,3 +564,13 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .save-shop.on { background: #fdf6e6; border-color: #a86f00; color: #5c3d00; }
 .save-toast { margin: 8px 0 0; padding: 10px 12px; background: var(--ink); color: var(--paper); font-size: 16px; text-align: center; }
 .save-toast a { color: #fff; font-weight: 800; }
+/* 중앙관제 지적 — 아래 묶음 한 줄 · 토스트는 떠서 3초 · 휴대폰은 고르면 검색칸 접고 시트 45% */
+.bm-dock-row { display: flex; gap: 8px; align-items: stretch; }
+.bm-dock-row > [data-testid="action-bar"] { flex: 1 1 auto; min-width: 0; }
+.save-shop.compact { width: auto; flex: none; margin: 0; padding: 0 14px; min-width: 88px; font-size: 17px; white-space: nowrap; }
+.save-toast { position: fixed; left: 16px; right: 16px; top: calc(72px + env(safe-area-inset-top)); bottom: auto; z-index: 3500; max-width: 480px; margin: 0 auto; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+@media (max-width: 640px) {
+  .bm-title.has-sel { display: none; }
+  .bm-panel, .bm-panel.with-base { max-height: 45%; }
+  .bm-panel.up { max-height: 92%; }
+}

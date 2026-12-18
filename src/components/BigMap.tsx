@@ -525,7 +525,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     if (window.innerWidth <= 640) {
       // 휴대폰: 여백(padding) 대신 offset 으로 — 큰 여백이 남으면 좁은 화면에서 지도가 비어 보였다.
       // 고른 가게를 제목칸 아래 ~ 확인서 시트(화면 55%) 위 보이는 영역 가운데에 둔다
-      const H = m.getContainer().clientHeight, top = topPad(), sheet = window.innerHeight * 0.55;
+      const H = m.getContainer().clientHeight, top = topPad(), sheet = window.innerHeight * 0.45;
       const y = (top + Math.max(top + 80, H - sheet)) / 2;
       const zero = { top: 0, bottom: 0, left: 0, right: 0 };
       m.easeTo({ center: [sel.lon, sel.lat], zoom: Math.max(m.getZoom(), 18), padding: zero, offset: [0, y - H / 2], duration: 500 });
@@ -850,11 +850,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               </div>
               </More></div>
               <div className="bm-dock" data-testid="bm-dock">
-                {!SAMPLE_BY_ID.has(sel.id) && (
-                  <ActionBar sticky
-                    primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
-                )}
-                {!SAMPLE_BY_ID.has(sel.id) && <SaveShop shopId={sel.id} name={sel.n} />}
+                <div className="bm-dock-row">
+                  {!SAMPLE_BY_ID.has(sel.id) && (
+                    <ActionBar sticky
+                      primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
+                  )}
+                  {!SAMPLE_BY_ID.has(sel.id) && <SaveShop shopId={sel.id} name={sel.n} compact />}
+                </div>
                 <p className="bm-foot">참고용이에요. 최종 결정은 구청이 해요.</p>
               </div>
             </>

@@ -5,11 +5,11 @@ import Link from "next/link";
 import { CHANGE_EVENT, patchShop, shopKey } from "@/lib/owner-store";
 import { useShop } from "@/lib/use-owner-store";
 
-export default function SaveShop({ shopId, name }: { shopId: string; name: string }) {
+export default function SaveShop({ shopId, name, compact = false }: { shopId: string; name: string; compact?: boolean }) {
   const { rec } = useShop(shopId);
   const saved = !!rec;
   const [toast, setToast] = useState(false);
-  const add = () => { patchShop(shopId, { name }); setToast(true); setTimeout(() => setToast(false), 3500); };
+  const add = () => { patchShop(shopId, { name }); setToast(true); setTimeout(() => setToast(false), 3000); };
   const remove = () => {
     if (!window.confirm(`「${name}」을(를) 내 가게에서 뺄까요?`)) return;
     try { localStorage.removeItem(shopKey(shopId)); } catch { /* 저장 막힘 */ }
@@ -17,8 +17,9 @@ export default function SaveShop({ shopId, name }: { shopId: string; name: strin
   };
   return (
     <>
-      <button type="button" className={`save-shop${saved ? " on" : ""}`} aria-pressed={saved} onClick={saved ? remove : add} data-testid="save-shop">
-        {saved ? "★ 내 가게에 담았어요" : "☆ 내 가게로 담기"}
+      <button type="button" className={`save-shop${saved ? " on" : ""}${compact ? " compact" : ""}`} aria-pressed={saved} onClick={saved ? remove : add} data-testid="save-shop"
+        aria-label={saved ? "내 가게에 담았어요 — 누르면 빼기" : "내 가게로 담기"}>
+        {compact ? (saved ? "★ 담음" : "☆ 담기") : (saved ? "★ 내 가게에 담았어요" : "☆ 내 가게로 담기")}
       </button>
       {toast && <p className="save-toast" role="status" data-testid="save-toast">내 가게에 담았어요 · <Link href="/mine">내 가게 보기</Link></p>}
     </>
