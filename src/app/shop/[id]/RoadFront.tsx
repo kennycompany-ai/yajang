@@ -187,6 +187,7 @@ export default function RoadFront({ id, lon, lat, sp }: { id: string; lon: numbe
         </label>
         <button className="btn" type="submit">다시 계산</button>
       </form>
+      <p><a className="btn" data-testid="rf-plan" href={`/shop/${encodeURIComponent(id)}/plan?${new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== ""))}`}>이 값으로 가게 앞 참고 도면 (PDF로 저장)</a></p>
       <p className="muted">기본값: 2인 테이블 가로 1.2m × 세로 0.7m(의자 포함, 예시) · 통로 0.91m(법정 기준 아님 — 뉴욕 기준 참고) · 가로 6m(예시). 맞은편 가게와 나눠 쓰는 기준은 법·지침에 없어 구청 확인이 필요합니다.</p>
 
       <div className="warn" data-testid="rf-notice">

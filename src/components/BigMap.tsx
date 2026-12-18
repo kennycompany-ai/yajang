@@ -3,6 +3,8 @@
 // 바탕지도 3종 전환: 브이월드 일반·항공사진(실시간 WMTS) / 자체 공공데이터 지도(공공 SHP 로 구운 벡터 타일 /tiles).
 // 브이월드가 실패하면(키 없음·점검·장애) 자체 지도로 자동 전환. 가게·필지·조례 색은 어느 바탕에서나 위에 겹친다.
 // 축소: 25개 구를 옥외영업 조례 유형 색으로 / 확대(13~): 서울 전체 일반·휴게음식점 점.
+import Checklist from "./Checklist";
+import YajangAsk from "./YajangAsk";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -696,6 +698,15 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
 
           {role === "owner" && (
             <>
+              <Checklist id={sel.id} mode="summary"
+                time={{ mark: sel.st === "limit23" || sel.st === "limit22" ? "x" : sel.st === "free" ? "ok" : "ask", text: v.head.replace(/^조례상 /, "") }}
+                href={detail.current.has(sel.id) ? `/shop/${encodeURIComponent(sel.id)}#checklist` : undefined} />
+              {detail.current.has(sel.id) && (
+                <div className="bm-yj">
+                  <h3>야장 하시나요?</h3>
+                  <YajangAsk shopId={sel.id} compact />
+                </div>
+              )}
               <h3>바깥 자리 준비: 확인할 항목</h3>
               <table className="bm-check">
                 <tbody>

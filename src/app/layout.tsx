@@ -25,17 +25,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="tagline"><span className="long">서울 가게 바깥 자리, 밤 몇 시까지인지 조례 원문으로 확인</span><span className="short">가게 바깥 자리, 밤 몇 시까지? 조례 원문으로 확인</span></span>
             </div>
             <nav className="nav desk" aria-label="화면">
-              <Link href="/">지도</Link>
-              <Link href="/gu">구청</Link>
-              <Link href="/gu/rules">조례 → 규칙 변환(AI)</Link>
+              <Link href="/">사장님</Link>
+              <Link href="/gu">자치구</Link>
+              <Link href="/gu/rules" className="sub">조례 → 규칙 변환(AI)</Link>
+              <Link href="/gu?sim=1">시</Link>
             </nav>
             <details className="menu">
               <summary>메뉴</summary>
               <nav aria-label="화면">
-                <Link href="/">지도</Link>
-                <Link href="/gu">구청</Link>
-                <Link href="/gu/rules">조례 → 규칙 변환(AI)</Link>
-                </nav>
+                <Link href="/">사장님</Link>
+                <Link href="/gu">자치구</Link>
+                <Link href="/gu/rules" className="sub">└ 조례 → 규칙 변환(AI)</Link>
+                <Link href="/gu?sim=1">시</Link>
+              </nav>
             </details>
           </div>
         </header>

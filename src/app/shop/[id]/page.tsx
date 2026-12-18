@@ -1,12 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ShopMap from "@/components/ShopMap";
+import Checklist, { type Mark } from "@/components/Checklist";
+import YajangAsk from "@/components/YajangAsk";
 import RoadFront, { type RFParams } from "./RoadFront";
 import { prisma } from "@/lib/prisma";
 import { byId, data, mapPoints, shops, STATUS, verdict } from "@/lib/shops";
 import { fmtTime, recentSince } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
+
+const KIND: Record<string, string> = {
+  start: "야장 시작", end: "정리 완료",
+  yes_filed: "야장 해요 · 신고 함", yes_unfiled: "야장 해요 · 신고 아직", no: "야장 안 해요",
+};
 
 export default async function ShopPage({
   params, searchParams,
@@ -17,6 +24,7 @@ export default async function ShopPage({
   const s = byId.get(decodeURIComponent(id));
   if (!s) notFound();
   const v = verdict(s);
+  const tmark: Mark = s.st === "limit23" || s.st === "limit22" ? "x" : s.st === "limit23est" ? "warn" : s.st === "free" ? "ok" : "ask";
   const st = STATUS[s.st];
   const recent = await prisma.checkin.findMany({
     where: { shopId: s.id, createdAt: { gte: recentSince() } },
@@ -43,6 +51,19 @@ export default async function ShopPage({
         <p>{v.basis}</p>
         <div className="warn">
           <b>야장을 할 수 있는지는 따로 확인해야 합니다.</b> 이 판정은 시간만 봅니다. 옥외영업 신고와 바깥 자리 사용 권한은 아래 항목을 확인하세요.
+        </div>
+      </div>
+
+      <h2>사전 점검표</h2>
+      <Checklist id={s.id} time={{ mark: tmark, text: v.head }} />
+
+      <h2>야장 하시나요?</h2>
+      <div className="card">
+        {done === "no" && <p>✓ 「야장 안 해요」를 기록했습니다.</p>}
+        <YajangAsk shopId={s.id} />
+        <p className="muted">신고했는지는 인허가 데이터에 칸이 없어 사장님이 고릅니다. 아직이면 합법으로 가는 절차·서류·비용·연락처를 먼저 보여 드립니다.</p>
+        <div className="row">
+          <a className="btn" href={`/shop/${encodeURIComponent(s.id)}/plan`}>가게 앞 참고 도면 (PDF로 저장)</a>
         </div>
       </div>
 
@@ -73,13 +94,13 @@ export default async function ShopPage({
 
       <RoadFront id={s.id} lon={s.lon} lat={s.lat} sp={sp} />
 
-      <h2>체크인 — 오늘 야장 운영을 구청에 알리기</h2>
+      <h2>체크인 — 야장 운영을 구청에 알리기</h2>
       <div className="card">
         <p className="muted">
           사장님이 스스로 알리는 운영 상태입니다. 신고·허가를 증명하지 않고, 체크인을 안 했다고 위반이라는 뜻도 아닙니다.
           <b> 시연용 화면이라 누구나 누를 수 있습니다.</b>
         </p>
-        {done && <p>✓ {done === "start" ? "야장 시작" : "정리 완료"}을 기록했습니다. 구청 화면에 바로 보입니다.</p>}
+        {(done === "start" || done === "end") && <p>✓ {done === "start" ? "야장 시작" : "정리 완료"}을 기록했습니다. 구청 화면에 바로 보입니다.</p>}
         <form action="/api/checkin" method="post" className="row">
           <input type="hidden" name="shopId" value={s.id} />
           <button className="btn go" name="kind" value="start" type="submit">🏮 야장 시작</button>
@@ -93,7 +114,7 @@ export default async function ShopPage({
                 <tr key={c.id}>
                   <td>{fmtTime(c.createdAt)}</td>
                   <td>{s.name}</td>
-                  <td>{c.kind === "start" ? "야장 시작" : "정리 완료"}</td>
+                  <td>{KIND[c.kind] ?? c.kind}</td>
                   <td>{st.short}</td>
                 </tr>
               ))}
