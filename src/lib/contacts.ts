@@ -21,7 +21,7 @@ export const FORMS = {
 } as const;
 
 export const LINKS = {
-  /** 정부24 「식품관련영업 신고사항 변경신고」 — 온라인 신청 일시 중단 표시(2026.10.29.~) → 「안내」로만 */
+  /** 정부24 「식품관련영업 신고사항 변경신고」 민원 페이지 (온라인 신청 가능 — Kenny 직접 확인 2026-12-18) */
   gov24Change: "https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=14600000022",
   gwanakOutdoor: "https://www.gwanak.go.kr/site/gwanak/ex/civilManual/CivilManualFView.do?caIdx=CA00000673",
   gwanakRoadOnline: "https://road.gwanak.go.kr",

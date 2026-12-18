@@ -712,11 +712,11 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                         <Btn href={FORMS.change41.hwp} dl>신고서 서식 받기 HWP</Btn>
                         <Btn href={FORMS.change41.pdf} dl>PDF</Btn>
                         {gw && <Btn href={LINKS.gwanakOutdoor}>관악구 옥외영업 신고 안내</Btn>}
-                        <Btn href={LINKS.gov24Change}>정부24 민원 안내</Btn>
+                        <Btn href={LINKS.gov24Change}>정부24에서 신청</Btn>
                       </div>
                       <span className="sub">바꾼 날부터 7일 안에 신고 · 수수료 9,300원(온라인 8,300원){sel.fa ? ` · 인허가에 등록된 면적 ${sel.fa}㎡ (참고)` : ""}</span>
                       <details className="bm-more"><summary>자세히</summary>
-                        <p>바깥 자리를 영업장에 넣으려면 변경신고를 하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조). 서식은 별지 제41호 원본(국가법령정보센터)입니다. 정부24 온라인 접수는 일시 중단 표시가 있어 안내 페이지로 연결합니다.</p>
+                        <p>바깥 자리를 영업장에 넣으려면 변경신고를 하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조). 서식은 별지 제41호 원본(국가법령정보센터)입니다.</p>
                       </details>
                       {gw && <div className="bm-btns"><Call t={TEL.hygiene} /></div>}
                       <label className="bm-area"><span>바깥 자리 면적</span>
