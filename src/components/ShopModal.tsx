@@ -5,10 +5,10 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
-export default function ShopModal({ children, title = "야장 신청 체크리스트" }: { children: React.ReactNode; title?: string }) {
+export default function ShopModal({ children, title = "야장 신청 체크리스트", back = false }: { children: React.ReactNode; title?: string; back?: boolean }) {
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
-  const close = () => router.push("/", { scroll: false });
+  const close = () => (back ? router.back() : router.push("/", { scroll: false })); // back = 열었던 화면(구청 등)으로
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";

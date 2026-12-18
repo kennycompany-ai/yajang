@@ -197,6 +197,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
       if (!el.current) return;
       const origin = window.location.origin;
+      // 사장님↔구청 전환 뒤 돌아와도 보던 자리 그대로 (이 탭에만 저장)
+      let cam0: { c: [number, number]; z: number } | null = null;
+      try { const v = JSON.parse(sessionStorage.getItem("yj.cam") ?? "null"); if (v && Array.isArray(v.c) && typeof v.z === "number") cam0 = v; } catch { /* 없음 */ }
       for (const f of gl.features) {
         const code = f.properties.code;
         const o = st.ordinances[code];
@@ -210,7 +213,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
 
       const m = new maplibregl.Map({
         container: el.current,
-        center: [center[1], center[0]], zoom: initialId ? 18 : 17.5, // 시작 가게 없음(T-180) — 같은 동네를 가게 점이 보이게 minZoom: 9, maxZoom: 19,
+        center: cam0 ? cam0.c : [center[1], center[0]], zoom: cam0 ? cam0.z : initialId ? 18 : 17.5, // 시작 가게 없음(T-180) — 같은 동네를 가게 점이 보이게 minZoom: 9, maxZoom: 19,
         // 북쪽 고정 (T-170) — 돌리기·기울이기 끔. 사장님이 방향을 잃지 않게
         dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, bearing: 0,
         // 휴대폰 세로 화면에서도 서울 전체(「서울 전체 보기」)가 들어오도록 위아래를 넉넉히 — 서울 밖은 mask 가 덮는다
@@ -455,6 +458,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       setTimeout(loadExtras, 8000); // 바탕 타일이 늦어 idle 이 늦게 와도 8초 뒤엔 받는다
       m.on("load", () => {
         mapRef.current = m; setReady(true);
+        m.on("moveend", () => { try { const c = m.getCenter(); sessionStorage.setItem("yj.cam", JSON.stringify({ c: [c.lng, c.lat], z: m.getZoom() })); } catch { /* 막힘 */ } });
         // 테스트가 줌·중심·레이어를 읽는 조회용 핸들 (design.md §8) — 운영 빌드에는 두지 않는다
         if (process.env.NODE_ENV !== "production") (window as unknown as { __bm?: unknown }).__bm = { map: m, ready: true };
       });
