@@ -410,3 +410,4 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
   .dc-h { font-size: 11px; }
   .dc-print { display: block; position: fixed; left: 0; right: 0; bottom: 0; font-size: 8pt; text-align: right; color: #333; }
 }
+@media print { div[aria-hidden="true"]:empty { display: none !important; } }
