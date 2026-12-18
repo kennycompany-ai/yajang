@@ -13,3 +13,4 @@
   .tbl tr { display: block; border-top: 1px solid var(--rule); padding: 6px 0; }
   .tbl td { display: block; border: 0; padding: 2px 0; }
 }
+.locked { opacity: .75; border-style: dashed; }

@@ -63,3 +63,10 @@ test.describe("기본 보고서 @S-11", () => {
     await expect(page.locator("main")).toContainText("야장 해요 · 바깥 신고 했어요");
   });
 });
+
+test("T-161 @S-11 오늘의 질문 1칸 · 유료 잠긴 칸", async ({ page }) => {
+  await page.goto(`/shop/${MYEONGMUN}/report`);
+  await page.locator("#today-q").getByRole("link", { name: "가게 앞 보도" }).click();
+  await expect(page.locator('[data-qa="walk"]')).toContainText("도로점용허가");
+  await expect(page.locator("#paid")).toContainText("매출·손님 수 예측이 아닙니다");
+});

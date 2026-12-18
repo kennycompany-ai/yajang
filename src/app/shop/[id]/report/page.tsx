@@ -8,7 +8,7 @@ import RoadFront, { type RFParams } from "../RoadFront";
 import { FORMS, LINKS, telHref } from "@/lib/contacts";
 import { prisma } from "@/lib/prisma";
 import {
-  alertOf, COMPLAINTS, CONTACTS, filedOf, KEEP, kindLabel, MINWON, minwonOf, PACKAGE, PENALTY,
+  alertOf, COMPLAINTS, TODAY_Q, CONTACTS, filedOf, KEEP, kindLabel, MINWON, minwonOf, PACKAGE, PENALTY,
 } from "@/lib/report";
 import { byId, verdict } from "@/lib/shops";
 import { fmtTime, recentSince } from "@/lib/time";
@@ -21,7 +21,7 @@ const F = ({ f }: { f: string }) => <span className={s.f}>[{f}]</span>;
 
 export default async function ReportPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; alert?: string } & RFParams> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; alert?: string; qa?: string } & RFParams> }) {
   const { id } = await params;
   const sp = await searchParams;
   const shop = byId.get(decodeURIComponent(id));
@@ -231,6 +231,33 @@ export default async function ReportPage({
             </table>
           )}
           <p><Link href="/gu">구청 화면 보기 →</Link></p>
+        </div>
+      </section>
+
+      {/* 매일 한 질문 (T-127) */}
+      <section className={s.sec} id="today-q" aria-label="오늘의 질문">
+        <h2>오늘의 질문</h2>
+        <div className="card">
+          <p className={s.small}>답변은 우리 가게 보고서와, 가게를 알아볼 수 없게 묶은 동네 통계에 씁니다. 하루에 하나만 묻습니다.</p>
+          <p className={s.lead}>{TODAY_Q.q}</p>
+          <div className="row">
+            {TODAY_Q.opts.map((o) => (
+              <Link key={o.k} className={`btn ${sp.qa === o.k ? "go" : "ghost"}`} href={`${base}/report?qa=${o.k}#today-q`}>{o.label}</Link>
+            ))}
+          </div>
+          {(() => {
+            const a = TODAY_Q.opts.find((o) => o.k === sp.qa);
+            return a ? <p data-qa={a.k}>답하면 내일 — {a.next} <span className="pill">시연용 답 · 저장 안 함</span></p> : null;
+          })()}
+        </div>
+      </section>
+
+      {/* 유료 확장 — 잠긴 칸 */}
+      <section className={s.sec} id="paid" aria-label="영업 도우미">
+        <div className={`card ${s.locked}`}>
+          <h3>🔒 영업 도우미 <span className="pill">유료 · 확장 예정</span></h3>
+          <p>골목 손님 흐름 알림 · 4주 기록으로 본 골목 시간대 곡선 · 이번 주 미리보기</p>
+          <p className={s.small}>매출·손님 수 예측이 아닙니다. 합법·안전에 관한 내용은 모두 무료입니다.</p>
         </div>
       </section>
     </main>
