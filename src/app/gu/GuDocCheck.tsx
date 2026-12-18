@@ -2,7 +2,7 @@
 // /gu 패널 안 서류 확인 (T-216) — 번호를 넣거나 「최근 들어온 서류」 번호를 누르면 페이지 이동 없이 패널 맨 위에 결과를 펼친다.
 // /check/{번호} 는 주소를 직접 입력할 때만 연다 (Kenny 지시).
 import { useEffect, useRef, useState } from "react";
-import type { DocResult, DocRow } from "@/lib/docresult";
+import type { DocResult } from "@/lib/docresult";
 import c from "@/app/check/check.module.css";
 import s from "./gu.module.css";
 
@@ -13,20 +13,6 @@ export function openDoc(code: string) {
 
 const ICON = { x: "❌", warn: "⚠", ask: "⬜", ok: "✔" } as const;
 const pyeong = (m2: number) => Math.round(m2 / 3.3058);
-
-function Item({ r }: { r: DocRow }) {
-  return (
-    <li className={c.item} data-mark={r.mark}>
-      <div className={c.itemHead}><span className={c.mk}>{ICON[r.mark]}</span><b>{r.item}</b><span className={c.code}>{r.code}</span></div>
-      <p className={c.val}>{r.text}</p>
-      {r.basis.length > 0 && (
-        <details className={c.why}><summary>근거</summary>
-          <ul className={c.basis}>{r.basis.map((b, i) => <li key={i}><b>{b.name}</b> · {b.org} · 기준 {b.at}{b.url && <> · <a href={b.url} target="_blank" rel="noreferrer">원문</a></>}</li>)}</ul>
-        </details>
-      )}
-    </li>
-  );
-}
 
 export default function GuDocCheck() {
   const [val, setVal] = useState("");
@@ -68,8 +54,8 @@ export default function GuDocCheck() {
         <section className={s.docCard} aria-label="서류 확인 결과" data-testid="gu-doc-result">
           <div className={s.docCardHead}>
             <div>
-              <b className={s.docName}>{res.name}</b> <span className="muted">· {res.code}</span>
-              <p className={s.small}>{res.addr} · 바깥 <b>{res.area > 0 ? `${res.area}㎡(약 ${pyeong(res.area)}평)` : "면적 적지 않음"}</b> · 발급 {res.issued}</p>
+              <span className={s.docKind}>야장(옥외영업) 신청 서류 · {res.code}</span>
+              <b className={s.docName}>{res.name}</b>
             </div>
             <button type="button" className={s.docClose} onClick={() => setRes(null)} aria-label="결과 닫기">× 닫기</button>
           </div>
@@ -77,16 +63,35 @@ export default function GuDocCheck() {
             <span data-m="x">❌ 불가 {res.nx}</span><span data-m="warn">⚠ 주의 {res.nw}</span><span data-m="ask">⬜ 확인 {res.ask.length}</span><span data-m="ok">✔ 걸림 없음 {res.okN}</span>
             {!res.real && <span data-m="scope">조례 시간·공통 항목 기준</span>}
           </p>
-          <div className={s.docCols}>
-            <div>
-              <h3 className={s.docH}>먼저 볼 것 {res.first.length}</h3>
-              {res.first.length ? <ul className={c.list}>{res.first.map((r, i) => <Item key={i} r={r} />)}</ul> : <p className={s.small}>걸리는 칸이 없습니다.</p>}
-            </div>
-            <div>
-              <h3 className={s.docH}>담당자 확인 {res.ask.length}</h3>
-              <ul className={c.list}>{res.ask.map((r, i) => <Item key={i} r={r} />)}</ul>
-            </div>
-          </div>
+
+          <h3 className={s.docH}>신청 내용</h3>
+          <table className={s.docTbl} data-testid="gu-doc-app"><tbody>
+            <tr><th>가게</th><td>{res.name}</td></tr>
+            <tr><th>주소</th><td>{res.addr}</td></tr>
+            <tr><th>바깥 영업 면적</th><td><b>{res.area > 0 ? `${res.area}㎡ (약 ${pyeong(res.area)}평)` : "면적 적지 않음"}</b></td></tr>
+            <tr><th>서류 발급일</th><td>{res.issued}</td></tr>
+            <tr><th>인허가 관리번호</th><td>{res.shopId}</td></tr>
+          </tbody></table>
+
+          <h3 className={s.docH}>가게 앞 배치 도면 <span className={s.docSub}>공공 도로·필지 자료로 그린 참고 도면 · 실측 후 확인</span></h3>
+          <iframe className={s.docPlan} title={`${res.name} 가게 앞 배치 도면`} loading="lazy" data-testid="gu-doc-plan"
+            src={`/shop/${encodeURIComponent(res.shopId)}/plan?embed=1${res.area > 0 ? `&rf_D=${Math.min(10, Math.max(0.5, Math.round((res.area / 6) * 10) / 10))}` : ""}`} />
+
+          <h3 className={s.docH}>점검 결과 — 먼저 볼 것 {res.first.length} · 담당자 확인 {res.ask.length}</h3>
+          <table className={s.docTbl} data-testid="gu-doc-rows"><tbody>
+            {[...res.first, ...res.ask].map((r, i) => (
+              <tr key={i} data-mark={r.mark}>
+                <th><span className={s.docMk}>{ICON[r.mark]}</span>{r.item}</th>
+                <td>{r.text}
+                  {r.basis.length > 0 && (
+                    <details className={c.why}><summary>근거</summary>
+                      <ul className={c.basis}>{r.basis.map((b, j) => <li key={j}><b>{b.name}</b> · {b.org} · 기준 {b.at}{b.url && <> · <a href={b.url} target="_blank" rel="noreferrer">원문</a></>}</li>)}</ul>
+                    </details>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody></table>
         </section>
       )}
     </div>

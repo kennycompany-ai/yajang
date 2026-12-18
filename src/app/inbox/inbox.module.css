@@ -22,9 +22,9 @@
 .lines .free { color: #186158; font-weight: 700; }
 .lines .free svg { color: #186158; }
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.btnMain, .btnSub { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 8px; font-size: 16px; font-weight: 800; text-decoration: none; border: 1px solid var(--ink); }
+.btnMain, .btnSub { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 8px; font-size: 16px; font-weight: 800; text-decoration: none; border: 1px solid var(--ink); }
 .btnMain { background: var(--ink); color: var(--paper); }
-.btnMain small { font-size: 13px; font-weight: 700; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; opacity: .85; }
+.btnMain small { flex: none; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; opacity: .85; }
 .btnSub { background: #fff; color: var(--ink); }
 .btnMain:focus-visible, .btnSub:focus-visible, .rowLink:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
