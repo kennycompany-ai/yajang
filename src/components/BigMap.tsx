@@ -110,7 +110,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   /** 처음 열 때 선택해 둘 가게(대표 사례) */ initialId?: string;
   /** 「옆 가게와 비교」 짝 — 가게 id → 비교할 가게 id */ pair?: Record<string, string>;
 }) {
-  const [role, setRole] = useState<Role>("owner");
+  const [role] = useState<Role>("owner"); // 지도는 사장님 보기 (T159 §10)
   const [bearing, setBearing] = useState(0);
   const [cmp, setCmp] = useState<Sel | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
@@ -604,11 +604,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             </div>
           )}
         </div>
-        <div className="bm-role" role="tablist" aria-label="보기">
-          {(["owner", "gu"] as Role[]).map((r) => ( // 손님 보기 없음 (T159 §10)
-            <button key={r} role="tab" aria-selected={role === r} className={role === r ? "on" : ""} onClick={() => setRole(r)}>{ROLE_LABEL[r]}</button>
-          ))}
-        </div>
+        {/* 역할 전환은 맨 위 「사장님 | 구청」 하나 (T159 §10) — 지도는 사장님 보기 */}
         {showShops && role !== "guest" && (
           <div className="bm-mode">
             <span>바탕 색</span>
