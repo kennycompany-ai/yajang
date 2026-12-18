@@ -1,4 +1,4 @@
-// S-01 구청·다른 자치구·가게 상세·체크인·health
+// S-01 구청·다른 자치구·가게 상세·기록 API·health
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
