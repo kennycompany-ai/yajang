@@ -498,3 +498,8 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .mk.shape.sample { background: #fff; }
 .bm-north { display: none !important; }
 @media (min-width: 641px) { .bm-panel { right: 72px; } }
+/* T-182·184 야장 상태 표시 */
+.mk.st { width: 16px; height: 16px; border-radius: 50%; background: #b07800; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(28,29,31,.35); margin-right: 6px; }
+.mk.st.sq { border-radius: 0; background: #2a9d8f; }
+.mk.st.zone { border-radius: 0; background: rgba(46,160,67,.32); border: 2px solid #2ea043; box-shadow: none; }
+.filed-note { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin: 0 0 12px; font-size: 18px; color: #186158; }

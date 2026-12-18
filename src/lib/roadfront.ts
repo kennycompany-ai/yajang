@@ -252,3 +252,16 @@ export function layout(x: LayoutIn, hydrants: Pt[] = []): Layout {
 export const toUV = (f: Front, p: Pt): Pt => [dot(sub(p, f.q), f.t), dot(sub(p, f.q), f.n)];
 /** 전면 좌표 → 미터 좌표 */
 export const fromUV = (f: Front, u: number, v: number): Pt => add(add(f.q, f.t, u), f.n, v);
+
+/** 신고한 바깥 구역(그림용, T-182) — 가게 앞 도로 경계에서 도로 쪽으로 area ㎡ 사각형. 경위도 링 */
+export function outdoorZone(lon: number, lat: number, area: number): [number, number][] | null {
+  const f = frontOf(lon, lat);
+  if (!f || !(area > 0)) return null;
+  const D = Math.max(0.8, Math.min(2, f.width.med - KEEP > 0.8 ? (f.width.med - KEEP) / 2 : 1.2));
+  const Lw = Math.min(14, area / D);
+  const mx = 111320 * Math.cos((lat * Math.PI) / 180);
+  const ll = (p: Pt): [number, number] => [lon + p[0] / mx, lat + p[1] / M_LAT];
+  const P = (u: number, v: number) => ll(add(add(f.q, f.t, u), f.n, v));
+  const r = [P(-Lw / 2, 0), P(Lw / 2, 0), P(Lw / 2, D), P(-Lw / 2, D)];
+  return [...r, r[0]];
+}

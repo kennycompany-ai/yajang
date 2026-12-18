@@ -1,6 +1,8 @@
 import BigMap from "@/components/BigMap";
 import { byId, EXAMPLE_IDS, shops } from "@/lib/shops";
 import { getSettings, vworldKey } from "@/lib/settings";
+import { SAMPLE_SHOPS } from "@/lib/samples";
+import { outdoorZone } from "@/lib/roadfront";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ export default async function Home() {
       vworldKey={vworldKey()}
       defaultBasemap={s.basemap}
       pair={{ [a]: b, [b]: a }}
+      zones={SAMPLE_SHOPS.filter((x) => x.status === "filed").map((x) => ({ id: x.shopId, area: x.outdoorArea, ring: outdoorZone(x.lon, x.lat, x.outdoorArea) })).filter((z): z is { id: string; area: number; ring: [number, number][] } => !!z.ring)}
       pts={Object.fromEntries(shops.map((x) => [x.id, [x.lon, x.lat] as [number, number]]))}
     />
   );
