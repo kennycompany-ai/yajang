@@ -54,7 +54,7 @@ test.describe("기본 보고서 @S-11", () => {
     await page.getByTestId("action-bar").getByRole("link", { name: "밤 10시 30분 알림 받기" }).click();
     await expect(page.locator('[data-todo="alert"]')).toContainText("알림이 켜졌어요");
     await expect(page.locator('[data-todo="alert"]')).toContainText("영업하는 날 밤 10시 30분에 「30분 뒤 바깥 영업 금지」를 알려 드려요");
-    await page.locator('[data-todo="alert"]').getByRole("link", { name: "지금 보내 보기 (시연)" }).click();
+    await page.getByTestId("action-bar").getByRole("link", { name: "지금 알림 보내 보기 (시연)" }).click();
     await expect(page.getByRole("status")).toContainText("30분 뒤(밤 11시)");
     await page.getByTestId("more").locator("summary").first().click();
     await page.locator("#minwon > summary").click();
