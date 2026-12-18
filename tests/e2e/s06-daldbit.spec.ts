@@ -32,6 +32,7 @@ test.describe("달빛야장 레이어 @S-06", () => {
     const pop = page.locator(".maplibregl-popup");
     await expect(pop).toContainText("서울 달빛야장 1기");
     await expect(pop).toContainText("창동");
+    await expect(pop).toContainText("도봉구 — 구 옥외영업 조례 없음 · 가게마다 신고·땅 주인 확인"); // T-88
     await expect(pop.locator("a")).toHaveAttribute("href", /^https:\/\//);
     await expect(pop).not.toContainText(/가능|허용|구역 안/);
   });

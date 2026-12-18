@@ -327,6 +327,11 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
         return { ...(f.properties as unknown as Sel), lon, lat };
       };
+      // 달빛야장 상권이 있는 구의 조례 상태 한 줄 — 시간 판정이 되는 구인지 팝업에서 바로 보이게
+      const guOrd = (gu: string) => {
+        const o = Object.values(st.ordinances).find((x) => x.name === gu);
+        return o ? `${gu} — ${ORD_TYPE[o.type].label}` : `${gu} — 구 옥외영업 조례 없음 · 가게마다 신고·땅 주인 확인`;
+      };
       const dalPop = new maplibregl.Popup({ closeButton: true, className: "bm-st", offset: 10, maxWidth: "280px" });
       for (const id of ["dal-dot", "dal-line", "dal-name", "dal-fill"]) {
         m.on("click", id, (e) => {
@@ -339,6 +344,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             `<div class="dal-k">서울 달빛야장 1기${pr.cert === "추정" ? " · 위치 추정" : ""}</div>` +
             (pr.desc ? `<div>${esc(pr.desc)}</div>` : "") +
             (pr.src ? `<div><a href="${esc(pr.src)}" target="_blank" rel="noopener noreferrer">${esc(pr.srcName || "출처")}</a></div>` : "") +
+            `<div><b>${esc(guOrd(pr.gu))}</b></div>` +
             `<div class="muted">상권 위치 표시 — 바깥 자리 규칙은 가게별 확인서·구청에서 확인</div>`).addTo(m);
         });
         m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; });
@@ -628,6 +634,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
           ) : (
             <>
               <div className="bm-lh">구별 옥외영업(야장) 조례</div>
+              {stats && (() => { const os = Object.values(stats.ordinances); const has = os.filter((o) => o.type !== "plan").length, plan = os.length - has; return (
+                <p className="muted small" style={{ margin: "0 0 6px" }}>25개 구 중 조례 있는 구 {has}{plan ? ` · 제정 예고 ${plan}` : ""} · 없는 구 {25 - os.length} — 구마다 규칙이 다릅니다</p>); })()}
               {Object.entries(ORD_TYPE).map(([k, o]) => (
                 <div className="r" key={k}><i className="sq" style={{ background: o.color }} />{o.label}</div>
               ))}
@@ -771,7 +779,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               {roads.length > 0 && <p className="muted">맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
               {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
               {gw && <p className="muted bm-depts">담당 부서: 위생과 {TEL.hygiene.num} · 도시관리과 {(nam ? TEL.roadNamhyeon : TEL.road).num} · 지역상권활성화과 {TEL.commerce.num}</p>}
-              <div className="bm-act" style={{ marginTop: 16 }}><a className="btn" href="/gu">구청 화면 (상권 목록·체크인)</a></div>
+              <div className="bm-act" style={{ marginTop: 16 }}><a className="btn" href="/gu">상권 점검 화면 (가게 목록·체크인)</a></div>
             </>
           )}
         </aside>

@@ -38,7 +38,7 @@ export default async function RulesPage({
 
   return (
     <main className="wrap">
-      <h1>다른 자치구 적용 시험</h1>
+      <h1>조례 → 규칙 변환 시험 (AI)</h1>
       <p className="lead">
         조례 원문을 AI가 판정 규칙 <b>초안</b>으로 옮기고, 담당자가 원문과 대조·수정한 뒤 예시 가게로 시험합니다.
         승인 전에는 실제 판정에 반영하지 않습니다.

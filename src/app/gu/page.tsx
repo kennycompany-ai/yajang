@@ -23,8 +23,8 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
 
   return (
     <main className="wrap">
-      <h1>구청 화면 — 관악구 남현동</h1>
-      <p className="lead">상권 가게마다 조례상 옥외영업 금지 시간을 미리 판정해 두고, 단속 전에 안내할 곳을 먼저 봅니다.</p>
+      <h1>달빛야장 상권 점검 — 예시: 사당오락 (관악구 남현동)</h1>
+      <p className="lead">서울시·자치구가 달빛야장 상권을 열기 전에, 가게마다 조례상 바깥 영업 금지 시간과 먼저 안내할 곳을 미리 봅니다. 같은 방식으로 다른 상권도 볼 수 있습니다.</p>
 
       <div className="grid2">
         <div className="card"><div className="muted">영업 중 일반음식점</div><div className="stat">{data.total}</div></div>
@@ -60,7 +60,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         checked={checkedIds}
       />
 
-      <h2>규제 완화 시뮬레이터</h2>
+      <h2>규제 완화 시뮬레이터 <span className="muted">— 상생특구 옥외영업 시간 연장 검토 예시</span></h2>
       <div className="card">
         <p className="muted">가정 시나리오입니다. 실제 조례가 아니며, 매출·민원 변화를 예측하지 않습니다.</p>
         <p><b>일반주거지역 옥외영업 금지 시작을 23:00 → 24:00으로 늦춘다면?</b></p>

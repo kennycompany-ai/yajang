@@ -49,7 +49,7 @@ export const SOURCES: Source[] = [
     at: "남현동 2026-12-07 · 중구 예시 2026-12-17 수집", usedFor: "용도지역 대조 (사례 검증)", seoulOpenData: false,
     url: "https://www.data.go.kr/data/15134735/openapi.do" },
   { id: "mois_restaurant", name: "행정안전부_식품_일반음식점 조회서비스", org: "행정안전부 (공공데이터포털)", method: "Open API",
-    at: "중구 예시 2026-12-17 19:49 수집", usedFor: "다른 자치구 적용 시험 — 중구 예시 가게", seoulOpenData: false,
+    at: "중구 예시 2026-12-17 19:49 수집", usedFor: "조례 → 규칙 변환 시험 — 중구 예시 가게", seoulOpenData: false,
     url: "https://www.data.go.kr/data/15154916/openapi.do" },
   { id: "road", name: "도로명주소 도로구간", org: "행정안전부", method: "파일 내려받기 (SHP)",
     at: "2026-12월분 기준", usedFor: "지도 도로 이름·선", seoulOpenData: false },

@@ -73,6 +73,7 @@ test.describe("지도 @S-01", () => {
     const legend = page.locator("details.bm-legend");
     if (!(await legend.evaluate((d) => (d as HTMLDetailsElement).open))) await legend.locator("summary").click();
     await expect(legend.locator(".bm-lh")).toHaveText("구별 옥외영업(야장) 조례");
+    await expect(legend).toContainText("25개 구 중 조례 있는 구 4 · 제정 예고 1 · 없는 구 20 — 구마다 규칙이 다릅니다"); // T-88
     await expect(legend.locator(".r")).toHaveText(["주거지역 자동 금지 조례", "민원 시 제한 조례", "조례 제정 예고 중", "옥외영업 조례 없음"]);
   });
 

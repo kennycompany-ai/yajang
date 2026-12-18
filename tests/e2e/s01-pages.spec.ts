@@ -27,7 +27,7 @@ test.describe("기존 화면 @S-01", () => {
   test("REQ-H02 @S-01 /gu/rules 는 200 으로 중구 조례 원문과 규칙 초안을 보인다", async ({ page }) => {
     const r = await page.goto("/gu/rules");
     expect(r!.status()).toBe(200);
-    await expect(page.locator("h1")).toHaveText("다른 자치구 적용 시험");
+    await expect(page.locator("h1")).toHaveText("조례 → 규칙 변환 시험 (AI)");
     await expect(page.getByRole("heading", { name: "① 조례 원문" })).toBeVisible();
     await expect(page.locator(".card").filter({ hasText: "① 조례 원문" }).locator("a").first()).toContainText("중구");
     expect(await page.locator(".card").filter({ hasText: "① 조례 원문" }).locator(".quote").count()).toBeGreaterThan(0);

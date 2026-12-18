@@ -186,7 +186,7 @@ test.describe("보기 전환 @S-01", () => {
     await expect(tbls.nth(0).locator("tr").nth(4).locator("td")).toHaveText(/^[\d.]+㎡$/);
     await expect(page.getByRole("heading", { name: "맞닿은 도로" })).toBeVisible();
     expect(await tbls.nth(1).locator("tr").count()).toBeGreaterThan(0);
-    await expect(panel(page).getByRole("link", { name: /구청 화면/ })).toHaveAttribute("href", "/gu");
+    await expect(panel(page).getByRole("link", { name: /상권 점검 화면/ })).toHaveAttribute("href", "/gu");
     await expect(page.locator("table.bm-check")).toHaveCount(0);
   });
 });
