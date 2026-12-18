@@ -1,5 +1,6 @@
 // 사장님 화면 공통 부품 (T159 §7-2) — web 소유. app 은 import 만 한다(고칠 점은 web 에 요청).
 // 모두 hook 없음(서버 컴포넌트에서 바로 사용 가능). 스타일 = owner.module.css.
+import Link from "next/link";
 import Icon, { type IconName } from "./Icon";
 import PrintAction from "./PrintAction";
 import s from "./owner.module.css";
@@ -84,7 +85,7 @@ export type Action =
 export function ActionButton({ a, primary = false }: { a: Action; primary?: boolean }) {
   const cls = `${s.btn}${primary ? ` ${s.primary}` : ""}`;
   const inner = <>{a.icon && <Icon name={a.icon} />}{a.label}</>;
-  if ("href" in a) return <a className={cls} href={a.href} download={a.download || undefined}>{inner}</a>;
+  if ("href" in a) return a.download ? <a className={cls} href={a.href} download>{inner}</a> : <Link className={cls} href={a.href}>{inner}</Link>;
   if ("post" in a) {
     return (
       <form action={a.post} method="post">

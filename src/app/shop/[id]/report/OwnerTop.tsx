@@ -1,6 +1,7 @@
 "use client";
 // 할 일 화면 윗부분 — 신고 여부·가게 정보·알림 켬을 이 브라우저 기록(owner-store)에서 읽어 그린다 (T-169 · §10).
 // 서버 그림(SSR)·처음 온 사람 = 「아직 신고 안 함」 화면. 표·조문 등 나머지는 page.tsx(SSR) 그대로.
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActionButton, Icon, OwnerHero, ownerStyles as o, StepBar, TaskCard, type IconName } from "@/components/owner";
 import { answer, remember, setAlarm } from "@/lib/owner-store";
@@ -88,8 +89,8 @@ export default function OwnerTop({
       <StepBar now={filed ? 4 : 3} />
       <OwnerHero q={shopName}>사장님, 할 일이 <em>{count}가지</em> 남았어요</OwnerHero>
       <p className={s.profileLink}>
-        <a href={`${base}/profile`} data-testid="profile-link">{info ? "가게 정보 고치기" : "가게 정보 알려 주기 (1분)"}</a>
-        <a href="/mine" data-testid="mine-link">내 가게 목록</a>
+        <Link href={`${base}/profile`} data-testid="profile-link">{info ? "가게 정보 고치기" : "가게 정보 알려 주기 (1분)"}</Link>
+        <Link href="/mine" data-testid="mine-link">내 가게 목록</Link>
       </p>
 
       {(done === "yes_filed" || done === "yes_unfiled") && <p className={s.ok} role="status">✓ 기록했어요</p>}
