@@ -1,11 +1,11 @@
 // 사장님 상세 보고서 — 가게·날짜별 한 장 (T-189). 양식 기준 = 본선/기획/T150-영업보고서_샘플.md (B) · 활기 공식 = T136.
 // 문서 양식: 머리(야장 길잡이·가게·날짜·보고서 번호) / 본문 ①~⑤ / 바닥 출처 줄. 휴대폰 390 · A4 인쇄(PDF 받기 = 브라우저 인쇄) 둘 다.
-// 데이터: ① 기상청 단기예보(서울 전체) ② 구별 조례(서울 전체) ③④ citydata(사당역 근처만, 그 밖 「이 동네는 준비 중」) ⑤ 브라우저 기록.
+// 데이터: ① 기상청 단기예보(서울 전체) ② 구별 조례(서울 전체) ③④ citydata 주요 121곳 중 가게에서 가장 가까운 곳(1.5km 넘으면 「이 동네는 준비 중」) ⑤ 브라우저 기록.
 // 쓰지 않는 것: 매출·손님 수 예측 숫자, 가격, 광고 문구.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Src from "@/components/Src";
-import { crowdOf } from "@/lib/crowd";
+import { crowdOf, distText } from "@/lib/crowd";
 import { kstDate } from "@/lib/doccode";
 import { tonightWeather, WEATHER_RULE } from "@/lib/kma";
 import { korTime } from "@/lib/profile";
@@ -89,6 +89,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
           <h2>③ 동네 인파 {cr && <Src k={[]} calc={`서울시 실시간 도시데이터 citydata ${cr.area}(${cr.code}) 인구 혼잡도·12시간 인구 예측 · ${cr.time} 기준 · 역 주변 전체 인원이라 가게 손님 수와 달라요`} />}</h2>
           {cr ? (
             <>
+              <p className={s.small} data-testid="crowd-place">{cr.place} 근처 · {distText(cr.m)}</p>
               <p className={s.big}><b>{cr.area} 지금 「{cr.lvl}」</b> · {man(cr.min)}~{man(cr.max)} 명 ({cr.time.slice(11)} 기준)</p>
               {night.length > 0 && (
                 <div className={s.curve} role="img" aria-label={`${cr.area} 오늘 밤 인구 예측 곡선`}>
@@ -103,7 +104,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
               )}
               <p className={s.small}>혼잡 단계는 서울시가 정한 4단계(여유·보통·약간 붐빔·붐빔)예요.</p>
             </>
-          ) : <p className={s.empty} data-testid="crowd-none">이 동네는 준비 중이에요. 지금은 사당역 근처 가게만 보여 드려요.</p>}
+          ) : <p className={s.empty} data-testid="crowd-none">이 동네는 준비 중이에요. 서울시 실시간 도시데이터 장소에서 1.5km 넘게 떨어져 있어요.</p>}
         </section>
 
         <section className={s.sec} data-sec="vital">
@@ -111,7 +112,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
           {cr?.vital ? (
             <>
               <p className={s.big} data-vital={cr.vital.level}><b>{cr.vital.level === "평소보다 활기" ? "평소보다 활기 있어요" : cr.vital.level === "평소 수준" ? "평소 수준이에요" : "조용한 편이에요"}</b></p>
-              <p className={s.small}>{cr.area} 근처 · {cr.vital.time} 지금 값{cr.vital.noPay ? " · 지금은 음식 결제 단계가 없어 인구 혼잡만으로 계산했어요" : ""}</p>
+              <p className={s.small}>{cr.place} 근처 · {distText(cr.m)} · {cr.vital.time} 지금 값{cr.vital.noPay ? " · 지금은 음식 결제 단계가 없어 인구 혼잡만으로 계산했어요" : ""}</p>
             </>
           ) : <p className={s.empty}>이 동네는 준비 중이에요.</p>}
         </section>
