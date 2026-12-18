@@ -51,7 +51,7 @@ test.describe("사전 점검표·야장 체크 @S-10", () => {
     const posts: string[] = [];
     page.on("request", (r) => { if (r.method() === "POST" && r.url().includes("/api/checkin")) posts.push(r.url()); });
     await bar2.getByRole("link", { name: "아직이요" }).click();
-    await expect(page).toHaveURL(new RegExp(`/shop/${BOKDON}/report`));
+    await expect(page).toHaveURL(new RegExp(`/shop/${BOKDON}/(profile|report)`)); // 가게 정보 → 보고서 (app)
     const rec = await page.evaluate((id) => JSON.parse(localStorage.getItem(`yj.v1.shop.${id}`) ?? "null"), BOKDON);
     expect(rec?.yajang).toBeTruthy();
     expect(posts).toHaveLength(0);
