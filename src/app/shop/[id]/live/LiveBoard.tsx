@@ -145,6 +145,7 @@ export default function LiveBoard({ shopId, name, gu, rule, stop, alert, first }
       {warn && <div className={s.band} role="alert" data-testid="live-warn">{left}분 뒤 바깥 영업 종료 — 정리 시작</div>}
       {dash && exitShow && <button type="button" className={s.exit} onClick={(e) => { e.stopPropagation(); exitDash(); }}>대시보드 나가기</button>}
 
+      <div className={s.in}>
       <header className={s.top}>
         <p className={s.who}><span className={s.badge} data-testid="live-badge">유료 · 실시간 골목 레이더</span><b>{name}</b></p>
         {!dash && <button type="button" className={s.dashBtn} onClick={enterDash} data-testid="dash-btn">대시보드 모드</button>}
@@ -187,7 +188,7 @@ export default function LiveBoard({ shopId, name, gu, rule, stop, alert, first }
               <p className={s.big} data-vt={v.level}>{VT_WORD[v.level]}</p>
               <Steps names={["조용", "평소", "활기"]} on={VT.indexOf(v.level)} kind="vt" />
               <p className={s.sub}>{v.payLvl ? `음식 결제 「${v.payLvl}」` : "음식 결제 단계 없음 · 인파로 계산"}</p>
-              <p className={s.tiny}>{v.time.slice(6)} 서울시 · 숫자는 안 보여요</p>
+              <p className={s.tiny}>{v.time.slice(6)} 서울시</p>
             </>
           ) : <p className={s.none}>{c ? "근처 상권 자료 준비 중" : "이 동네는 준비 중"}</p>}
         </section>
@@ -214,6 +215,7 @@ export default function LiveBoard({ shopId, name, gu, rule, stop, alert, first }
         <span data-down={down ? "1" : undefined} data-testid="live-updated">{down ? `연결 끊김 · 마지막 갱신 ${hm(okAt)}` : `마지막 갱신 ${hm(okAt)} · 5분마다 자동`}</span>
         {!dash && <Link href={`/shop/${encodeURIComponent(shopId)}/daily`} className={s.link}>오늘 밤 예측 리포트 →</Link>}
       </footer>
+      </div>
     </div>
   );
 }
