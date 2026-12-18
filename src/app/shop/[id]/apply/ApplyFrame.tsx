@@ -120,7 +120,7 @@ export default function ApplyFrame({
       {step >= 2 && step <= 4 && (
         <label className={`${s.filed} ${d.filed ? s.filedOn : ""}`} data-testid="filed-toggle">
           <input type="checkbox" checked={d.filed} onChange={(e) => toggleFiled(e.target.checked)} />
-          <span><b>이미 신고했어요</b> — 켜면 ②~④를 마친 것으로 보고 ⑤ 지킬 것으로 가요</span>
+          <span><b>구청 신고를 마쳤어요</b> — 켜면 신고 완료(지도 초록 네모)로 바뀌고 ⑤ 지킬 것으로 가요</span>
         </label>
       )}
 

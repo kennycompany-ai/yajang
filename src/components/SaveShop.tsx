@@ -21,7 +21,7 @@ export default function SaveShop({ shopId, name, className = "" }: { shopId: str
         aria-label={saved ? "내 가게로 등록됨 — 누르면 해제" : "내 가게 인증"}>
         {saved ? "✓ 내 가게" : "내 가게 인증"}
       </button>
-      {toast && <p className="save-toast" role="status" data-testid="save-toast">내 가게로 등록했어요. 지금은 이 브라우저에만 저장돼요 — 운영 단계에서는 영업신고증 등 서류로 사장님 본인 인증을 받아요</p>}
+      {toast && <p className="save-toast" role="status" data-testid="save-toast">내 가게로 했어요. 지금은 이 브라우저에만 저장돼요 — 운영 단계에서는 영업신고증 등 서류로 사장님 본인 인증을 받아요</p>}
     </>
   );
 }
