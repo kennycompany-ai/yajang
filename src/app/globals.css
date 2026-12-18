@@ -503,3 +503,36 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .mk.st.sq { border-radius: 0; background: #2a9d8f; }
 .mk.st.zone { border-radius: 0; background: rgba(46,160,67,.32); border: 2px solid #2ea043; box-shadow: none; }
 .filed-note { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin: 0 0 12px; font-size: 18px; color: #186158; }
+
+/* 전체 화면 모달 (T-188) */
+.shop-modal { position: fixed; inset: 0; z-index: 3000; background: var(--paper); display: flex; flex-direction: column; }
+.shop-modal-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; padding-top: calc(8px + env(safe-area-inset-top)); border-bottom: 2px solid var(--ink); background: var(--paper); }
+.shop-modal-bar span { font-weight: 900; font-size: 18px; }
+.shop-modal-bar button { min-height: 48px; min-width: 96px; font-size: 18px; font-weight: 900; }
+.shop-modal-body { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; outline: none; }
+
+/* T-186·188 오른쪽 확인서 정리 (PC) */
+@media (min-width: 641px) {
+  .bm-panel, .bm-panel.with-base { right: 0; top: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom: 0; }
+  .bm-base.has-sel { right: calc(420px + 16px); }
+  .bm-legend.has-sel { display: block; }
+}
+@media (max-width: 1100px) and (min-width: 641px) { .bm-base.has-sel { right: calc(380px + 16px); } }
+.bm-meta { border-bottom: 0; padding-bottom: 0; margin: 0 52px 2px 0; font-size: 14px; color: var(--ink-3); }
+.bm-x { top: 14px; right: 14px; width: 40px; height: 40px; }
+.bm-panel .bm-now > * + * { margin-top: 0; }
+.bm-panel [data-testid="action-bar"] + .yj-no-link, .bm-panel .yj-no-link { font-size: 15px; }
+.bm-panel .yj-no-link a { white-space: nowrap; }
+.bm-panel [data-testid="signal"] + [data-testid="signal"] { margin-top: 0; }
+.bm-dock { position: sticky; bottom: -24px; z-index: 5; margin: 16px -22px -24px; padding: 12px 22px calc(12px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 2px solid var(--ink); box-shadow: 0 -6px 18px rgba(28,29,31,.10); }
+.bm-dock [data-testid="action-bar"] { position: static; margin: 0; padding: 0; border: 0; box-shadow: none; background: transparent; }
+.bm-dock .yj-no-link { margin: 8px 0 0; }
+.bm-dock .bm-foot { margin: 4px 0 0; text-align: center; font-size: 14px; }
+@media (max-width: 640px) { .bm-dock { margin: 16px -16px -22px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); bottom: -22px; } }
+.bm-dock [data-testid="action-bar"] { position: static !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
+.role-wrap > * { white-space: nowrap; flex: none; }
+@media (max-width: 480px) {
+  .role-wrap { gap: 6px; }
+  [data-testid="inbox-bell"] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* 휴대폰은 종(+숫자)만 — 이름은 aria-label */
+  .brand { font-size: 19px; }
+}

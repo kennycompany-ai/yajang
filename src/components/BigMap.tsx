@@ -3,12 +3,13 @@
 // 바탕지도 3종 전환: 브이월드 일반·항공사진(실시간 WMTS) / 자체 공공데이터 지도(공공 SHP 로 구운 벡터 타일 /tiles).
 // 브이월드가 실패하면(키 없음·점검·장애) 자체 지도로 자동 전환. 가게·필지·조례 색은 어느 바탕에서나 위에 겹친다.
 // 축소: 25개 구를 옥외영업 조례 유형 색으로 / 확대(13~): 서울 전체 일반·휴게음식점 점.
+import Link from "next/link";
 import OwnerVerdict from "./OwnerVerdict";
 import SampleNotice from "./SampleNotice";
 import TwoSteps from "./TwoSteps";
 import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
 import { useShops } from "@/lib/use-owner-store";
-import { ActionBar, More, OwnerFoot, OwnerPage } from "./owner";
+import { ActionBar, More, OwnerPage } from "./owner";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -211,7 +212,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         // 휴대폰 세로 화면에서도 서울 전체(「서울 전체 보기」)가 들어오도록 위아래를 넉넉히 — 서울 밖은 mask 가 덮는다
         maxBounds: [[126.40, 37.15], [127.55, 38.0]],
         localIdeographFontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
-        attributionControl: { compact: true, customAttribution: "서울 열린데이터광장 일반·휴게음식점 인허가 · 국토교통부 토지이용계획·토지소유·GIS건물통합정보 · 행정안전부 도로명주소 도로구간" },
+        attributionControl: false,
         style: {
           version: 8,
           glyphs: `${origin}/fonts/{fontstack}/{range}.pbf`,
@@ -351,7 +352,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       map = m;
       m.touchZoomRotate.disableRotation();
       m.keyboard.disableRotation();
-      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right"); // 북쪽 고정이라 나침반 없음
+      // 확대·축소 버튼·출처 줄 없음 (T-188) — 손가락·휠로 확대, 출처는 「데이터 출처」 화면
       const toSel = (f: ML.MapGeoJSONFeature): Sel => {
         const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
         return { ...(f.properties as unknown as Sel), lon, lat };
@@ -626,14 +627,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         <svg key={k} className={`bm-reg ${k}`} viewBox="0 0 18 18" aria-hidden="true"><path d="M9 0v18M0 9h18" stroke="currentColor" strokeWidth="1.5" /></svg>
       ))}
 
-      <div className="bm-base" role="group" aria-label="바탕지도">
+      <div className={`bm-base${sel ? " has-sel" : ""}`} role="group" aria-label="바탕지도">
         {(["vworld", "satellite", "own"] as Basemap[]).map((b) => (
           <button key={b} className={base === b ? "on" : ""} aria-pressed={base === b} disabled={baseDisabled(b, vworldKey)}
             title={baseDisabled(b, vworldKey) ? "브이월드 인증키 설정 전" : undefined}
             onClick={() => { setNotice(""); setBase(b); }}>{BASE_LABEL[b]}</button>
         ))}
       </div>
-      {sel && !cmp && roads.length > 0 && <p className="bm-roadnote" role="note"><span className="bm-key road" />파란 점선 = 맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
       {notice && <button className="bm-notice" onClick={() => setNotice("")}>{notice}</button>}
 
       <div className={`bm-title${sel ? " has-sel" : ""}`}>
@@ -717,7 +717,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                 <div className="nm">{s.n}</div>
                 <p className={`hd${isLimit(s.st) ? " limit" : ""}`}>{vv.head}</p>
                 <p className="z">용도지역 {s.z || "-"}</p>
-                {detail.current.has(s.id) && <a className="small" href={`/shop/${encodeURIComponent(s.id)}`}>조문 원문 보기</a>}
+                {detail.current.has(s.id) && <Link className="small" href={`/shop/${encodeURIComponent(s.id)}`}>조문 원문 보기</Link>}
               </div>
             ); })}
           </div>
@@ -736,7 +736,6 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             </p>}
             <h2 className={`bm-name${role === "owner" ? " owner" : ""}`}>{sel.n}</h2>
             {role !== "owner" && <p className="bm-basis">{role === "guest" ? "바깥 자리를 실제로 운영하는지는 가게마다 다릅니다." : v.basis}</p>}
-            {roads.length > 0 && <p className="bm-roadnote-m"><span className="bm-key road" />파란 점선 = 맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
             {role !== "guest" && partnerId && <div className="bm-act"><button onClick={compare}>{cmpDist ? `${cmpDist}m ` : ""}옆 가게와 비교</button></div>}
           </div>
 
@@ -744,10 +743,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             <div className="bm-now">
               <SampleNotice shopId={sel.id} />
               {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
-                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <a href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</a></p>) : null; })()}
+                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <Link href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</Link></p>) : null; })()}
               <OwnerPage>
                 <OwnerVerdict id={sel.id} kind={sel.st === "unknown" ? "other" : sel.st} max={3} />
-                {<a className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</a>}
               </OwnerPage>
             </div>
           )}
@@ -776,13 +774,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                   <tr className={done.t ? "done" : ""}>
                     <td className="k"><label><input type="checkbox" checked={!!done.t} onChange={() => toggle("t")} /><span><span className="no">①</span>조례 시간</span></label></td>
                     <td>{v.head.replace(/^조례상 /, "")}
-                      {detail.current.has(sel.id) && <span className="sub"><a href={`/shop/${encodeURIComponent(sel.id)}`}>조문 원문 보기</a></span>}</td>
+                      {detail.current.has(sel.id) && <span className="sub"><Link href={`/shop/${encodeURIComponent(sel.id)}`}>조문 원문 보기</Link></span>}</td>
                   </tr>
                   <tr className={done.a ? "done" : ""}>
                     <td className="k"><label><input type="checkbox" checked={!!done.a} onChange={() => toggle("a")} /><span><span className="no">②</span>영업장 면적 변경신고</span></label></td>
                     <td>
                       <div className="bm-btns">
-                        <a className="bm-btn" href={`/shop/${encodeURIComponent(sel.id)}/draft?${new URLSearchParams({ ...(sel.fa ? { fa: String(sel.fa) } : {}), ...(areaRes.ok && area.trim() ? { out: area.trim() } : {}) })}`}>내 가게 신고서 초안</a>
+                        <Link className="bm-btn" href={`/shop/${encodeURIComponent(sel.id)}/draft?${new URLSearchParams({ ...(sel.fa ? { fa: String(sel.fa) } : {}), ...(areaRes.ok && area.trim() ? { out: area.trim() } : {}) })}`}>내 가게 신고서 초안</Link>
                         <Btn href={FORMS.change41.hwp} dl>신고서 서식 받기 HWP</Btn>
                         <Btn href={FORMS.change41.pdf} dl>PDF</Btn>
                         {gw && <Btn href={LINKS.gwanakOutdoor}>관악구 옥외영업 신고 안내</Btn>}
@@ -832,12 +830,14 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                 </details>
               </div>
               </More></div>
-              <OwnerPage><OwnerFoot /></OwnerPage>
-              {!SAMPLE_BY_ID.has(sel.id) && (
-                <ActionBar sticky
-                  primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
-              )}
-              {!SAMPLE_BY_ID.has(sel.id) && <p className="yj-no-link"><a href={`/shop/${encodeURIComponent(sel.id)}/go?kind=no`}>야장 안 할래요</a></p>}
+              <div className="bm-dock" data-testid="bm-dock">
+                {!SAMPLE_BY_ID.has(sel.id) && (
+                  <ActionBar sticky
+                    primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
+                )}
+                <p className="yj-no-link">{!SAMPLE_BY_ID.has(sel.id) && <><Link href={`/shop/${encodeURIComponent(sel.id)}/go?kind=no`}>야장 안 할래요</Link> · </>}<Link className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</Link></p>
+                <p className="bm-foot">참고용이에요. 최종 결정은 구청이 해요.</p>
+              </div>
             </>
           )}
 
