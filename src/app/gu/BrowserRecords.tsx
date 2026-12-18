@@ -1,7 +1,6 @@
 "use client";
 // 구청 화면의 「이 브라우저에서 만든 기록」 — 사장님 역할로 만든 서류 번호·신고 상태를 바로 본다 (T-169 · §10).
 // 서버 저장이 없으니 다른 브라우저·다른 사람 기록은 보이지 않는다.
-import Link from "next/link";
 import { conversionOf, kindOf } from "@/lib/owner-store";
 import { useDocs, useShop, useShops } from "@/lib/use-owner-store";
 import s from "./gu.module.css";
@@ -16,7 +15,7 @@ export function MyDocs({ samples = [] }: { samples?: SampleDoc[] }) {
         <ul className={s.docList}>
           {docs.map((d) => (
             <li key={d.code}>
-              <Link href={`/check/${encodeURIComponent(d.code)}`} className={s.docCode} data-code={d.code}>{d.code}</Link>
+              <span className={s.docCode} data-code={d.code}>{d.code}</span>
               <span className="muted">{d.name ?? "가게"}{d.area != null ? ` · 바깥 ${d.area}㎡` : ""} · {d.issued}</span>
             </li>
           ))}
@@ -25,7 +24,7 @@ export function MyDocs({ samples = [] }: { samples?: SampleDoc[] }) {
       <ul className={s.docList} data-testid="sample-docs">
         {samples.map((d) => (
           <li key={d.code}>
-            <Link href={`/check/${encodeURIComponent(d.code)}`} className={s.docCode} data-code={d.code}>{d.code}</Link>
+            <span className={s.docCode} data-code={d.code}>{d.code}</span>
             <span className="muted">{d.name} · 바깥 {d.area}㎡{d.filedAt ? ` · ${d.filedAt}` : ""} · 예시</span>
           </li>
         ))}

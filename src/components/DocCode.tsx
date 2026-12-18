@@ -15,7 +15,6 @@ export default function DocCode({ shopId, area, name, save = false }: { shopId: 
         <p className="dc-l">문서확인번호</p>
         <p className="dc-code">{code}</p>
         <p className="dc-h">구청 담당자는 <b>{CHECK_HOST}</b> 에 이 번호를 넣어 이 서류의 근거를 확인합니다.</p>
-        <p className="dc-h noprint"><a href={`/check/${code}`}>지금 확인 화면 열어 보기 →</a></p>
       </div>
       {save && <SaveDoc code={code} shopId={shopId} name={name} area={area} issued={issued} />}
       <div className="dc-print" aria-hidden="true">문서확인번호 {code} · 확인: {CHECK_HOST}</div>

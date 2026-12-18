@@ -115,7 +115,7 @@ export default function ApplyFrame({
         {(d.ap.files.length > 0 || d.docs.length > 0) && (
           <ul className={s.made} data-testid="my-files">
             {d.ap.files.map((f) => <li key={f.k}><a href={f.href}>{f.label}</a></li>)}
-            {d.docs.map((x) => <li key={x.code}><a href={`/check/${x.code}`}>문서확인번호 {x.code}</a></li>)}
+            {d.docs.map((x) => <li key={x.code}>문서확인번호 {x.code}</li>)}
           </ul>
         )}
       </details>
