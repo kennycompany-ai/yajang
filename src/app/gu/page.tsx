@@ -9,7 +9,9 @@ import CheckForm from "@/app/check/CheckForm";
 import { sadangNow } from "@/lib/citydata";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { Conversion, MyDocs, SelAnswer } from "./BrowserRecords";
+import { Conversion, MyDocs, type SampleDoc } from "./BrowserRecords";
+import { SAMPLE_SHOPS } from "@/lib/samples";
+import { encodeDoc } from "@/lib/doccode";
 import { FiledCount, SourcesModal, Tabs } from "./GuTabs";
 import { byId, data, mapPoints, shops, STATUS, unknownReason, verdict } from "@/lib/shops";
 import s from "./gu.module.css";
@@ -53,6 +55,10 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
   const selUrl = (id: string) => `/gu?shop=${encodeURIComponent(id)}#map`;
 
   const filedSample = sample.filed;
+  const sampleDocs: SampleDoc[] = SAMPLE_SHOPS.filter((x) => x.status === "filed").flatMap((x) => {
+    const code = encodeDoc({ shopId: x.shopId, area: x.outdoorArea, issued: x.filedAt ?? "2026-12-01" });
+    return code ? [{ code, name: x.name, area: x.outdoorArea, filedAt: x.filedAt }] : [];
+  });
   const legend = (["limit23", "free", "limit23est", "unknown"] as const).filter((k) => (c[k] ?? 0) > 0);
   const legendLabel = (k: string) => (k === "limit23est" ? "확인 필요" : STATUS[k as keyof typeof STATUS].short);
 
@@ -90,11 +96,10 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
             <li><span className="muted">{rule ? rule.art : "조례"}</span><b>{rule ? rule.text : unknownReason(sel)}</b></li>
             <li><span className="muted">판정</span><b className={sel.st === "free" ? s.green : s.red}>{v.head}</b></li>
           </ol>
-          <p className={s.small}>사장님 체크(이 브라우저): <SelAnswer shopId={sel.id} /> · <Link href={`/shop/${encodeURIComponent(sel.id)}`}>사장님 화면</Link></p>
         </section>
 
         <Tabs tabs={[
-          { k: "docs", label: "최근 들어온 서류", body: <MyDocs /> },
+          { k: "docs", label: "최근 들어온 서류", body: <MyDocs samples={sampleDocs} /> },
           { k: "conv", label: "신고 전환", body: <Conversion sample={sample} /> },
           { k: "rules", label: "조례 규칙", body: (
             <div className={s.rules}>

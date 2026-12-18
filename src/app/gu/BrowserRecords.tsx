@@ -6,14 +6,13 @@ import { conversionOf, kindOf } from "@/lib/owner-store";
 import { useDocs, useShop, useShops } from "@/lib/use-owner-store";
 import s from "./gu.module.css";
 
-export function MyDocs() {
+export type SampleDoc = { code: string; name: string; area: number; filedAt: string | null };
+
+export function MyDocs({ samples = [] }: { samples?: SampleDoc[] }) {
   const docs = useDocs();
   return (
     <div className={`card ${s.myDocs}`} data-testid="my-docs">
-      <h3 className={s.h3}>이 브라우저에서 만든 서류</h3>
-      {docs.length === 0 ? (
-        <p className="muted" data-empty="1">아직 없어요. 사장님 화면에서 신청서 초안을 받으면 여기에 번호가 생겨요.</p>
-      ) : (
+      {docs.length > 0 && (
         <ul className={s.docList}>
           {docs.map((d) => (
             <li key={d.code}>
@@ -23,6 +22,14 @@ export function MyDocs() {
           ))}
         </ul>
       )}
+      <ul className={s.docList} data-testid="sample-docs">
+        {samples.map((d) => (
+          <li key={d.code}>
+            <Link href={`/check/${encodeURIComponent(d.code)}`} className={s.docCode} data-code={d.code}>{d.code}</Link>
+            <span className="muted">{d.name} · 바깥 {d.area}㎡{d.filedAt ? ` · ${d.filedAt}` : ""} · 예시</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
