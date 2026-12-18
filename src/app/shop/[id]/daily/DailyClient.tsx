@@ -29,7 +29,7 @@ export function DailyMine({ shopId, base }: { shopId: string; base: string }) {
     k === "yes_filed"
       ? { done: true, text: "바깥 신고 했어요 (사장님 답)" }
       : k === "yes_unfiled"
-        ? { done: false, text: "바깥 신고 아직 — 길에 테이블 놓는 허가 · 가게 넓이 바뀐 신고", href: `${base}/report`, go: "할 일 보기" }
+        ? { done: false, text: "바깥 신고 아직 — 길에 테이블 놓는 허가 · 가게 넓이 바뀐 신고", href: `${base}/apply?step=3`, go: "신청 이어 하기" }
         : { done: k === "no", text: k === "no" ? "바깥 신고 필요 없음" : "바깥 신고는 야장을 고른 뒤에", href: k === "no" ? undefined : base, go: "가게 화면" },
     rec?.info
       ? { done: true, text: "가게 정보(영업 요일·메뉴) 알려 줬어요" }

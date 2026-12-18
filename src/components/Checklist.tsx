@@ -15,6 +15,7 @@ const data = raw as unknown as {
 };
 
 export const CHECK_DISCLAIMER = data.disclaimer;
+export const CHECK_LEGEND = data.legend;
 const ICON: Record<Mark, string> = { x: "❌", ok: "✔", warn: "⚠", ask: "⬜" };
 const ORDER: Record<Mark, number> = { x: 0, warn: 1, ask: 2, ok: 3 };
 

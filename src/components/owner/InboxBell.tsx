@@ -58,7 +58,7 @@ export default function InboxBell() {
           const stop = rec.stop;
           timers.push(setTimeout(() => {
             addInbox({ shopId, name, kind: "close", date: today, title: "30분 뒤 바깥 영업 종료", body: alarmBody(korTime(stop)) });
-            void notify(`${ALARM_TITLE} · ${name}`, alarmBody(korTime(stop)), `/shop/${encodeURIComponent(shopId)}/report`);
+            void notify(`${ALARM_TITLE} · ${name}`, alarmBody(korTime(stop)), `/shop/${encodeURIComponent(shopId)}/apply?step=5`);
           }, at.getTime() - now.getTime()));
         }
       }

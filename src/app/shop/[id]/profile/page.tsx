@@ -19,10 +19,10 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   return (
     <main className={`wrap ${s.page}`}>
       <OwnerPage>
-        <p className={s.back}><Link href={`${base}/report`}>← 할 일 화면</Link></p>
+        <p className={s.back}><Link href={`${base}/apply`}>← 야장 신청</Link></p>
         <StepBar now={3} />
         <OwnerHero q={shop.name} tone="ok" sub="고르기만 하면 돼요. 1분이면 끝나요.">가게 정보를 <em>알려 주세요</em></OwnerHero>
-        <ProfileForm shopId={shop.id} next={`${base}/report`} skipIfSaved={sp.from === "ask"}
+        <ProfileForm shopId={shop.id} next={`${base}/apply`} skipIfSaved={sp.from === "ask"}
           ans={sp.ans === "yes_filed" || sp.ans === "yes_unfiled" ? sp.ans : undefined} />
         <OwnerFoot />
       </OwnerPage>
