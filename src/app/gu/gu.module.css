@@ -67,5 +67,5 @@
   .panel { overflow: visible; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .legendOv { font-size: 12px; padding: 4px 8px; }
-  .legendHint { display: none; }
+  .legendOv .legendHint { display: none; }
 }
