@@ -52,3 +52,8 @@ playwright-report/
 
 # 디자인 도구 작업 메모 (내부용 — 공개 레포에 넣지 않음)
 .impeccable/
+
+# 데이터 수집 부산물·화면 캡처 임시 스크립트
+data-pipeline/__pycache__/
+data-pipeline/cache/*.log
+/.cap*.mjs
