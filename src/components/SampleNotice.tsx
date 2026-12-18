@@ -6,7 +6,7 @@ export default function SampleNotice({ shopId }: { shopId: string }) {
   if (!s) return null;
   return (
     <div className="sample-note" role="note" data-testid="sample-note">
-      <p className="sample-tag"><span className="mk sample">예</span> 시연용 예시 가게</p>
+      <p className="sample-tag"><span className={`mk shape sample${s.status === "filed" ? " sq filed" : " intent"}`} /> 시연용 예시 가게</p>
       <p>{s.status === "filed" ? `예시로 「신고 완료」(바깥 ${s.outdoorArea}㎡)를 붙여 둔 가게예요.` : "예시로 「야장 해요 · 신고 전」을 붙여 둔 가게예요."}</p>
       <p>{SAMPLE_NOTE}</p>
     </div>

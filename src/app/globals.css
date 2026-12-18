@@ -468,3 +468,33 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .role-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .mine-link { font-size: 18px; font-weight: 800; white-space: nowrap; }
 @media (max-width: 400px) { .mine-link { font-size: 16px; } .role-sw a { min-width: 64px; padding: 6px 8px; } }
+
+/* 사장님은 두 가지만 (T-180) */
+.two-steps { margin: 0 0 14px; }
+.two-steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.two-steps li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 12px; border: 2px solid var(--rule); background: #fff; font-size: 19px; font-weight: 900; line-height: 1.25; white-space: nowrap; }
+.two-steps li .n { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--paper-2); font-size: 16px; }
+.two-steps li.on { border-color: var(--seal); }
+.two-steps li.on .n { background: var(--seal); color: #fff; }
+.two-steps li.done { border-color: var(--ink-3); color: var(--ink-2); }
+.two-steps li.done .n { background: var(--ink-2); color: #fff; }
+.two-steps p { margin: 6px 0 0; font-size: 16px; color: var(--ink-2); word-break: keep-all; }
+.two-steps.compact { margin-bottom: 8px; }
+.two-steps.compact li { padding: 6px 10px; font-size: 16px; }
+.bm-title .two-steps { margin: 0; padding: 10px 12px 8px; border-bottom: 1.5px solid var(--ink); }
+.bm-title .two-steps li { font-size: 17px; padding: 8px 10px; }
+.bm-title .two-steps.compact li { font-size: 15px; padding: 5px 8px; }
+.bm-title .two-steps p { font-size: 14px; }
+.yj-no-link { margin: 10px 0 0; text-align: center; font-size: 17px; }
+.yj-no-link a { color: var(--ink-2); }
+.bm-panel .yj-no-link { margin: 8px 0 0; }
+.ask-done { margin: 0 0 12px; font-size: 18px; color: #186158; }
+@media (max-width: 360px) { .two-steps li { font-size: 16px; padding: 8px; } .bm-title .two-steps li { font-size: 15px; } }
+.mk.shape { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #6e6b63; background: #fff; margin-right: 6px; }
+.mk.shape.sq { border-radius: 0; }
+.mk.shape.filed { border-color: #2a9d8f; }
+.mk.shape.intent { border-color: #b07800; }
+.mk.shape.mine { background: var(--ink); }
+.mk.shape.sample { background: #fff; }
+.bm-north { display: none !important; }
+@media (min-width: 641px) { .bm-panel { right: 72px; } }

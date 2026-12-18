@@ -40,12 +40,12 @@ export function ownerSignals(id: string, kind: TimeKind): React.ReactNode[] {
   return out;
 }
 
-export default function OwnerVerdict({ id, kind, max = 4 }: { id: string; kind: TimeKind; max?: number }) {
+export default function OwnerVerdict({ id, kind, max = 4, steps = false }: { id: string; kind: TimeKind; max?: number; steps?: boolean }) {
   const a = ownerAnswer(kind);
   const sig = ownerSignals(id, kind);
   return (
     <>
-      <StepBar now={1} />
+      {steps && <StepBar now={1} />}
       <OwnerHero q="우리 가게, 밤에 가게 밖에서 장사해도 되나요?" tone={a.tone}>{a.node}</OwnerHero>
       <Signals>{sig.slice(0, max)}</Signals>
     </>
