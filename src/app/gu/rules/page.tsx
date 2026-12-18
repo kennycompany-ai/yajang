@@ -61,7 +61,7 @@ export default async function RulesPage({
           </section>
           <section className={s.box} aria-label="AI 추출 초안">
             <h2>② AI 추출 초안</h2>
-            <p className={s.sub}>저장된 추출 결과 · {draft.model} · {draft.at} · 적용 대상 {draft.applies_to}</p>
+            <p className={s.sub}>저장된 AI 추출 결과 · {draft.at} · 적용 대상 {draft.applies_to}</p>
             <table className={`${s.t} stack`}>
               <thead><tr><th>지역</th><th>금지 시간</th><th>원문 대조</th></tr></thead>
               <tbody>
@@ -116,7 +116,7 @@ export default async function RulesPage({
                     return (
                       <tr key={e.id}>
                         <td data-th="가게"><b>{e.name}</b><div className={s.sub}>{e.biz} · {e.addr}</div></td>
-                        <td data-th="용도지역">{e.zones.join(" · ")}</td>
+                        <td data-th="용도지역" className={s.nw}>{e.zones.join(" · ")}</td>
                         <td data-th="판정">{after.text}{changed && before.text !== after.text && <div className={s.sub}>초안 그대로라면: {before.text}</div>}</td>
                       </tr>
                     );

@@ -12,7 +12,7 @@ export type DocResult =
 
 export async function docResult(input: string): Promise<DocResult> {
   const d = decodeDoc(input);
-  if (!d.ok) return { ok: false, reason: "번호를 찾을 수 없어요." };
+  if (!d.ok) return { ok: false, reason: "이 번호로 된 서류를 찾지 못했어요. 「YJ-」로 시작하는 문서확인번호(영문·숫자 16자리)를 다시 확인해 주세요." };
   const shop = await getShopAny(d.shopId);
   if (!shop || !shop.name) return { ok: false, reason: "번호를 찾을 수 없어요. 폐업·정보 변경이 있었을 수 있어요." };
   const gwanak = shop.gu === "관악구";
