@@ -10,7 +10,7 @@ import SampleNotice from "@/components/SampleNotice";
 import TwoSteps from "@/components/TwoSteps";
 import { SAMPLE_BY_ID } from "@/lib/samples";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
-import { byId, data, mapPoints, shops, verdict } from "@/lib/shops";
+import { data, getShopAny, mapPoints, shops, verdictAny } from "@/lib/shops";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +21,12 @@ export default async function ShopPage({
   const { id } = await params;
   const sp = await searchParams;
   const { done } = sp;
-  const s = byId.get(decodeURIComponent(id));
+  const s = await getShopAny(decodeURIComponent(id)); // 서울 전체 (T-181)
   if (!s) notFound();
-  const v = verdict(s);
-  const tmark: Mark = s.st === "limit23" || s.st === "limit22" ? "x" : s.st === "limit23est" ? "warn" : s.st === "free" ? "ok" : "ask";
-  const near = shops
+  const v = verdictAny(s);
+  const ss = s.seoulSt;
+  const tmark: Mark = ss === "limit23" || ss === "limit22" ? "x" : s.st === "limit23est" || ss === "disc" || ss === "plan" ? "warn" : ss === "free" ? "ok" : "ask";
+  const near = !s.pilot ? [] : shops
     .filter((o) => o.id !== s.id)
     .map((o) => ({ o, d: Math.hypot((o.lat - s.lat) * 111000, (o.lon - s.lon) * 88000) }))
     .sort((a, b) => a.d - b.d)
@@ -34,7 +35,7 @@ export default async function ShopPage({
 
   const W = frontWidth(s.id, s.lon, s.lat);
   const enc = encodeURIComponent(s.id);
-  const kind: TimeKind = s.st === "limit23" || s.st === "limit22" || s.st === "free" ? s.st : "other";
+  const kind: TimeKind = ss === "unknown" ? "other" : ss;
   const rfOpen = Object.keys(sp).some((k) => k.startsWith("rf_"));
 
   return (
@@ -50,7 +51,7 @@ export default async function ShopPage({
 
         <TaskCard icon="table" title={W != null ? <>가게 앞 길 폭 약 {Math.round(W * 10) / 10}m → 참고 도면 받기</> : <>가게 앞을 줄자로 재서 배치도 그리기</>}>
           <ActionButton a={{ label: "가게 앞 참고 도면 보기", href: `/shop/${enc}/plan`, icon: "print" }} />
-          <CallButton num={TEL.roadNamhyeon.num} label="길 허가 전화" />
+          {s.pilot ? <CallButton num={TEL.roadNamhyeon.num} label="길 허가 전화" /> : <p className="owner-lead">길에 테이블을 놓는 허가는 {s.gu} 도로 담당 부서에 물어보세요.</p>}
         </TaskCard>
 
         {(kind === "limit23" || kind === "limit22") && (
@@ -65,7 +66,26 @@ export default async function ShopPage({
         <More label="가게 앞 길 폭·예시 배치 계산" open={rfOpen} testId="front-more">
           <RoadFront id={s.id} lon={s.lon} lat={s.lat} sp={sp} />
         </More>
-        <More label="이 자리 정보 · 신고 순서 · 근거 조문 · 주변 가게">
+        {!s.pilot && (
+          <More label="이 자리 정보 · 신고 순서 · 구 조례">
+            <p>{v.basis}</p>
+            <h3>야장 전에 확인할 것</h3>
+            <ol>
+              <li>{s.gu} 위생 담당에 <b>옥외영업(가게 밖 영업) 신고</b> 여부 확인</li>
+              <li>가게 밖 자리를 영업장으로 쓰면 <b>영업장 면적 변경신고</b> — 바꾼 날부터 7일 이내 (식품위생법 시행규칙 제43조)</li>
+              <li>그 바깥 자리를 쓸 <b>정당한 사용 권한</b> 증명 서류 (같은 조)</li>
+              <li>길·인도 위라면 <b>도로점용 허가</b> — {s.gu} 도로 담당 확인</li>
+            </ol>
+            <table>
+              <tbody>
+                <tr><th>구 조례</th><td>{s.ord ? `${s.ord.name} — ${s.ord.label}` : `${s.gu} — 확인된 옥외영업 조례 없음`}</td></tr>
+                <tr><th>업종</th><td>{s.kind}</td></tr>
+                <tr><th>주소</th><td>{s.addr}</td></tr>
+              </tbody>
+            </table>
+          </More>
+        )}
+        {s.pilot &&         <More label="이 자리 정보 · 신고 순서 · 근거 조문 · 주변 가게">
           <p>{v.basis}</p>
           <h3>야장 전에 확인할 것</h3>
           <ol>
@@ -94,7 +114,7 @@ export default async function ShopPage({
           </p>
           <h3>주변 가게</h3>
           <ShopMap points={mapPoints([s, ...near])} center={[s.lat, s.lon]} zoom={18} focus={[s.id]} height={320} />
-        </More>
+        </More>}
 
         <OwnerFoot>참고용이에요. 최종 결정은 구청이 해요.</OwnerFoot>
         <OwnerClear />

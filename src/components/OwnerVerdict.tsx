@@ -3,12 +3,15 @@
 import { checkRows, type Mark } from "./Checklist";
 import { OwnerHero, PlainTerm, Signal, Signals, StepBar } from "./owner";
 
-export type TimeKind = "limit23" | "limit22" | "free" | "other";
+export type TimeKind = "limit23" | "limit22" | "free" | "disc" | "plan" | "none" | "other";
 
 export function ownerAnswer(kind: TimeKind) {
   if (kind === "limit23") return { tone: "no" as const, node: <>사장님 가게, <em>밤 11시~아침 7시</em>엔 가게 밖 영업이 안 돼요</> };
   if (kind === "limit22") return { tone: "no" as const, node: <>사장님 가게, <em>밤 10시~아침 6시</em>엔 가게 밖 영업이 안 돼요</> };
   if (kind === "free") return { tone: "ok" as const, node: <>사장님 가게 자리는 가게 밖 영업 <em>시간 제한이 없어요</em></> };
+  if (kind === "disc") return { tone: "no" as const, node: <>평소엔 시간 제한이 없지만 <em>민원이 많으면 구청이 제한</em>할 수 있어요</> };
+  if (kind === "plan") return { tone: "no" as const, node: <>지금은 시간 제한이 없어요 · <em>구 조례가 만들어지는 중</em>이에요</> };
+  if (kind === "none") return { tone: "ok" as const, node: <>이 구는 가게 밖 영업 <em>시간을 정한 조례가 없어요</em></> };
   return { tone: "no" as const, node: <>가게 밖 영업 시간은 <em>구청에 물어보세요</em></> };
 }
 

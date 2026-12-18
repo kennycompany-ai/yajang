@@ -160,3 +160,25 @@ test.describe("시연용 예시 가게 @S-10 (T-174)", () => {
     await expect(page.getByTestId("legend-sample")).toHaveCount(1);
   });
 });
+
+test.describe("서울 전체 가게 @S-10 (T-181)", () => {
+  const CHEONHO = "3240000-101-2023-00460"; // 돼봉삼겹살 천호점 — 강동구, 남현동 밖
+  test("T-181 @S-10 남현동 밖 가게도 /shop·/ask·/plan·/draft 가 열리고 ② 야장 신청 체크리스트 → 문서확인번호까지", async ({ page }) => {
+    const { decodeDoc } = await import("../../src/lib/doccode");
+    const r = await page.goto(`/shop/${CHEONHO}`);
+    expect(r!.status()).toBe(200);
+    await expect(page.locator("h1")).toHaveText("돼봉삼겹살 천호점");
+    await expect(page.getByTestId("owner-hero")).toContainText("조례가 없어요");
+    await expect(page.getByTestId("signal").first()).toContainText("가게 밖에서 고기 굽기·조리");
+    await expect(page.locator("main")).not.toContainText("시범");
+    const bar = page.getByTestId("action-bar");
+    await bar.getByRole("link", { name: "② 야장 신청 체크리스트" }).click();
+    await expect(page).toHaveURL(new RegExp(`/shop/${CHEONHO}/ask`));
+    await expect(page.getByTestId("owner-hero")).toContainText("구청에 신고");
+    expect((await page.goto(`/shop/${CHEONHO}/plan`))!.status()).toBe(200);
+    await page.goto(`/shop/${CHEONHO}/draft?out=10`);
+    const code = (await page.getByTestId("doccode").locator(".dc-code").textContent())!.trim();
+    const d = decodeDoc(code);
+    expect(d.ok && d.shopId).toBe(CHEONHO);
+  });
+});

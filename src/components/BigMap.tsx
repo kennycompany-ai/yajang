@@ -731,8 +731,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
                 <p className="mine-note" data-testid="mine-note"><span className={`mk shape mine${r.filed ? " sq filed" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <a href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</a></p>) : null; })()}
               <OwnerPage>
-                <OwnerVerdict id={sel.id} kind={sel.st === "limit23" || sel.st === "limit22" || sel.st === "free" ? sel.st : "other"} max={3} />
-                {detail.current.has(sel.id) && <a className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</a>}
+                <OwnerVerdict id={sel.id} kind={sel.st === "unknown" ? "other" : sel.st} max={3} />
+                {<a className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</a>}
               </OwnerPage>
             </div>
           )}
@@ -818,11 +818,11 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               </div>
               </More></div>
               <OwnerPage><OwnerFoot /></OwnerPage>
-              {detail.current.has(sel.id) && !SAMPLE_BY_ID.has(sel.id) && (
+              {!SAMPLE_BY_ID.has(sel.id) && (
                 <ActionBar sticky
                   primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
               )}
-              {detail.current.has(sel.id) && !SAMPLE_BY_ID.has(sel.id) && <p className="yj-no-link"><a href={`/shop/${encodeURIComponent(sel.id)}/go?kind=no`}>야장 안 할래요</a></p>}
+              {!SAMPLE_BY_ID.has(sel.id) && <p className="yj-no-link"><a href={`/shop/${encodeURIComponent(sel.id)}/go?kind=no`}>야장 안 할래요</a></p>}
             </>
           )}
 

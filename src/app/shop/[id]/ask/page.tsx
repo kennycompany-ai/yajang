@@ -1,7 +1,7 @@
 // 신고 여부 묻기 — 한 화면 한 질문 (T159 §7-3). 답은 이 브라우저에만 저장(/shop/{id}/go, §10)하고 보고서로 간다.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { byId } from "@/lib/shops";
+import { getShopAny } from "@/lib/shops";
 import { TEL } from "@/lib/contacts";
 import OwnerClear from "@/components/OwnerClear";
 import { ActionBar, CallButton, More, OwnerFoot, OwnerHero, OwnerPage, PlainTerm } from "@/components/owner";
@@ -9,7 +9,7 @@ import TwoSteps from "@/components/TwoSteps";
 
 export default async function AskPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const s = byId.get(decodeURIComponent(id));
+  const s = await getShopAny(decodeURIComponent(id));
   if (!s) notFound();
   return (
     <main className="wrap shop">
@@ -22,8 +22,8 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
         </OwnerHero>
         <p className="owner-lead">모르면 「아직이요」를 누르세요 — 신고하는 순서·서류·비용을 먼저 보여 드리고, 나중에 바꿀 수 있어요.</p>
         <More label="잘 모르겠어요">
-          <p>가게 밖 자리를 넣어 「영업장 면적 변경신고」를 했다면 신고증에 바깥 면적이 적혀 있어요. 모르면 구청 위생과에 물어보세요.</p>
-          <CallButton num={TEL.hygiene.num} label="위생과 전화" />
+          <p>가게 밖 자리를 넣어 「영업장 면적 변경신고」를 했다면 신고증에 바깥 면적이 적혀 있어요. 모르면 구청 위생 담당에 물어보세요.</p>
+          {s.pilot ? <CallButton num={TEL.hygiene.num} label="위생과 전화" /> : <p>{s.gu} 위생 담당 부서에 물어보세요.</p>}
         </More>
         <OwnerFoot />
         <OwnerClear />
