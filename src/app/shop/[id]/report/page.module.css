@@ -1,5 +1,5 @@
 .page { padding-top: 6px; }
-.back { margin: 0 0 2px; font-size: .9em; }
+.back { margin: 0 0 10px; font-size: 18px; }
 .h1 { font-size: 1.35em; margin: 0; line-height: 1.25; }
 .sub { margin: 2px 0 8px; font-size: .92em; }
 .state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; border: 1px solid var(--ink); padding: 8px 10px; background: var(--paper); }
@@ -36,3 +36,6 @@
   .tbl td { display: block; border: 0; padding: 2px 0; }
   .toggle { margin-left: 0; }
 }
+.tSub { margin: 0; font-size: 18px; color: var(--ink-2); }
+.toast { padding: 12px 14px; background: var(--ink); color: var(--paper); font-size: 18px; margin: 0 0 12px; }
+.ok { font-size: 18px; }

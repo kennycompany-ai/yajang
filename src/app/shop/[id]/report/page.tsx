@@ -6,8 +6,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import Src from "@/components/Src";
+import {
+  ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerHero, OwnerPage, PlainTerm, StepBar, TaskCard, type Action, type IconName,
+} from "@/components/owner";
 import RoadFront, { type RFParams } from "../RoadFront";
-import { FORMS, LINKS, TEL, telHref, type Tel } from "@/lib/contacts";
+import { FORMS, LINKS, TEL, telHref } from "@/lib/contacts";
 import { prisma } from "@/lib/prisma";
 import {
   alertOf, COMPLAINTS, CONTACTS, exampleTables, filedOf, KEEP, kindLabel, korTime, MINWON, minwonOf, PACKAGE, PENALTY, TODAY_Q,
@@ -21,32 +24,7 @@ export const metadata: Metadata = { title: "할 일 — 야장 길잡이", robot
 
 const F = ({ f }: { f: string }) => <span className={s.f}>[{f}]</span>;
 
-/* 아이콘 — 한 가지 선 굵기(1.75)의 SVG */
-const I = {
-  road: <><path d="M5 21 9 3M19 21 15 3" /><path d="M12 5v2M12 11v2M12 17v2" /></>,
-  doc: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>,
-  speaker: <><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="m17 9 4 6M21 9l-4 6" /></>,
-  bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></>,
-  phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
-  check: <path d="m5 12 5 5L20 7" />,
-};
-const Icon = ({ k, size = 28 }: { k: keyof typeof I; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{I[k]}</svg>
-);
-
-/** 생활어 + 「?」 안의 법률 용어 */
-const Term = ({ plain, law }: { plain: string; law: string }) => (
-  <span className={s.term}>
-    {plain}
-    <span className="src-q"><button type="button" aria-label={`법률 용어: ${law}`}>?</button><span className="src-pop" role="tooltip"><span className="src-l">법률 용어: <b>{law}</b></span></span></span>
-  </span>
-);
-
-const Call = ({ t }: { t: Tel }) => (
-  <a className={s.call} href={telHref(t)}><Icon k="phone" size={22} /> 구청에 전화하기</a>
-);
-
-type Todo = { k: string; icon: keyof typeof I; title: ReactNode; sub: string; actions: ReactNode };
+type Todo = { k: string; icon: IconName; title: ReactNode; sub: string; actions?: ReactNode };
 
 export default async function ReportPage({
   params, searchParams,
@@ -80,83 +58,74 @@ export default async function ReportPage({
   const todos: Todo[] = filed
     ? [
         {
-          k: "speaker", icon: "speaker",
+          k: "speaker", icon: "house",
           title: "밤 10시부터 스피커 끄기",
           sub: mw ? `앞집이 ${mw.house.d}m 거리예요` : "밤 10시부터 소음 기준이 낮아져요",
-          actions: null,
         },
         ...(al ? [{
-          k: "alert", icon: "bell" as const,
+          k: "alert", icon: "clock" as const,
           title: `${korTime(al.alert)}에 알려 드릴게요`,
           sub: `${korTime(al.stop)}부터 가게 밖 영업이 안 돼요${al.est ? "(추정)" : ""}`,
-          actions: <Link className={s.doc} href={`${rep}?alert=1`}>지금 알림 받아 보기</Link>,
+          actions: <ActionButton a={{ label: "지금 알림 받아 보기", href: `${rep}?alert=1` }} />,
         }] : []),
       ]
     : [
         {
-          k: "road", icon: "road",
-          title: <Term plain="길에 테이블 놓는 허가" law="도로점용허가 (도로법 제61조)" />,
+          k: "road", icon: "table",
+          title: <PlainTerm plain="길에 테이블 놓는 허가" legal="도로점용허가 (도로법 제61조)" />,
           sub: "신청하면 5일 걸려요",
-          actions: <><Call t={TEL.roadNamhyeon} /><a className={s.doc} href={FORMS.road24.pdf} download>신청서 받기</a></>,
+          actions: <CallButton num={TEL.roadNamhyeon.num} />,
         },
         {
           k: "area", icon: "doc",
-          title: <Term plain="가게 넓이 바뀐 신고" law="영업장 면적 변경신고 (식품위생법 시행규칙 제43조)" />,
+          title: <PlainTerm plain="가게 넓이 바뀐 신고" legal="영업장 면적 변경신고 (식품위생법 시행규칙 제43조)" />,
           sub: "바꾼 날부터 7일 안에 해요",
-          actions: <><Call t={TEL.hygiene} /><Link className={s.doc} href={`${base}/draft`}>신청서 초안</Link></>,
+          actions: <CallButton num={TEL.hygiene.num} />,
         },
       ];
 
-  const hero = running
-    ? <>영업 중이에요{al && <><br /><span className={s.heroSub}>{korTime(al.alert)}에 정리 알림을 드려요</span></>}</>
-    : <>사장님, 할 일이 <em>{todos.length}가지</em> 남았어요</>;
-  const step = running || filed ? 4 : 3;
-  const STEPS = ["확인", "준비", "신고", "영업"];
+  const primary: Action = !filed
+    ? { label: "신청서 초안 받기", href: `${base}/draft`, icon: "doc" }
+    : running
+      ? { label: "정리 끝났어요", post: "/api/checkin", fields: { shopId: shop.id, kind: "end", back: "report" }, icon: "ok" }
+      : { label: "오늘 영업 시작", post: "/api/checkin", fields: { shopId: shop.id, kind: "start", back: "report" }, icon: "arrow" };
 
   return (
     <main className={`wrap ${s.page}`}>
-      <p className={s.back}><Link href={base}>← {shop.name}</Link></p>
+      <OwnerPage>
+      <p className={s.back}><Link href={base}>← 가게 화면</Link></p>
+      <StepBar now={running || filed ? 4 : 3} />
 
-      <ol className={s.steps} aria-label={`${STEPS.length}단계 중 ${step}단계`}>
-        {STEPS.map((t, i) => (
-          <li key={t} data-st={i + 1 < step ? "done" : i + 1 === step ? "now" : "next"} aria-current={i + 1 === step ? "step" : undefined}>
-            <span className={s.stepN}>{i + 1 < step ? <Icon k="check" size={16} /> : i + 1}</span>{t}
-          </li>
-        ))}
-      </ol>
+      {running ? (
+        <OwnerHero q={shop.name} tone="ok" sub={al ? `${korTime(al.alert)}에 정리 알림을 드려요` : "정리 끝나면 아래 버튼을 눌러 주세요"}>
+          <em>영업 중</em>이에요
+        </OwnerHero>
+      ) : (
+        <OwnerHero q={shop.name}>사장님, 할 일이 <em>{todos.length}가지</em> 남았어요</OwnerHero>
+      )}
 
-      <h1 className={s.hero} data-hero>{hero}</h1>
       {sp.done && sp.done !== "no" && (
         <p className={s.ok} role="status">
-          <Icon k="check" size={20} /> {sp.done === "start" ? "영업 시작을 기록했어요" : sp.done === "end" ? "정리 끝을 기록했어요" : "기록했어요"}
+          ✓ {sp.done === "start" ? "영업 시작을 기록했어요" : sp.done === "end" ? "정리 끝을 기록했어요" : "기록했어요"}
         </p>
       )}
       {sp.alert === "1" && al && (
         <p className={s.toast} role="status">
-          <Icon k="bell" size={22} /> 야장 길잡이 · {shop.name} — 30분 뒤({korTime(al.stop)})부터 가게 밖 영업이 안 돼요. 손님께 알리고 정리를 시작하세요.
+          야장 길잡이 · {shop.name} — 30분 뒤({korTime(al.stop)})부터 가게 밖 영업이 안 돼요. 손님께 알리고 정리를 시작하세요.
         </p>
       )}
 
-      {!running && (
-        <ul className={s.todos} aria-label="할 일">
-          {todos.map((t) => (
-            <li key={t.k} className={s.todo} data-todo={t.k}>
-              <span className={s.ic}><Icon k={t.icon} /></span>
-              <div className={s.body}>
-                <p className={s.tTitle}>{t.title}</p>
-                <p className={s.tSub}>{t.sub}</p>
-                {t.actions && <div className={s.acts}>{t.actions}</div>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <p className={s.calm}>참고용이에요. 최종 결정은 구청이 해요.</p>
+      {!running && todos.map((t) => (
+        <div key={t.k} data-todo={t.k}>
+          <TaskCard icon={t.icon} title={t.title}>
+            <p className={s.tSub}>{t.sub}</p>
+            {t.actions}
+          </TaskCard>
+        </div>
+      ))}
 
       {/* 더 보기 — 표·조문·연락처·배치·날씨·기록 */}
-      <details className={s.more} open={anyOpen}>
-        <summary>더 보기 <span aria-hidden="true">▾</span></summary>
+      <More label="더 보기" open={anyOpen} testId="more">
 
         <div className={s.stateRow}>
           <span>신고 상태: <b>{filed ? "바깥 신고 했어요" : "아직 안 했어요"}</b></span>
@@ -270,22 +239,11 @@ export default async function ReportPage({
           <p className={s.small}>매출·손님 수 예측이 아닙니다. 합법·안전에 관한 내용은 모두 무료입니다.</p>
         </details>
         <p className={s.small}>시연 화면이라 누구나 누를 수 있어요.</p>
-      </details>
+      </More>
 
-      {/* 아래 고정 버튼 1개 */}
-      <div className={s.bar}>
-        {!filed ? (
-          <Link className={s.primary} href={`${base}/draft`} data-primary>신청서 초안 받기</Link>
-        ) : (
-          <form action="/api/checkin" method="post">
-            <input type="hidden" name="shopId" value={shop.id} />
-            <input type="hidden" name="back" value="report" />
-            {running
-              ? <button className={s.primary} name="kind" value="end" type="submit" data-primary>정리 끝났어요</button>
-              : <button className={s.primary} name="kind" value="start" type="submit" data-primary>오늘 영업 시작</button>}
-          </form>
-        )}
-      </div>
+      <OwnerFoot />
+      <ActionBar primary={primary} />
+      </OwnerPage>
     </main>
   );
 }
