@@ -1,4 +1,5 @@
-import snapshot from "@/data/namhyeon.json";
+import raw from "@/data/namhyeon.json";
+import { HIDDEN_SET } from "./hidden-shops";
 
 export type Status = "limit23" | "limit22" | "free" | "limit23est" | "unknown";
 
@@ -33,7 +34,7 @@ export type Land = {
   geo: unknown[];
 };
 
-export const data = snapshot as unknown as {
+const snapshot = raw as unknown as {
   built_at: string;
   area: { name: string; gu: string; dong: string; why: string; center: [number, number] };
   ordin: {
@@ -54,6 +55,15 @@ export const data = snapshot as unknown as {
   spop: { source: string; dong: string; date: string; hourly: Record<string, number> };
 };
 
+// 화면에서 뺀 가게(hidden-shops.ts)를 걸러 내고 수·출처 문구를 다시 센다
+const kept = snapshot.shops.filter((s) => !HIDDEN_SET.has(s.id));
+const removed = snapshot.shops.length - kept.length;
+const recount = { ...snapshot.counts };
+for (const s of snapshot.shops) if (HIDDEN_SET.has(s.id) && recount[s.st] != null) recount[s.st] -= 1;
+export const data: typeof snapshot = {
+  ...snapshot, shops: kept, total: snapshot.total - removed, counts: recount,
+  sources: snapshot.sources.map((x) => ({ ...x, n: x.n.replace(`영업 중 ${snapshot.total}곳`, `영업 중 ${snapshot.total - removed}곳`) })),
+};
 export const shops = data.shops;
 export const byId = new Map(shops.map((s) => [s.id, s]));
 
@@ -150,7 +160,7 @@ export async function getShopAny(id: string): Promise<AnyShop | null> {
     const seoulSt: SeoulStatus = p.st === "limit23est" ? "limit23" : p.st;
     return { ...p, pilot: true, source: "pilot", gu, seoulSt, kind: p.biz.includes("휴게") ? "휴게음식점" : "일반음식점", ord: ords[gu] };
   }
-  const r = idx.get(id);
+  const r = HIDDEN_SET.has(id) ? undefined : idx.get(id);
   if (!r) return null;
   const addr = r[2].startsWith("서울") ? r[2] : `서울특별시 ${r[2]}`;
   const gu = (addr.match(/(\S+구)\s/) ?? [])[1] ?? "";
