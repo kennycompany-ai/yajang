@@ -16,7 +16,8 @@ test.describe("기존 화면 @S-01", () => {
     const r = await page.goto("/gu", { timeout: 60_000 });
     expect(r!.status()).toBe(200);
     await expect(page.locator("h1")).toContainText("남현동");
-    await expect(page.locator(".grid2").first().locator(".stat")).toHaveCount(4);
+    // 「확인 필요」 칸은 0이면 숨긴다 (T-89) — 3~4칸
+    expect(await page.locator(".grid2").first().locator(".stat").count()).toBeGreaterThanOrEqual(3);
     for (const t of await page.locator(".grid2").first().locator(".stat").allTextContents()) expect(t).toMatch(/^\d+$/);
     await expect(page.getByText("지금 사당역 인파")).toBeVisible();
     await expect(page.getByText(/^관측 기준 .+ · 사당역 일대 지표/)).toBeVisible();

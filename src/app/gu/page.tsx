@@ -30,7 +30,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         <div className="card"><div className="muted">영업 중 일반음식점</div><div className="stat">{data.total}</div></div>
         <div className="card"><div className="muted">23시부터 금지 자리</div><div className="stat">{c.limit23}</div><div className="muted">일반주거지역</div></div>
         <div className="card"><div className="muted">조례상 시간 제한 없음</div><div className="stat">{c.free}</div><div className="muted">상업·준주거</div></div>
-        <div className="card"><div className="muted">확인 필요</div><div className="stat">{(c.unknown ?? 0) + (c.limit23est ?? 0)}</div><div className="muted">용도지역 못 받음</div></div>
+        {(c.unknown ?? 0) + (c.limit23est ?? 0) > 0 && <div className="card"><div className="muted">확인 필요</div><div className="stat">{(c.unknown ?? 0) + (c.limit23est ?? 0)}</div><div className="muted">용도지역 못 받음</div></div>}
       </div>
 
       <div className="card">
@@ -114,6 +114,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         )}
       </div>
 
+      {unclear.length === 0 ? <p className="muted">남현동 {data.total}곳 모두 용도지역 확인됨</p> : <>
       <h2>확인 필요 {unclear.length}곳 — 숨기지 않고 사유를 보여 줍니다</h2>
       <div className="card">
         <table>
@@ -129,6 +130,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
           </tbody>
         </table>
       </div>
+      </>}
 
       <Sources />
     </main>

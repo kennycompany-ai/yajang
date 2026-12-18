@@ -54,13 +54,19 @@ test.describe("확인서 @S-01", () => {
     await expect(rows.nth(0)).toContainText("①조례 시간");
     await expect(rows.nth(0)).toContainText("밤 11시 ~ 아침 7시 바깥 영업 금지");
     await expect(rows.nth(1)).toContainText("②영업장 면적 변경신고");
-    await expect(rows.nth(1).getByRole("link", { name: "정부24에서 신청" })).toHaveAttribute("href", /^https:\/\/www\.gov\.kr\/search\?srhQuery=/);
+    // T-89: 「신청」 대신 서식 내려받기·안내·전화 버튼 (정부24 온라인 신청 일시 중단)
+    await expect(rows.nth(1).getByRole("link", { name: "신고서 서식 받기 HWP" })).toHaveAttribute("href", "/forms/byeolji41-food-change.hwp");
+    await expect(rows.nth(1).getByRole("link", { name: "정부24 민원 안내" })).toHaveAttribute("href", /CappBizCD=14600000022/);
+    await expect(rows.nth(1).locator('a[href^="tel:"]')).toHaveAttribute("href", "tel:028797255");
+    await expect(rows.nth(1)).not.toContainText("신청");
     await expect(rows.nth(1)).toContainText("식품위생법 시행규칙 제43조");
     await expect(rows.nth(1)).toContainText(/인허가에 등록된 면적 [\d.]+㎡ \(참고\)/);
     await expect(rows.nth(2)).toContainText("③바깥 자리 땅 주인");
     await expect(rows.nth(2).locator("dt").first()).toContainText("가게 땅");
     await expect(rows.nth(2)).toContainText("앞 도로");
-    await expect(rows.nth(2)).toContainText("준비 서류 후보");
+    await expect(rows.nth(2).getByRole("link", { name: "견본 토지 사용계약서 HWP" })).toHaveAttribute("href", /^\/forms\//);
+    await expect(rows.nth(2).getByRole("link", { name: "도로점용허가 신청서 HWP" })).toHaveAttribute("href", "/forms/byeolji24-road-use.hwp");
+    await expect(rows.nth(2).locator('a[href^="tel:"]')).toHaveAttribute("href", "tel:028796726");
     for (let i = 0; i < 3; i++) {
       const r = rows.nth(i), cb = r.locator("input[type=checkbox]"), label = r.locator(".k label > span");
       await expect(cb).not.toBeChecked();

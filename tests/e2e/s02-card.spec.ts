@@ -75,7 +75,9 @@ test.describe("확인서 신규 @S-02", () => {
     await expect(rows).toHaveCount(4);
     const r4 = rows.nth(3);
     await expect(r4.locator("td.k")).toHaveText("④상권 협약");
-    await expect(r4.locator("td").nth(1)).toHaveText("협약 확인 필요 — 달빛야장 같은 상권 사업 구역이면 상생협약 내용을 구청 상권 담당에 확인");
+    await expect(r4.locator("td").nth(1)).toContainText("상생협약");
+    await expect(r4.locator("td").nth(1)).not.toContainText("구역 안");
+    await expect(r4.locator('a[href^="tel:"]')).toHaveAttribute("href", "tel:028795740");
     const box = r4.locator("input[type=checkbox]");
     await box.check();
     await expect(r4).toHaveClass(/\bdone\b/);

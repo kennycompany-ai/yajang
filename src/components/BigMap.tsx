@@ -9,10 +9,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { ORD_TYPE, SEOUL_STATUS, sealOf as sealFor, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
 import { baseDisabled, initialBase, type Basemap } from "@/lib/basemap";
 import { areaLine } from "@/lib/area";
+import { FORMS, GWANAK, LINKS, TEL, telHref, type Tel } from "@/lib/contacts";
 
 type Role = "owner" | "guest" | "gu";
 const ROLE_LABEL: Record<Role, string> = { owner: "사장님", guest: "손님", gu: "구청" };
-const GOV24 = "https://www.gov.kr/search?srhQuery=" + encodeURIComponent("식품관련영업 신고사항 변경신고");
 function distM(a: { lon: number; lat: number }, b: { lon: number; lat: number }) {
   const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
   return Math.round(Math.sqrt(x * x + y * y) * 6371000);
@@ -24,6 +24,14 @@ function guestLine(st: SeoulStatus) {
   if (st === "disc") return "평소엔 시간 제한 없음 · 민원이 많으면 구청이 시간을 제한할 수 있는 곳";
   if (st === "unknown") return "바깥 자리 시간 규칙 확인 중";
   return "조례상 바깥 자리 시간 제한 없는 곳";
+}
+/** 확인서 버튼 — 서식 내려받기(download)·바깥 안내(새 창)·전화(tel:) */
+function Btn({ href, dl, children }: { href: string; dl?: boolean; children: React.ReactNode }) {
+  return dl ? <a className="bm-btn" href={href} download>{children}</a>
+    : <a className="bm-btn" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+}
+function Call({ t }: { t: Tel }) {
+  return <a className="bm-btn call" href={telHref(t)}>전화 · {t.dept} {t.num}</a>;
 }
 const DAL_COLOR = "#7a3fa3";
 const DAL_MAX = 15;
@@ -436,6 +444,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     m.setPaintProperty("parcel-line", "line-color", base === "satellite" ? "#ffffff" : "#3a3833");
   }, [base, ready, vworldKey]);
 
+  // 바탕 전환 안내는 6초 뒤 저절로 닫는다 — 휴대폰에서 확인서를 오래 가리지 않게
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   // 달빛야장 켜기/끄기
   useEffect(() => {
     const m = mapRef.current;
@@ -496,6 +511,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   };
 
   const ord = sel ? ordOf(sel.gu) : null;
+  const gw = sel?.gu === GWANAK;
+  const nam = gw && !!sel?.j?.startsWith("남현동");
   const v = sel && ord ? seoulVerdict(sel.st, ord.name || "이 구", ord.label, sel.z) : null;
   const roads = sel ? roadsOf(sel.rd) : [];
   const showShops = zoom >= SHOW_SHOPS;
@@ -672,8 +689,18 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                   </tr>
                   <tr className={done.a ? "done" : ""}>
                     <td className="k"><label><input type="checkbox" checked={!!done.a} onChange={() => toggle("a")} /><span><span className="no">②</span>영업장 면적 변경신고</span></label></td>
-                    <td><a href={GOV24} target="_blank" rel="noreferrer">정부24에서 신청</a>
-                      <span className="sub">바깥 자리를 영업장에 넣으려면 신고하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조).{sel.fa ? ` 인허가에 등록된 면적 ${sel.fa}㎡ (참고).` : ""}</span>
+                    <td>
+                      <div className="bm-btns">
+                        <Btn href={FORMS.change41.hwp} dl>신고서 서식 받기 HWP</Btn>
+                        <Btn href={FORMS.change41.pdf} dl>PDF</Btn>
+                        {gw && <Btn href={LINKS.gwanakOutdoor}>관악구 옥외영업 신고 안내</Btn>}
+                        <Btn href={LINKS.gov24Change}>정부24 민원 안내</Btn>
+                      </div>
+                      <span className="sub">바꾼 날부터 7일 안에 신고 · 수수료 9,300원(온라인 8,300원){sel.fa ? ` · 인허가에 등록된 면적 ${sel.fa}㎡ (참고)` : ""}</span>
+                      <details className="bm-more"><summary>자세히</summary>
+                        <p>바깥 자리를 영업장에 넣으려면 변경신고를 하고, 그 자리를 쓸 권한이 있다는 서류를 냅니다 (식품위생법 시행규칙 제43조). 서식은 별지 제41호 원본(국가법령정보센터)입니다. 정부24 온라인 접수는 일시 중단 표시가 있어 안내 페이지로 연결합니다.</p>
+                      </details>
+                      {gw && <div className="bm-btns"><Call t={TEL.hygiene} /></div>}
                       <label className="bm-area"><span>바깥 자리 면적</span>
                         <input type="text" inputMode="decimal" autoComplete="off" value={area} onChange={(e) => setArea(e.target.value)} aria-describedby="bm-area-out" />㎡</label>
                       <span id="bm-area-out" className={`bm-area-out${areaRes.ok ? " ok" : ""}`} aria-live="polite">{areaRes.text}</span></td>
@@ -685,18 +712,33 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                         <dt><span className="bm-key own" />가게 땅</dt><dd>{sel.j} · {sel.jm} · {sel.o}</dd>
                         {roads.map((r) => (<Fragment key={r.p}><dt><span className="bm-key road" />앞 도로</dt><dd>{r.j} · {r.o}</dd></Fragment>))}
                       </dl>
-                      {roads.length > 0 && <span className="sub">앞 도로 = 맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</span>}
-                      <span className="sub">준비 서류 후보: 가게 땅에 놓으면 그 땅을 쓸 권한(임대차·사용 승낙 등) / 도로에 놓으면 구청 도로점용 허가</span>
+                      <div className="bm-btns">
+                        {gw && <Btn href={FORMS.landContract.hwp} dl>견본 토지 사용계약서 HWP</Btn>}
+                        {roads.length > 0 && <><Btn href={FORMS.road24.hwp} dl>도로점용허가 신청서 HWP</Btn><Btn href={FORMS.road24.pdf} dl>PDF</Btn></>}
+                        {roads.length > 0 && (gw ? <Btn href={LINKS.gwanakRoadOnline}>관악구 도로점용 온라인 신청</Btn> : <Btn href={LINKS.gov24Road}>정부24 도로점용 안내</Btn>)}
+                      </div>
+                      <span className="sub">가게 땅에 놓으면 땅을 쓸 권한 서류 · 도로에 놓으면 구청 도로점용 허가</span>
+                      <details className="bm-more"><summary>자세히</summary>
+                        <p>가게 땅: 땅을 쓸 권한(임대차·사용 승낙 등)을 증명하는 서류 — {gw ? "관악구가 민원편람에 올린 견본 계약서를 쓸 수 있습니다" : "관할 구청 양식을 확인하세요"}.</p>
+                        {roads.length > 0 && <p>앞 도로 = 맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}. 신청서는 도로법 시행규칙 별지 제24호 원본입니다.</p>}
+                      </details>
+                      {gw && roads.length > 0 && <div className="bm-btns"><Call t={nam ? TEL.roadNamhyeon : TEL.road} /></div>}
                     </td>
                   </tr>
                   <tr className={done.c ? "done" : ""}>
                     <td className="k"><label><input type="checkbox" checked={!!done.c} onChange={() => toggle("c")} /><span><span className="no">④</span>상권 협약</span></label></td>
-                    <td>협약 확인 필요 — 달빛야장 같은 상권 사업 구역이면 상생협약 내용을 구청 상권 담당에 확인</td>
+                    <td>{nam ? <>근처 사당오락 달빛야장 — 상생협약 체결(서울시 2026-12) · 내용은 구청 확인</> : <>달빛야장 같은 상권 사업이면 상생협약 확인</>}
+                      {gw && <div className="bm-btns">{nam && <Btn href={LINKS.seoulPact}>서울시 보도자료</Btn>}<Call t={TEL.commerce} /></div>}</td>
                   </tr>
                 </tbody>
               </table>
               {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
-              <p className="bm-disc">땅 구분은 확인의 출발점입니다 — 사용권한이나 점용허가를 증명하지 않습니다. 실제 가능 여부와 필요한 서류는 구청에 확인하세요.</p>
+              <div className="bm-disc">
+                {gw ? <div className="bm-btns"><span>신고 문의</span><Call t={TEL.hygiene} /></div> : <div>신고 문의는 관할 구청 위생 담당</div>}
+                <details className="bm-more"><summary>자세히</summary>
+                  <p>땅 구분은 확인의 출발점입니다 — 사용권한이나 점용허가를 증명하지 않습니다. 실제 가능 여부와 필요한 서류는 구청에 확인하세요.</p>
+                </details>
+              </div>
             </>
           )}
 
@@ -718,6 +760,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               )}
               {roads.length > 0 && <p className="muted">맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
               {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
+              {gw && <p className="muted bm-depts">담당 부서: 위생과 {TEL.hygiene.num} · 도시관리과 {(nam ? TEL.roadNamhyeon : TEL.road).num} · 지역상권활성화과 {TEL.commerce.num}</p>}
               <div className="bm-act" style={{ marginTop: 16 }}><a className="btn" href="/gu">구청 화면 (상권 목록·체크인)</a></div>
             </>
           )}

@@ -280,3 +280,16 @@ button:disabled { opacity: .4; cursor: not-allowed; background: var(--paper); co
   .bm-cmp-h { font-size: 22px; }
   .bm-cmp .nm { font-size: 17px; }
 }
+
+/* 확인서 버튼 (T-89) */
+.bm-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; }
+.bm-btns > span { font-size: 13px; font-weight: 700; }
+a.bm-btn { display: inline-block; border: 1.5px solid var(--ink); padding: 4px 9px; font-size: 13px; font-weight: 700; text-decoration: none; color: var(--ink); background: var(--paper); line-height: 1.35; }
+a.bm-btn:hover { background: var(--ink); color: var(--paper); }
+a.bm-btn.call { border-color: var(--road); color: var(--road); }
+a.bm-btn.call:hover { background: var(--road); color: #fff; }
+.bm-more { margin: 2px 0 4px; font-size: 13px; color: var(--ink-2); }
+.bm-more summary { cursor: pointer; font-weight: 600; color: var(--ink-3); width: fit-content; }
+.bm-more p { margin: 4px 0; line-height: 1.5; }
+.bm-disc .bm-more { color: var(--ink-3); }
+.bm-depts { font-size: 13px; margin-top: 10px; }
