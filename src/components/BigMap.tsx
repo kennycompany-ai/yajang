@@ -799,7 +799,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               {roads.length > 0 && <p className="muted">맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
               {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
               {gw && <p className="muted bm-depts">담당 부서: 위생과 {TEL.hygiene.num} · 도시관리과 {(nam ? TEL.roadNamhyeon : TEL.road).num} · 지역상권활성화과 {TEL.commerce.num}</p>}
-              <div className="bm-act" style={{ marginTop: 16 }}><a className="btn" href="/gu">상권 점검 화면 (가게 목록·체크인)</a></div>
+              <div className="bm-act" style={{ marginTop: 16 }}><a className="btn" href="/gu">상권 점검 화면 (가게 목록)</a></div>
             </>
           )}
         </aside>

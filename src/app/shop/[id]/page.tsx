@@ -3,19 +3,13 @@ import { notFound } from "next/navigation";
 import ShopMap from "@/components/ShopMap";
 import Checklist, { type Mark } from "@/components/Checklist";
 import OwnerVerdict, { type TimeKind } from "@/components/OwnerVerdict";
-import { ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerPage, TaskCard, ownerStyles } from "@/components/owner";
+import { ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerPage, TaskCard } from "@/components/owner";
 import { TEL } from "@/lib/contacts";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
-import { prisma } from "@/lib/prisma";
-import { byId, data, mapPoints, shops, STATUS, verdict } from "@/lib/shops";
-import { fmtTime, recentSince } from "@/lib/time";
+import { byId, data, mapPoints, shops, verdict } from "@/lib/shops";
 
 export const dynamic = "force-dynamic";
 
-const KIND: Record<string, string> = {
-  start: "야장 시작", end: "정리 완료",
-  yes_filed: "야장 해요 · 신고 함", yes_unfiled: "야장 해요 · 신고 아직", no: "야장 안 해요",
-};
 
 export default async function ShopPage({
   params, searchParams,
@@ -27,13 +21,6 @@ export default async function ShopPage({
   if (!s) notFound();
   const v = verdict(s);
   const tmark: Mark = s.st === "limit23" || s.st === "limit22" ? "x" : s.st === "limit23est" ? "warn" : s.st === "free" ? "ok" : "ask";
-  const st = STATUS[s.st];
-  const recent = await prisma.checkin.findMany({
-    where: { shopId: s.id, createdAt: { gte: recentSince() } },
-    orderBy: { createdAt: "desc" },
-    take: 5,
-  });
-  const last = recent[0];
   const near = shops
     .filter((o) => o.id !== s.id)
     .map((o) => ({ o, d: Math.hypot((o.lat - s.lat) * 111000, (o.lon - s.lon) * 88000) }))
@@ -60,40 +47,17 @@ export default async function ShopPage({
           <CallButton num={TEL.roadNamhyeon.num} label="길 허가 전화" />
         </TaskCard>
 
-        <TaskCard icon="clock" title="영업하는 날 → 시작·정리 한 번씩 누르기">
-          {(done === "start" || done === "end") && <p className="owner-done">✓ {done === "start" ? "야장 시작" : "정리 완료"}을 기록했어요. 구청 화면에 바로 보여요.</p>}
-          <form action="/api/checkin" method="post" className="owner-2btn">
-            <input type="hidden" name="shopId" value={s.id} />
-            <button className={`${ownerStyles.btn}`} name="kind" value="start" type="submit">야장 시작</button>
-            <button className={`${ownerStyles.btn}`} name="kind" value="end" type="submit">정리 완료</button>
-          </form>
-        </TaskCard>
+        {(kind === "limit23" || kind === "limit22") && (
+          <TaskCard icon="clock" title={<>밤 {kind === "limit23" ? "10시 30분" : "9시 30분"}에 「30분 뒤 종료」 알림을 드려요</>}>
+            <p className="owner-lead">조례상 가게 밖 영업이 끝나는 {kind === "limit23" ? "밤 11시" : "밤 10시"} 30분 전이에요. 「가게 밖 영업 할래요」를 고르면 내 보고서에서 받아요.</p>
+          </TaskCard>
+        )}
 
         <More label="점검표 전체 보기" testId="ck-more">
           <Checklist id={s.id} time={{ mark: tmark, text: v.head }} />
         </More>
         <More label="가게 앞 길 폭·예시 배치 계산" open={rfOpen} testId="front-more">
           <RoadFront id={s.id} lon={s.lon} lat={s.lat} sp={sp} />
-        </More>
-        <More label="구청 화면에 보이는 체크인 기록">
-          <p className="muted">사장님이 스스로 알리는 운영 상태예요. 신고·허가를 증명하지 않고, 체크인을 안 했다고 위반이라는 뜻도 아니에요. <b>시연용 화면이라 누구나 누를 수 있어요.</b></p>
-          {last ? (
-            <table>
-              <tbody>
-                {recent.map((c) => (
-                  <tr key={c.id}>
-                    <td>{fmtTime(c.createdAt)}</td>
-                    <td>{s.name}</td>
-                    <td>{KIND[c.kind] ?? c.kind}</td>
-                    <td>{st.short}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <p className="muted">아직 이 가게의 체크인이 없습니다.</p>
-          )}
-          <p><Link href="/gu">구청 화면 전체 보기 →</Link></p>
         </More>
         <More label="이 자리 정보 · 신고 순서 · 근거 조문 · 주변 가게">
           <p>{v.basis}</p>
