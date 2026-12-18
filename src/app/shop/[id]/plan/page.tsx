@@ -3,11 +3,12 @@
 // 사장님이 실측해 고치고 직접 낸다. 문서확인번호·QR 은 넣지 않는다(계획 단계).
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getShopAny } from "@/lib/shops";
-import { frontCheck, fromUV, frontOf, HYD_R, KEEP, layout, toUV, type Front, type Pt } from "@/lib/roadfront";
+import { getShopAny, shops } from "@/lib/shops";
+import { frontCheck, fromUV, frontOf, planGeo, HYD_R, KEEP, layout, toUV, type Front, type Pt } from "@/lib/roadfront";
 import { ActionBar, More, OwnerPage } from "@/components/owner";
 import DocCode from "@/components/DocCode";
 import PlanPrint from "@/components/PlanPrint";
+import ShapeDrawing from "@/components/ShapeDrawing";
 import AutoPrint from "@/components/AutoPrint";
 import type { RFParams } from "../RoadFront";
 import s from "./plan.module.css";
@@ -63,7 +64,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
         {head}
         {mL && mD ? (
           <>
-            <p className={s.tape} data-testid="plan-tape">줄자로 잰 값으로 그린 도면이에요 — 실측 후 고쳐 내세요</p>
+            <p className={s.tape} data-testid="plan-tape">모양 자료 없음 — 입력값으로 그림 · 실측 후 고쳐 내세요</p>
             <figure className={s.fig}>
               {manSvg}
             </figure>
@@ -118,6 +119,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     </g>
   );
 
+  // 실제 필지 모양(남현동, T-213) — 있으면 그 도면을 쓴다
+  const geo = shop.pilot ? planGeo(shop.lon, shop.lat, shop.land?.geo, shops.filter((o) => o.id !== shop.id).map((o) => ({ lon: o.lon, lat: o.lat, geo: o.land?.geo }))) : null;
+  const shapeSvg = geo ? <ShapeDrawing geo={geo} L={L} D={lay.none ? null : lay.D} T={tables.length} /> : null;
   const roadSvg = (
         <svg viewBox={`0 0 ${PXW} ${PXH}`} role="img" aria-label={`${shop.name} 가게 앞 참고 도면 — 도로 폭 약 ${f1(W)}m, 가게 앞 길이 ${f1(L)}m`} data-testid="plan-svg">
           <defs>
@@ -171,7 +175,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
 
       <p className={s.tape} data-testid="plan-tape">줄자로 재서 고친 뒤 내세요</p>
       <figure className={s.fig}>
-        {roadSvg}
+        {shapeSvg ?? roadSvg}
         <figcaption className={`${s.cap} noscreen-sm`}>회색 = 도시계획 도로 · 빨간 선 = 가게 전면(자동 계산) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 통행 폭 · 주황 = 소화전(주변은 구청 확인)</figcaption>
       </figure>
 
@@ -201,7 +205,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <p className="foot-disc">참고용 도면이에요. 측량 결과·허가 범위가 아니고, 최종 결정은 구청이 해요.</p>
       <PlanPrint shopId={shop.id} name={shop.name} addr={shop.addr} area={lay.none ? null : Math.round(lay.area * 10) / 10}
         scale={`약 1:${Math.round(((u1 - u0) * 1000) / 180)} (1,200분의 1 이상)`}
-        center={`중심선 → 가게 앞 경계 약 ${f1(W / 2)}m · 중심선 → 바깥 자리 끝 약 ${f1(Math.max(0, W / 2 - lay.D))}m (계획도로 폭 기준, 실측 ____ m)`}>{roadSvg}</PlanPrint>
+        center={`중심선 → 가게 앞 경계 약 ${f1(W / 2)}m · 중심선 → 바깥 자리 끝 약 ${f1(Math.max(0, W / 2 - lay.D))}m (계획도로 폭 기준, 실측 ____ m)`}>{shapeSvg ?? roadSvg}</PlanPrint>
       <ActionBar primary={{ label: "인쇄 / PDF 저장", print: true, icon: "print" }} />
       {sp.print === "1" && <AutoPrint />}
       </OwnerPage>

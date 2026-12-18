@@ -6,6 +6,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import PlanPrint from "@/components/PlanPrint";
+import ShapeDrawing from "@/components/ShapeDrawing";
+import type { PlanGeo } from "@/lib/roadfront";
 import { addApplyFile, readApply, setApplyArea, setStepDone } from "@/lib/apply-store";
 
 type Pt = [number, number];
@@ -16,8 +18,8 @@ const num = (v: string, lo: number, hi: number) => { const x = Number(v); return
 const pyeong = (m2: number) => Math.round(m2 / 3.3058);
 const TA = 1.2, TB = 0.7, TG = 0.9; // 2인 테이블(의자 포함) 가로·세로·통로 — 예시값
 
-export default function Step2Client({ shopId, road, why, name = "", addr = "" }: {
-  shopId: string; road: RoadData | null; why: string | null; name?: string; addr?: string;
+export default function Step2Client({ shopId, road, why, name = "", addr = "", geo = null }: {
+  shopId: string; road: RoadData | null; why: string | null; name?: string; addr?: string; geo?: PlanGeo | null;
 }) {
   // 도로 자료가 있으면 남는 폭(맞은편과 반씩)을 세로 기본값으로
   const dDefault = road ? Math.max(0, Math.min(2, (road.W - road.keep) / 2)) : 0;
@@ -61,10 +63,11 @@ export default function Step2Client({ shopId, road, why, name = "", addr = "" }:
           <label>세로(깊이)<span><input inputMode="decimal" value={Ds} onChange={(e) => setD(e.target.value)} placeholder="예: 1.5" aria-label="세로 m" /> m</span></label>
           <label>테이블 수<span><input inputMode="numeric" value={Ts} onChange={(e) => setT(e.target.value)} placeholder={L && D ? `최대 ${fitN}` : "-"} aria-label="테이블 수" /> 개</span></label>
         </div>
-        <Drawing road={road} L={L} D={D} T={T} />
+        {geo ? <ShapeDrawing geo={geo} L={L} D={D} T={T} /> : <Drawing road={road} L={L} D={D} T={T} />}
+        {!geo && <p className="s3-warn" data-testid="no-shape">모양 자료 없음 — 입력값으로 그림</p>}
         <PlanPrint shopId={shopId} name={name} addr={addr} area={area} scale="A4 인쇄 기준 1,200분의 1 이상"
           center={road && D ? `중심선 → 가게 앞 경계 약 ${n1(road.W / 2)}m · 중심선 → 바깥 자리 끝 약 ${n1(Math.max(0, road.W / 2 - D))}m (실측 ____ m)` : "실측해서 적으세요 ______ m"}>
-          <Drawing road={road} L={L} D={D} T={T} />
+          {geo ? <ShapeDrawing geo={geo} L={L} D={D} T={T} /> : <Drawing road={road} L={L} D={D} T={T} />}
         </PlanPrint>
         {area ? <p className="s3-sum" data-testid="s3-area">바깥 면적 <b>{area}㎡</b> · 약 {pyeong(area)}평 · 테이블 {T}개(예시)</p> : <p className="s3-sum muted">가로·세로를 넣으면 면적과 배치가 나와요</p>}
         {area && <p className="s3-saved" data-testid="s2-saved">✓ 바깥 면적 {area}㎡ 를 ④ 신청서에 넣어 둘게요</p>}

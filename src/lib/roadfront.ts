@@ -301,3 +301,23 @@ export function frontCheck(f: Front | null): FrontCheck {
   if (bend > MAX_FRONT_BEND) return { ok: false, why: `가게 앞 도로 경계가 ${Math.round(bend)}° 꺾여 잡혀요 (모서리이거나 다른 도로를 잡았을 수 있음)` };
   return { ok: true };
 }
+
+// ── 실제 모양 도면용 자료 (T-213) — 북쪽 위, 가게 점 원점 미터 좌표 ──
+export type PlanGeo = {
+  own: Pt[][]; // 가게 필지 경계
+  roadParcels: Pt[][]; // 맞닿은 도로 필지
+  neighbors: Pt[][]; // 근처 가게 필지(남현동 자료)
+  roads: Pt[][]; // 도시계획 도로 도형
+  front: Pt[][]; q: Pt; t: Pt; n: Pt; W: number; keep: number; hydrants: Pt[];
+};
+type Poly = { type: string; coordinates: number[][][] };
+export function planGeo(lon: number, lat: number, geo: unknown[] | undefined, others: { lon: number; lat: number; geo?: unknown[] }[] = []): PlanGeo | null {
+  const f = frontOf(lon, lat);
+  if (!f || !frontCheck(f).ok || !geo?.length) return null;
+  const L = toLocal(lon, lat);
+  const ring = (g: unknown): Pt[][] => { const p = g as Poly; return p?.type === "Polygon" ? p.coordinates.map((r) => r.map((c) => L([c[0], c[1]]))) : []; };
+  const near = others.filter((o) => Math.hypot((o.lon - lon) * 88000, (o.lat - lat) * 111000) < 45 && o.geo?.length).map((o) => ring(o.geo![0])).flat();
+  const r2 = (p: Pt): Pt => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
+  const R = (rs: Pt[][]) => rs.map((r) => r.map(r2));
+  return { own: R(ring(geo[0])), roadParcels: R(geo.slice(1).flatMap(ring)), neighbors: R(near), roads: R(f.roads), front: R(f.front), q: r2(f.q), t: f.t, n: f.n, W: f.width.med, keep: KEEP, hydrants: f.hydrants.map(r2) };
+}
