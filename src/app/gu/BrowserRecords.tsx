@@ -3,6 +3,7 @@
 // 서버 저장이 없으니 다른 브라우저·다른 사람 기록은 보이지 않는다.
 import { conversionOf, kindOf } from "@/lib/owner-store";
 import { useDocs, useShop, useShops } from "@/lib/use-owner-store";
+import { openDoc } from "./GuDocCheck";
 import s from "./gu.module.css";
 
 export type SampleDoc = { code: string; name: string; area: number; filedAt: string | null };
@@ -15,7 +16,7 @@ export function MyDocs({ samples = [] }: { samples?: SampleDoc[] }) {
         <ul className={s.docList}>
           {docs.map((d) => (
             <li key={d.code}>
-              <span className={s.docCode} data-code={d.code}>{d.code}</span>
+              <button type="button" className={s.docCode} data-code={d.code} onClick={() => openDoc(d.code)}>{d.code}</button>
               <span className="muted">{d.name ?? "가게"}{d.area != null ? ` · 바깥 ${d.area}㎡` : ""} · {d.issued}</span>
             </li>
           ))}
@@ -24,7 +25,7 @@ export function MyDocs({ samples = [] }: { samples?: SampleDoc[] }) {
       <ul className={s.docList} data-testid="sample-docs">
         {samples.map((d) => (
           <li key={d.code}>
-            <span className={s.docCode} data-code={d.code}>{d.code}</span>
+            <button type="button" className={s.docCode} data-code={d.code} onClick={() => openDoc(d.code)}>{d.code}</button>
             <span className="muted">{d.name} · 바깥 {d.area}㎡{d.filedAt ? ` · ${d.filedAt}` : ""} · 예시</span>
           </li>
         ))}
