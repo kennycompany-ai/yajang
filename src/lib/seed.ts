@@ -42,11 +42,14 @@ export function seedIfEmpty(): boolean {
       ],
     };
     const docs: DocEntry[] = code ? [{ code, shopId: id, name, area: AREA, issued: today, createdAt: at }] : [];
+    // 알림함: 오늘은 브리핑 1건(아직 안 온 시각의 알림은 넣지 않는다 — 미래 알림이 먼저 보이던 문제), 어제는 하루치 3건(읽음)
+    const now = new Date().toISOString();
+    const close = "30분 뒤(밤 11시)부터 가게 밖 영업이 끝나요. 손님께 알리고 정리를 시작하세요";
     const inbox: InboxItem[] = [
-      { id: `daily:${id}:${today}`, shopId: id, name, kind: "daily", date: today, at: iso(today, "16:00"), title: "오늘의 가게 브리핑", body: "오늘 밤 날씨·인파와 정리 시각을 확인하세요", read: false },
-      { id: `live:${id}:${today}`, shopId: id, name, kind: "live", date: today, at: iso(today, "18:30"), title: "오늘 밤 인파·날씨", body: "사당역 주변 인파와 바깥 날씨를 골목 레이더에서 보세요", read: false },
-      { id: `close:${id}:${today}`, shopId: id, name, kind: "close", date: today, at: iso(today, "22:30"), title: "밤 10시 30분 정리 알림", body: "30분 뒤(밤 11시)부터 가게 밖 영업이 끝나요. 손님께 알리고 정리를 시작하세요", read: false },
-      { id: `daily:${id}:${y}`, shopId: id, name, kind: "daily", date: y, at: iso(y, "16:00"), title: "오늘의 가게 브리핑", body: "어제 브리핑", read: true },
+      { id: `daily:${id}:${today}`, shopId: id, name, kind: "daily", date: today, at: iso(today, "16:00") < now ? iso(today, "16:00") : now, title: "오늘의 가게 브리핑", body: "오늘 밤 날씨·인파와 정리 시각을 확인하세요", read: false },
+      { id: `close:${id}:${y}`, shopId: id, name, kind: "close", date: y, at: iso(y, "22:30"), title: "밤 10시 30분 정리 알림", body: close, read: true },
+      { id: `live:${id}:${y}`, shopId: id, name, kind: "live", date: y, at: iso(y, "18:30"), title: "밤 인파·날씨", body: "사당역 주변 인파와 바깥 날씨를 골목 레이더에서 보세요", read: true },
+      { id: `daily:${id}:${y}`, shopId: id, name, kind: "daily", date: y, at: iso(y, "16:00"), title: "오늘의 가게 브리핑", body: "그날 밤 날씨·인파와 정리 시각", read: true },
     ];
     s.setItem(shopKey(id), JSON.stringify(rec));
     s.setItem(applyKey(id), JSON.stringify(apply));
