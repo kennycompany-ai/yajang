@@ -331,3 +331,8 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .yj-ask .btn.go { background: var(--ink); color: var(--paper); }
 .yj-ask.compact .btn { font-size: 14px; padding: 8px 12px; flex: 1 1 100%; }
 .bm-yj { margin: 12px 0; }
+@media print {
+  header.top, .noprint { display: none !important; }
+  body { background: #fff; }
+  @page { size: A4; margin: 12mm; }
+}

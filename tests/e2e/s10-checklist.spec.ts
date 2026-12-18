@@ -37,7 +37,7 @@ test.describe("사전 점검표·야장 체크 @S-10", () => {
     await expect(f.locator('input[name="shopId"]')).toHaveValue(BOKDON);
     await expect(f.locator('button[name="kind"]')).toHaveText(["야장 해요 · 바깥 신고 했어요", "야장 해요 · 아직 안 했어요", "야장 안 해요"]);
     for (const [i, v] of ["yes_filed", "yes_unfiled", "no"].entries()) await expect(f.locator('button[name="kind"]').nth(i)).toHaveAttribute("value", v);
-    await expect(page.getByRole("link", { name: /가게 앞 참고 도면/ })).toHaveAttribute("href", `/shop/${BOKDON}/plan`);
+    await expect(page.getByRole("link", { name: "가게 앞 참고 도면 (PDF로 저장)", exact: true })).toHaveAttribute("href", `/shop/${BOKDON}/plan`);
   });
 
   test("T-160 @S-10 다른 가게는 조례 시간·바깥 조리만 판정, 「준비 중」 안내", async ({ page }) => {
@@ -55,5 +55,29 @@ test.describe("사전 점검표·야장 체크 @S-10", () => {
     await expect(nav.getByRole("link", { name: "자치구" })).toHaveAttribute("href", "/gu");
     await expect(nav.getByRole("link", { name: "시", exact: true })).toHaveAttribute("href", "/gu?sim=1");
     await expect(page.locator("main")).not.toContainText("오늘 야장 운영");
+  });
+});
+
+test.describe("가게 앞 참고 도면 @S-10", () => {
+  test("T-160 @S-10 명문삼겹살 도면 — 「실측 후 확인 필요」·치수선·점용 면적·사진 안내·인쇄 버튼, QR 없음", async ({ page }) => {
+    await page.goto(`/shop/${MYEONGMUN}/plan`);
+    await expect(page.getByTestId("plan-stamp")).toHaveText("실측 후 확인 필요");
+    const svg = page.getByTestId("plan-svg");
+    await expect(svg.getByTestId("dim-W")).toContainText("도로 폭 약 6.7m");
+    await expect(svg.getByTestId("dim-L")).toContainText("가게 앞 길이 6m");
+    await expect(svg.getByTestId("plan-area")).toHaveCount(1);
+    await expect(page.locator("main")).toContainText("가게 정면·왼쪽·오른쪽 사진을 찍어 바깥 자리 위치를 표시해 함께 내세요.");
+    await expect(page.getByRole("button", { name: "인쇄 · PDF로 저장" })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("문서확인번호");
+  });
+
+  test("T-160 @S-10 복돈이 도면 — 펼 공간 없음 · 알쌈 도면 열림 · 가게 화면 도면 링크", async ({ page }) => {
+    await page.goto(`/shop/${BOKDON}/plan`);
+    await expect(page.getByTestId("plan-svg").getByTestId("plan-area")).toHaveCount(0);
+    await expect(page.locator("main")).toContainText("평소엔 펼 공간 없음");
+    await page.goto(`/shop/${ALSSAM}/plan`);
+    await expect(page.getByTestId("dim-W")).toContainText("도로 폭 약 5m");
+    await page.goto(`/shop/${MYEONGMUN}?rf_L=8`);
+    await expect(page.getByTestId("rf-plan")).toHaveAttribute("href", `/shop/${MYEONGMUN}/plan?rf_L=8`);
   });
 });
