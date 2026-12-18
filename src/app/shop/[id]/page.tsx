@@ -6,6 +6,8 @@ import OwnerVerdict, { type TimeKind } from "@/components/OwnerVerdict";
 import { ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerPage, TaskCard } from "@/components/owner";
 import { TEL } from "@/lib/contacts";
 import OwnerClear from "@/components/OwnerClear";
+import SampleNotice from "@/components/SampleNotice";
+import { SAMPLE_BY_ID } from "@/lib/samples";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
 import { byId, data, mapPoints, shops, verdict } from "@/lib/shops";
 
@@ -40,6 +42,7 @@ export default async function ShopPage({
       <OwnerPage>
         <h1 className="owner-name">{s.name}</h1>
         <p className="owner-addr">{s.addr}</p>
+        <SampleNotice shopId={s.id} />
         <OwnerVerdict id={s.id} kind={kind} />
         {done === "no" && <p className="owner-done">✓ 「가게 밖 영업 안 할래요」로 기록했어요.</p>}
 
@@ -93,9 +96,9 @@ export default async function ShopPage({
 
         <OwnerFoot>참고용이에요. 최종 결정은 구청이 해요.</OwnerFoot>
         <OwnerClear />
-        <ActionBar
+        {!SAMPLE_BY_ID.has(s.id) && <ActionBar
           primary={{ label: "가게 밖 영업 할래요 → 할 일 보기", href: `/shop/${enc}/ask` }}
-          secondary={{ label: "안 할래요", href: `/shop/${enc}/go?kind=no` }} />
+          secondary={{ label: "안 할래요", href: `/shop/${enc}/go?kind=no` }} />}
       </OwnerPage>
     </main>
   );

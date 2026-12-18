@@ -4,6 +4,9 @@
 // 브이월드가 실패하면(키 없음·점검·장애) 자체 지도로 자동 전환. 가게·필지·조례 색은 어느 바탕에서나 위에 겹친다.
 // 축소: 25개 구를 옥외영업 조례 유형 색으로 / 확대(13~): 서울 전체 일반·휴게음식점 점.
 import OwnerVerdict from "./OwnerVerdict";
+import SampleNotice from "./SampleNotice";
+import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
+import { useShops } from "@/lib/use-owner-store";
 import { ActionBar, More, OwnerFoot, OwnerPage } from "./owner";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
@@ -105,13 +108,15 @@ function roadsOf(rd: string) {
   return rd ? rd.split(";").map((x) => { const [p, j, o] = x.split("|"); return { p, j, o }; }) : [];
 }
 
-export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, initialId, pair = {} }: {
+export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, initialId, pair = {}, pts = {} }: {
   detailIds: string[]; center: [number, number]; vworldKey: string; defaultBasemap: Basemap;
   /** 처음 열 때 선택해 둘 가게(대표 사례) */ initialId?: string;
   /** 「옆 가게와 비교」 짝 — 가게 id → 비교할 가게 id */ pair?: Record<string, string>;
+  /** 「내 가게」 핀 위치 — 가게 id → [경도, 위도] (T-174) */ pts?: Record<string, [number, number]>;
 }) {
   const [role] = useState<Role>("owner"); // 지도는 사장님 보기 (T159 §10)
   const [bearing, setBearing] = useState(0);
+  const mine = useShops(); // 이 브라우저에 남긴 「내 가게」 (T-174)
   const [cmp, setCmp] = useState<Sel | null>(null);
   const [done, setDone] = useState<Record<string, boolean>>({});
   /** ②줄 바깥 자리 면적 입력 — 화면 안 계산만, 가게가 바뀌면 비운다 */
@@ -568,6 +573,30 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const sealOf = sel ? sealFor(sel.st) : null;
   const areaRes = areaLine(area, sel?.fa);
 
+  // 야장 표시 핀 (T-174) — 「시연용 예시」(예) · 「내 가게」(내). 신고 완료 = 초록 테두리, 야장 해요·신고 전 = 주황 테두리
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    const pos = new Map(SAMPLE_SHOPS.map((x) => [x.shopId, [x.lon, x.lat] as [number, number]]));
+    const feats: GeoJSON.Feature[] = [];
+    for (const x of SAMPLE_SHOPS) feats.push({ type: "Feature", properties: { id: x.shopId, k: "s", f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
+    for (const { shopId, rec } of mine) {
+      if (rec.yajang !== "yes" || SAMPLE_BY_ID.has(shopId)) continue;
+      const c = pos.get(shopId) ?? pts[shopId];
+      if (c) feats.push({ type: "Feature", properties: { id: shopId, k: "m", f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
+    }
+    const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: feats };
+    const src = m.getSource("marks") as ML.GeoJSONSource | undefined;
+    if (src) { src.setData(data); return; }
+    m.addSource("marks", { type: "geojson", data });
+    m.addLayer({ id: "marks-dot", type: "circle", source: "marks", minzoom: 15,
+      paint: { "circle-radius": 11, "circle-color": ["case", ["==", ["get", "k"], "m"], "#1c1d1f", "#ffffff"],
+        "circle-stroke-width": 3, "circle-stroke-color": ["case", ["==", ["get", "f"], 1], "#2a9d8f", "#b07800"] } });
+    m.addLayer({ id: "marks-txt", type: "symbol", source: "marks", minzoom: 15,
+      layout: { "text-field": ["case", ["==", ["get", "k"], "m"], "내", "예"], "text-font": ["sans"], "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true },
+      paint: { "text-color": ["case", ["==", ["get", "k"], "m"], "#ffffff", "#4a4945"] } });
+  }, [ready, mine, pts]);
+
   return (
     <div className="bm" style={{ top }}>
       <div ref={el} className="bm-map" />
@@ -631,6 +660,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               {(Object.keys(SEOUL_STATUS) as SeoulStatus[]).filter((k) => stats?.total[k]).map((k) => (
                 <div className="r" key={k}><i className="dot" style={{ background: SEOUL_STATUS[k].color }} />{SEOUL_STATUS[k].label}<b>{stats?.total[k]?.toLocaleString()}</b></div>
               ))}
+              <div className="bm-lh">야장 표시 (가까이 보면)</div>
+              <div className="r" data-testid="legend-sample"><span className="mk sample">예</span>시연용 예시 — 실제 신고 기록 아님</div>
+              <div className="r"><span className="mk mine">내</span>내 가게 (이 브라우저에 남긴 기록)</div>
+              <div className="r"><span className="mk ring filed" />초록 테두리 = 신고 완료 · <span className="mk ring intent" />주황 = 신고 전</div>
               <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역" : "바탕 = 땅 소유"}</div>
               {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
                 <div className="r" key={k}><i className="sq" style={{ background: c }} />{label}</div>
@@ -691,6 +724,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
 
           {role === "owner" && (
             <div className="bm-now">
+              <SampleNotice shopId={sel.id} />
+              {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
+                <p className="mine-note" data-testid="mine-note"><span className="mk mine">내</span> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <a href={`/shop/${encodeURIComponent(sel.id)}/report`}>내 보고서 →</a></p>) : null; })()}
               <OwnerPage>
                 <OwnerVerdict id={sel.id} kind={sel.st === "limit23" || sel.st === "limit22" || sel.st === "free" ? sel.st : "other"} max={3} />
                 {detail.current.has(sel.id) && <a className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</a>}
@@ -779,7 +815,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               </div>
               </More></div>
               <OwnerPage><OwnerFoot /></OwnerPage>
-              {detail.current.has(sel.id) && (
+              {detail.current.has(sel.id) && !SAMPLE_BY_ID.has(sel.id) && (
                 <ActionBar sticky
                   primary={{ label: "가게 밖 영업 할래요 → 할 일 보기", href: `/shop/${encodeURIComponent(sel.id)}/ask` }}
                   secondary={{ label: "안 할래요", href: `/shop/${encodeURIComponent(sel.id)}/go?kind=no` }} />

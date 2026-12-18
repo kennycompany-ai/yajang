@@ -453,3 +453,18 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .pwa-toast .t { font-weight: 900; }
 .pwa-toast button { min-height: 48px; width: 100%; background: var(--paper); color: var(--ink); font-size: 18px; }
 @media (display-mode: standalone) { .pwa-bar, .pwa-ios { display: none; } }
+
+/* 야장 표시 (T-174) — 시연용 예시 「예」 · 내 가게 「내」 */
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-weight: 900; flex: none; margin-right: 6px; vertical-align: middle; }
+.mk.sample { background: #fff; color: #4a4945; border: 3px solid #6e6b63; }
+.mk.mine { background: var(--ink); color: #fff; border: 3px solid #2a9d8f; }
+.mk.ring { width: 14px; height: 14px; background: #fff; margin: 0 4px 0 0; }
+.mk.ring.filed { border: 3px solid #2a9d8f; }
+.mk.ring.intent { border: 3px solid #b07800; }
+.sample-note { margin: 0 0 14px; padding: 12px 14px; border: 2px dashed #6e6b63; background: #fff; font-size: 18px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+.sample-note p { margin: 0 0 4px; }
+.sample-tag { font-weight: 900; display: flex; align-items: center; }
+.mine-note { margin: 0 0 12px; font-size: 18px; font-weight: 700; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.role-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mine-link { font-size: 18px; font-weight: 800; white-space: nowrap; }
+@media (max-width: 400px) { .mine-link { font-size: 16px; } .role-sw a { min-width: 64px; padding: 6px 8px; } }
