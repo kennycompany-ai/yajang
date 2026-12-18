@@ -17,6 +17,7 @@ export default async function Home() {
       defaultBasemap={s.basemap}
       initialId={a}
       pair={{ [a]: b, [b]: a }}
+      pts={Object.fromEntries(shops.map((x) => [x.id, [x.lon, x.lat] as [number, number]]))}
     />
   );
 }
