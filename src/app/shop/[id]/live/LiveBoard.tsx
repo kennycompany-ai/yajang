@@ -227,7 +227,9 @@ function Timeline({ hist, fcst, pop: popN, ahead, nowMin, stop }: { hist: Hist[]
   // 17~02시 안이면 오늘 밤 고정 축, 밖이면 지금부터 12시간 축 (값은 받은 것만)
   const night = nowMin >= 17 * 60 || nowMin < 2 * 60;
   const nh = Math.floor(nowMin / 60);
-  const H0 = night ? 17 : nh, H1 = night ? 26 : nh + 12;
+  // 낮 축은 마지막으로 받은 인파 시각(예: 05:40)이 보이도록 그 시각부터 — 받은 값 점이 축 밖으로 빠지지 않게
+  const lastH = hist.length ? Math.max(...hist.map((x) => kst(new Date(toMs(x.t))) / 60).filter((h) => h <= nowMin / 60 && h > nowMin / 60 - 2)) : NaN;
+  const H0 = night ? 17 : Number.isFinite(lastH) ? Math.min(nh, Math.floor(lastH)) : nh, H1 = night ? 26 : nh + 12;
   const toH = night ? nightH : (min: number) => min / 60;
   const hrOf = (h: number) => (night ? (h < 12 ? h + 24 : h) : h < nh ? h + 24 : h);
   const pop = night ? popN : ahead;
@@ -269,7 +271,7 @@ function Timeline({ hist, fcst, pop: popN, ahead, nowMin, stop }: { hist: Hist[]
             {band > 0 && <line x1={L} x2={W - R} y1={T + ph} y2={T + ph} className={s.grid} />}
             {pop.filter((p) => p.pop != null && p.pop > 0 && p.t >= H0 && p.t <= H1).map((p) => {
               const bh = ((p.pop ?? 0) / 100) * (band - 16);
-              return <g key={p.t}><rect x={x(p.t) - bw / 2} y={T + ph - bh} width={bw} height={bh} className={s.popBar}><title>{p.t % 24}시 강수확률 {p.pop}%</title></rect>{(p.t - H0) % every === 0 && <text x={x(p.t)} y={T + ph - bh - 4} textAnchor="middle" className={s.popT}>{p.pop}%</text>}</g>;
+              return <g key={p.t}><rect x={x(p.t) - bw / 2} y={T + ph - bh} width={bw} height={bh} className={s.popBar}><title>{p.t % 24}시 강수확률 {p.pop}%</title></rect>{(p.t - H0) % every === 0 && !(nowH >= H0 && nowH <= H1 && Math.abs(p.t - nowH) < 0.35) && <text x={x(p.t)} y={T + ph - bh - 4} textAnchor="middle" className={s.popT}>{p.pop}%</text>}</g>;
             })}
             {sX != null && <><line x1={x(sX)} x2={x(sX)} y1={T} y2={T + ph} className={s.stopLine} /><text x={x(sX) + 6} y={T + 12} className={s.stopT}>{sH}시 금지</text></>}
             {fcLine.length > 1 && <path d={line(fcLine)} className={s.fcLine} />}
