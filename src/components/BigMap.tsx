@@ -747,6 +747,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             <span />{sheetUp ? "접기" : "끌어올려 펼치기"}
           </button>
           <button className="bm-x" onClick={closeSel} aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" stroke="currentColor" strokeWidth="2" /></svg></button>
+          {role === "owner" && !SAMPLE_BY_ID.has(sel.id) && <SaveShop shopId={sel.id} name={sel.n} className="in-panel" />}
           <div className="bm-doc">
             <p className="bm-meta">{sel.id === initialId ? "예시 가게 · 관악구 남현동 (사당역 인근)" : `${ordOf(sel.gu).name || ""} · ${sel.b}`}</p>
             {role === "gu" && sealOf && <div key={sel.id} className={`bm-seal${sealOf[1] ? "" : " ink"}`} aria-hidden="true">{sealOf[0]}</div>}
@@ -855,7 +856,6 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                     <ActionBar sticky
                       primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
                   )}
-                  {!SAMPLE_BY_ID.has(sel.id) && <SaveShop shopId={sel.id} name={sel.n} compact />}
                 </div>
                 <p className="bm-foot">참고용이에요. 최종 결정은 구청이 해요.</p>
               </div>

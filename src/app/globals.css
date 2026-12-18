@@ -590,3 +590,11 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
   .bm-panel, .bm-panel.with-base { max-height: 45%; }
   .bm-panel.up { max-height: 92%; }
 }
+/* 내 가게 인증 (T-197) — 확인서 머리 × 왼쪽 */
+.save-shop.head { width: auto; min-height: 40px; margin: 0; padding: 0 12px; font-size: 15px; font-weight: 800; border: 2px solid var(--ink); background: #fff; white-space: nowrap; }
+.save-shop.head.on { background: #e9f5f2; border-color: #2a9d8f; color: #186158; }
+.save-shop.in-panel { position: absolute; top: 14px; right: 62px; z-index: 2; }
+.bm-panel .bm-meta { margin-right: 200px; }
+.owner-name-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.save-toast { font-size: 15px; line-height: 1.5; text-align: left; }
+@media (max-width: 640px) { .save-shop.in-panel { top: 52px; } .bm-panel .bm-meta { margin-right: 190px; } }
