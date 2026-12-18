@@ -60,7 +60,7 @@ export default async function ApplyPage({
   void b8; void real;
   const al = alertOf(shop);
 
-  const docsCard = <DocsList shopId={shop.id} gwanak={gwanak} guName={guName} />;
+  const docsCard = <DocsList shopId={shop.id} gwanak={gwanak} guName={guName} front={front} />;
 
   let body: React.ReactNode;
   if (step === 1) {
@@ -125,7 +125,10 @@ function CheckLine({ r }: { r: Row }) {
 }
 
 /** 신고에 필요한 서류 — 만들어 드림 / 직접 준비 (① 끝 · 「내 서류」) */
-function DocsList({ shopId, gwanak, guName }: { shopId: string; gwanak: boolean; guName: string }) {
+function DocsList({ shopId, gwanak, guName, front = "unknown" }: { shopId: string; gwanak: boolean; guName: string; front?: "road" | "private" | "unknown" }) {
+  // T-201b: 판정이 있으면 해당 없는 줄을 흐리게 — road 면 땅 사용 서류, private 면 도로점용 서류
+  const off = (k: string) => (front === "road" && k === "landUse") || (front === "private" && (k === "road24" || k === "roadPermit"));
+  const offWhy = front === "road" ? "해당 없음(가게 앞이 도로)" : "해당 없음(가게 앞이 건물 땅)";
   const made: { k: string; name: string; where: string; f: string; src: string[] }[] = [
     { k: "check", name: "사전 점검표", where: "서울 사전확인 체크리스트 칸을 채운 것 — ①", f: "F-900", src: ["checklist_form"] },
     { k: "plan", name: "가게 앞 참고 도면 (배치도·위치도)", where: "②에서 그려요", f: "F-822·836·883", src: ["vworld_base"] },
@@ -144,13 +147,13 @@ function DocsList({ shopId, gwanak, guName }: { shopId: string; gwanak: boolean;
       <p className={s.dCap}>야장 길잡이가 만들어 드려요</p>
       <ul className={s.dList}>
         {made.map((d) => (
-          <li key={d.k}><DocMark shopId={shopId} k={d.k} /><span><b>{d.name}</b><span className={s.dWhere}>{d.where} <Src k={d.src} calc={`근거 ${d.f}`} /></span></span></li>
+          <li key={d.k} className={off(d.k) ? "doc-off" : undefined} data-off={off(d.k) || undefined}><DocMark shopId={shopId} k={d.k} /><span><b>{d.name}</b>{off(d.k) && <span className="doc-off-tag">{offWhy}</span>}<span className={s.dWhere}>{d.where} <Src k={d.src} calc={`근거 ${d.f}`} /></span></span></li>
         ))}
       </ul>
       <p className={s.dCap}>사장님이 직접 준비하세요</p>
       <ul className={s.dList}>
         {own.map((d) => (
-          <li key={d.k}><DocMark shopId={shopId} k={d.k} own /><span><b>{d.name}</b><span className={s.dWhere}>{d.where} <Src k={d.src} calc={`근거 ${d.f}`} /></span></span></li>
+          <li key={d.k} className={off(d.k) ? "doc-off" : undefined} data-off={off(d.k) || undefined}><DocMark shopId={shopId} k={d.k} own /><span><b>{d.name}</b>{off(d.k) && <span className="doc-off-tag">{offWhy}</span>}<span className={s.dWhere}>{d.where} <Src k={d.src} calc={`근거 ${d.f}`} /></span></span></li>
         ))}
       </ul>
       <p className={s.dFoot}>강남구 등 일부 구는 사업자등록증 사본을 더 받아요 <Src k={[]} calc="근거 F-839 (강남구 도로점용허가 안내)" /></p>

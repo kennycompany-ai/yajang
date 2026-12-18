@@ -692,3 +692,7 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .lb-pick { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 700; }
 .lb-pick a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px; border: 2px solid var(--ink); text-decoration: none; color: var(--ink); background: #fff; font-weight: 800; }
 .lb-pick a.on { background: var(--ink); color: var(--paper); }
+/* T-201b 해당 없는 서류 줄 */
+.doc-off { opacity: .45; }
+.doc-off b { text-decoration: line-through; }
+.doc-off-tag { display: inline-block; margin-left: 6px; padding: 0 6px; font-size: 14px; font-weight: 800; border: 1px solid var(--ink-3); color: var(--ink-2); }
