@@ -12,3 +12,12 @@ const NO_YAJANG = new Set([
 ]);
 export const SAMPLE_SHOPS = (raw as unknown as { shops: SampleShop[] }).shops.filter((s) => !NO_YAJANG.has(s.shopId));
 export const SAMPLE_BY_ID = new Map(SAMPLE_SHOPS.map((s) => [s.shopId, s]));
+
+/** 지도·패널에 보일 야장 상태 (T-230) — 이 브라우저에 그 가게 기록이 있으면 기록이 예시보다 우선.
+ *  기록: 야장 해요 아니면 표시 없음 / 켜기만 = 원(intent) / 신고 완료 = 네모(filed). 기록 없으면 예시 상태 그대로 */
+export type YjState = "filed" | "intent" | null;
+export function yajangState(shopId: string, rec: { yajang: string | null; filed: boolean | null } | null | undefined): YjState {
+  if (rec) return rec.yajang === "yes" ? (rec.filed ? "filed" : "intent") : null;
+  const s = SAMPLE_BY_ID.get(shopId);
+  return s ? s.status : null;
+}

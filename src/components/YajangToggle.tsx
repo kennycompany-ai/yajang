@@ -10,10 +10,9 @@ export default function YajangToggle({ shopId, name }: { shopId: string; name: s
   const [toast, setToast] = useState(false);
   if (!rec) return null;
   const on = rec.yajang === "yes";
-  if (on && rec.filed) return <p className="yj-state filed" data-testid="yajang-state">✓ 야장 해요 · 신고 완료</p>;
   const toggle = () => {
     if (on) {
-      if (!window.confirm(`「${name}」 야장 해요를 끌까요?`)) return;
+      if (!window.confirm(`「${name}」 야장 해요를 끌까요? 지도의 ${rec.filed ? "네모·구역" : "원"}이 사라져요`)) return;
       patchShop(shopId, { yajang: null, filed: null });
     } else {
       patchShop(shopId, { yajang: "yes", filed: false, name: rec.name ?? name });
@@ -22,8 +21,8 @@ export default function YajangToggle({ shopId, name }: { shopId: string; name: s
   };
   return (
     <>
-      <button type="button" className={`yj-toggle${on ? " on" : ""}`} aria-pressed={on} onClick={toggle} data-testid="yajang-toggle">
-        <span className="yj-dot" aria-hidden="true" />{on ? "✓ 야장 해요 · 신고 전" : "야장 해요"}
+      <button type="button" className={`yj-toggle${on ? " on" : ""}${on && rec.filed ? " filed" : ""}`} aria-pressed={on} onClick={toggle} data-testid="yajang-toggle">
+        <span className="yj-dot" aria-hidden="true" />{on ? (rec.filed ? "✓ 야장 해요 · 신고 완료" : "✓ 야장 해요 · 신고 전") : "야장 해요"}
       </button>
       {toast && <p className="save-toast" role="status">야장 해요로 표시했어요 — 지도에 주황 원, 영업 알림이 시작돼요. 체크리스트로 신고까지 해 보세요</p>}
     </>

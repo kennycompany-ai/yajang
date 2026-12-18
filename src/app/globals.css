@@ -719,3 +719,5 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .yj-state.filed { color: #186158; background: #e9f5f2; border: 2px solid #2a9d8f; }
 .bm-panel .yj-toggle, .bm-panel .yj-toggle.on, .yj-toggle:hover { color: #5c3d00 !important; opacity: 1 !important; }
 .yj-toggle:hover { background: #fdf6e6; }
+.yj-toggle.filed, .bm-panel .yj-toggle.filed { color: #186158 !important; background: #e9f5f2; border-color: #2a9d8f; }
+.yj-toggle.filed .yj-dot { background: #2a9d8f; border-radius: 2px; }
