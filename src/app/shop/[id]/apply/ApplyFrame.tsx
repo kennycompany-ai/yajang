@@ -38,9 +38,26 @@ export default function ApplyFrame({
   const d = useDone(shopId);
   const url = (n: number) => `${base}/apply?step=${n}`;
 
+  // 전체 화면(모달 밖)에서 /shop/... 로 옮기면 @modal 가로채기 경로가 같은 화면을 모달로 한 겹 더 띄워
+  // 아래 버튼이 모달 배경에 가려 안 눌린다 (T-211) → 모달 밖이면 일반 이동으로 연다.
+  const inModal = () => !!top.current?.closest(".sm-body");
+  const go = (href: string, replace = false) => {
+    if (inModal()) { if (replace) router.replace(href, { scroll: false }); else router.push(href, { scroll: false }); return; }
+    if (replace) window.location.replace(href); else window.location.assign(href);
+  };
+  function onClickCapture(e: React.MouseEvent<HTMLDivElement>) {
+    if (inModal() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as HTMLElement).closest("a");
+    if (!a || a.target || a.hasAttribute("download")) return;
+    const href = a.getAttribute("href") ?? "";
+    if (!href.startsWith("/shop/")) return;
+    e.preventDefault(); e.stopPropagation();
+    window.location.assign(href);
+  }
+
   // ?step 없이 들어왔고 이미 신고한 가게면 ⑤ 로
   useEffect(() => {
-    if (d.ready && !explicit && d.filed && step === 1) router.replace(url(5), { scroll: false });
+    if (d.ready && !explicit && d.filed && step === 1) go(url(5), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.ready, d.filed, explicit, step]);
   // 단계가 바뀌면 맨 위로 (모달 안 스크롤 칸 포함)
@@ -57,11 +74,11 @@ export default function ApplyFrame({
 
   function toggleFiled(on: boolean) {
     answer(shopId, on ? "yes_filed" : "yes_unfiled");
-    if (on) router.push(url(5), { scroll: false });
+    if (on) go(url(5));
   }
 
   return (
-    <div className={s.frame} ref={top} data-testid="apply" data-step={step} data-store={d.ready ? "ready" : "ssr"}>
+    <div className={s.frame} ref={top} onClickCapture={onClickCapture} data-testid="apply" data-step={step} data-store={d.ready ? "ready" : "ssr"}>
       <ol className={s.bar} aria-label="야장 신청 단계" data-testid="apply-steps">
         {steps.map((m) => {
           const done = doneOf(m.n);
