@@ -1,9 +1,10 @@
 // 자치구 화면 (5.4판 §5 · 시연 6장 흐름, T-159 §7 정신 — 결론 먼저·표는 접기·숫자 한 줄)
-// 흐름: 결론 → ① 판정 지도(그 가게 강조) → ② 판정 근거(용도지역 → 조례 조문 → 금지 시간) → ③ 23→24시 시뮬레이터 → ④ 신고 전환 현황 → 원본 대조(계획)
+// 흐름 (T-159 §8): ① 문서확인번호로 서류 확인 → ② 조례 → 규칙 확인 → ③ 신고 전환 현황 → ④ 판정 지도(그 가게 강조)·판정 근거
 // ?shop={id} 로 들어오면 그 가게를 강조한다. 없으면 시연 가게(명문삼겹살).
 import Link from "next/link";
 import ShopMap from "@/components/ShopMap";
 import Sources from "@/components/Sources";
+import CheckForm from "@/app/check/CheckForm";
 import { sadangNow } from "@/lib/citydata";
 import { prisma } from "@/lib/prisma";
 import { convertedShops, kindLabel, PUBLISH_MIN } from "@/lib/report";
@@ -27,9 +28,8 @@ function ruleLine(st: string): { art: string; text: string } | null {
   return null;
 }
 
-export default async function GuPage({ searchParams }: { searchParams: Promise<{ sim?: string; shop?: string }> }) {
-  const { sim, shop: shopQ } = await searchParams;
-  const simOn = sim === "1";
+export default async function GuPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
+  const { shop: shopQ } = await searchParams;
   const sel = byId.get(shopQ ?? "") ?? byId.get(DEMO[0].id)!;
   const [now, checkins, yesRows] = await Promise.all([
     sadangNow(),
@@ -40,10 +40,8 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
     }),
   ]);
   const c = data.counts;
-  const affected = shops.filter((x) => x.st === "limit23");
   const unclear = shops.filter((x) => x.st === "unknown" || x.st === "limit23est");
   const checkedIds = [...new Set(checkins.filter((x) => x.kind === "start" || x.kind === "end").map((x) => x.shopId))];
-  const sp = data.spop.hourly;
 
   // 신고 전환 현황 — 남현동 묶음
   const conv = convertedShops(yesRows.filter((r) => byId.has(r.shopId)));
@@ -56,7 +54,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
   const v = verdict(sel);
   const rule = ruleLine(sel.st);
   const selYes = lastYes.get(sel.id);
-  const selUrl = (id: string) => `/gu?shop=${encodeURIComponent(id)}${simOn ? "&sim=1" : ""}`;
+  const selUrl = (id: string) => `/gu?shop=${encodeURIComponent(id)}#map`;
 
   return (
     <main className="wrap">
@@ -65,6 +63,10 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         영업 음식점 <b>{data.total}곳</b> 중 <b className={s.red}>{c.limit23}곳</b>은 밤 11시부터 바깥 영업 금지 자리입니다.
       </p>
 
+      {/* ① 문서확인번호로 서류 확인 */}
+      <h2 className={s.h2}><span className={s.no}>1</span> 문서확인번호로 서류 확인</h2>
+      <CheckForm />
+
       <div className="grid2">
         <div className="card"><div className="muted">영업 중 일반음식점</div><div className="stat">{data.total}</div></div>
         <div className="card"><div className="muted">23시부터 금지 자리</div><div className="stat">{c.limit23}</div><div className="muted">일반주거지역</div></div>
@@ -72,8 +74,31 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         {(c.unknown ?? 0) + (c.limit23est ?? 0) > 0 && <div className="card"><div className="muted">확인 필요</div><div className="stat">{(c.unknown ?? 0) + (c.limit23est ?? 0)}</div><div className="muted">용도지역 못 받음</div></div>}
       </div>
 
+      {/* ② 조례 → 규칙 확인 */}
+      <h2 className={s.h2}><span className={s.no}>2</span> 조례 → 규칙 확인</h2>
+      <div className="card">
+        <p>AI가 조례 조문에서 구역·시간·조건을 판정 규칙으로 뽑고, 담당자가 원문과 나란히 놓고 확인합니다. 판정은 확인된 규칙으로 코드가 해서 같은 서류엔 같은 답이 나옵니다.</p>
+        <div className="row"><Link className="btn go" href="/gu/rules">조례 → 규칙 확인 화면</Link></div>
+      </div>
+
+      {/* ④ 신고 전환 현황 */}
+      <h2 className={s.h2}><span className={s.no}>3</span> 신고 전환 현황 <span className="muted">— 남현동 묶음</span></h2>
+      <div className="card" id="conversion">
+        <p className={s.big}>「아직」 → 「신고 했어요」로 바뀐 가게 <b data-k="converted">{pub(conv.size)}</b></p>
+        <details>
+          <summary>지금 상태별 가게 수</summary>
+          <table>
+            <tbody>
+              <tr><th>지금 「바깥 신고 했어요」</th><td data-k="filed">{pub(nFiled)}</td></tr>
+              <tr><th>지금 「아직 신고 안 했어요」</th><td data-k="unfiled">{pub(nUnfiled)}</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <p className="muted">사장님이 「야장 해요」를 체크하며 남긴 상태입니다. 가게 5곳 미만 묶음은 숫자를 공개하지 않습니다. (시연 데이터 포함)</p>
+      </div>
+
       {/* ① 판정 지도 — 그 가게 강조 */}
-      <h2 className={s.h2}><span className={s.no}>1</span> 판정 지도 {simOn && "— 23→24시 완화 가정"}</h2>
+      <h2 className={s.h2} id="map"><span className={s.no}>4</span> 판정 지도</h2>
       <div className={s.pick} aria-label="가게 고르기">
         <span className="muted">가게:</span>
         {DEMO.map((d) => (
@@ -88,15 +113,14 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
       </div>
       <ShopMap
         points={mapPoints()}
-        center={simOn ? [37.4766, 126.9806] : [sel.lat, sel.lon]}
-        zoom={simOn ? 16 : 17}
-        focus={simOn ? affected.map((x) => x.id) : [sel.id]}
-        dim={simOn}
+        center={[sel.lat, sel.lon]}
+        zoom={17}
+        focus={[sel.id]}
         checked={checkedIds}
       />
 
       {/* ② 판정 근거 한 장면 */}
-      <h2 className={s.h2}><span className={s.no}>2</span> 판정 근거 — {sel.name}</h2>
+      <h3 className={s.h3}>판정 근거 — {sel.name}</h3>
       <div className="card" id="basis" data-shop={sel.id}>
         <ol className={s.chain}>
           <li><span className="muted">가게 자리 용도지역</span><b>{sel.zones.length ? sel.zones.join(" · ") : "확인 필요"}</b></li>
@@ -114,31 +138,6 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         </details>
       </div>
 
-      {/* ③ 영업 금지 시각 바꿔 보기 (시뮬레이터) */}
-      <h2 className={s.h2} id="sim"><span className={s.no}>3</span> 영업 금지 시각 바꿔 보기 <span className="muted">— 상생특구 옥외영업 시간 연장 검토 예시</span></h2>
-      <div className="card">
-        <p>조례를 고치기 전에, 금지 시작을 밤 11시 → 밤 12시로 늦추면 몇 곳이 바뀌는지 미리 봅니다(가정).</p>
-        {simOn && (
-          <>
-            <p className={s.big} data-k="sim">남현동 <b>{affected.length}곳</b>이 1시간 더 영업할 수 있게 됩니다</p>
-            <details>
-              <summary>더 보기 — 바뀌지 않는 곳 · 그 시각 생활인구</summary>
-              <p>바뀌지 않는 곳: {c.free}곳 (이미 조례상 시간 제한 없음){(c.limit23est ?? 0) > 0 && ` · 추정 ${c.limit23est}곳 별도`}</p>
-              <p>그 시각 남현동 생활인구: 23시 {sp["23"].toLocaleString()}명 · 0시 {sp["00"].toLocaleString()}명</p>
-              <p className="muted">서울 열린데이터광장 행정동별 생활인구(내국인), {data.spop.date}(금) 기준. 행정동 전체 추계로, 가게 주변 주민 수나 민원 예측이 아닙니다.</p>
-            </details>
-          </>
-        )}
-        <div className="row">
-          {simOn ? (
-            <Link className="btn ghost" href={selUrl(sel.id).replace("&sim=1", "")}>바꾸기 전으로</Link>
-          ) : (
-            <Link className="btn go" href={`/gu?shop=${encodeURIComponent(sel.id)}&sim=1#sim`}>밤 12시로 바꿔 보기</Link>
-          )}
-        </div>
-        <p className="muted">가정입니다. 실제 조례가 아니며, 매출·민원 변화를 예측하지 않습니다.</p>
-      </div>
-
       <div className="card">
         <div className="row">
           <b>지금 사당역 인파</b>
@@ -146,28 +145,6 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         </div>
         <p>{now.min.toLocaleString()}~{now.max.toLocaleString()}명 · {now.lvl}</p>
         <p className="muted">관측 기준 {now.time} · 사당역 일대 지표이며 남현동 가게별 손님 수가 아닙니다.</p>
-      </div>
-
-      {/* ④ 신고 전환 현황 */}
-      <h2 className={s.h2}><span className={s.no}>4</span> 신고 전환 현황 <span className="muted">— 남현동 묶음</span></h2>
-      <div className="card" id="conversion">
-        <p className={s.big}>「아직」 → 「신고 했어요」로 바뀐 가게 <b data-k="converted">{pub(conv.size)}</b></p>
-        <details>
-          <summary>지금 상태별 가게 수</summary>
-          <table>
-            <tbody>
-              <tr><th>지금 「바깥 신고 했어요」</th><td data-k="filed">{pub(nFiled)}</td></tr>
-              <tr><th>지금 「아직 신고 안 했어요」</th><td data-k="unfiled">{pub(nUnfiled)}</td></tr>
-            </tbody>
-          </table>
-        </details>
-        <p className="muted">사장님이 「야장 해요」를 체크하며 남긴 상태입니다. 가게 5곳 미만 묶음은 숫자를 공개하지 않습니다. (시연 데이터 포함)</p>
-      </div>
-
-      <div className="card" id="doc-check">
-        <h3>들어온 서류 원본 대조 — 문서확인번호 <span className="pill">계획 · 다음 단계</span></h3>
-        <p>사장님이 정부24에 첨부하거나 창구에 가져온 PDF의 문서확인번호(YJ-XXXX-XXXX-XXXX)·QR로 우리가 발급한 원본과 발급일을 열어 종이와 대조합니다.</p>
-        <p className="muted">아직 개발 전입니다. 구청 초기에는 무료로 제공할 계획입니다.</p>
       </div>
 
       <details className="card">

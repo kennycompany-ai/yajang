@@ -82,14 +82,12 @@ test.describe("기본 보고서 @S-11", () => {
     }
   });
 
-  test("T-161 @S-11 구청 — 신고 전환 현황(5곳 미만 비공개) · 문서확인번호 「계획」 카드(입력칸 없음)", async ({ page }) => {
+  test("T-161 @S-11 구청 — 맨 위 문서확인번호 입력 · 신고 전환 현황(5곳 미만 비공개) · 시뮬레이터 없음", async ({ page }) => {
     await page.goto("/gu");
-    const conv = page.locator("#conversion");
-    await expect(conv).toBeVisible();
-    await expect(conv.locator('[data-k="converted"]')).toContainText(/곳/);
-    const card = page.locator("#doc-check");
-    await expect(card).toContainText("계획 · 다음 단계");
-    expect(await card.locator("input, form").count()).toBe(0);
+    await expect(page.getByRole("search", { name: "문서확인번호로 서류 확인" })).toBeVisible();
+    await expect(page.locator("#conversion [data-k=\"converted\"]")).toContainText(/곳/);
+    await expect(page.locator("main")).not.toContainText("시뮬레이터");
+    await expect(page.locator("main")).not.toContainText("영업 금지 시각 바꿔 보기");
     await expect(page.locator("main")).toContainText("야장 해요 · 바깥 신고 했어요");
   });
 });
@@ -104,15 +102,13 @@ test("T-161 @S-11 오늘의 질문 1칸 · 유료 잠긴 칸", async ({ page }) 
   await expect(page.locator("#paid")).toContainText("매출·손님 수 예측이 아닙니다");
 });
 
-test("T-161 @S-11 구청 ?shop= — 그 가게 강조 · 판정 근거(용도지역 → 조례 제5조 제1호 → 금지 시간) · 시뮬레이터 79곳", async ({ page }) => {
+test("T-161 @S-11 구청 ?shop= — 그 가게 강조 · 판정 근거(용도지역 → 조례 제5조 제1호 → 금지 시간)", async ({ page }) => {
   await page.goto(`/gu?shop=${MYEONGMUN}`);
   const basis = page.locator("#basis");
   await expect(basis).toHaveAttribute("data-shop", MYEONGMUN);
   await expect(basis).toContainText("관악구 조례 제5조 제1호");
   await expect(basis).toContainText("밤 11시 ~ 아침 7시 옥외영업 금지");
   await expect(page.getByRole("link", { name: "명문삼겹살", exact: true })).toHaveAttribute("aria-current", "true");
-  await page.getByRole("link", { name: "밤 12시로 바꿔 보기" }).click();
-  await expect(page.locator('[data-k="sim"]')).toContainText(/남현동 \d+곳이 1시간 더 영업할 수 있게 됩니다/);
   await page.goto(`/gu?shop=${ALSSAM}`);
   await expect(page.locator("#basis")).toContainText("이 조례의 시간 제한 없음");
 });
