@@ -464,7 +464,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         if (process.env.NODE_ENV !== "production") (window as unknown as { __bm?: unknown }).__bm = { map: m, ready: true };
       });
     })();
-    return () => { map?.remove(); mapRef.current = null; };
+    // 다른 화면으로 갈 때 지도 정리는 다음 틈에 — 화면 전환이 먼저 그려지게 (T-221)
+    return () => { const mm = map; mapRef.current = null; setTimeout(() => mm?.remove(), 0); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
