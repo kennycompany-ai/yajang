@@ -102,7 +102,7 @@ export default function RoadFront({ id, lon, lat, sp }: { id: string; lon: numbe
         <Src k="upis_road" calc={`가게 쪽 도로 경계를 따라 ±5m 안 0.5m 간격 ${f.width.n}곳에서 도로를 가로지르는 가장 짧은 선의 길이 → 중앙값`} />
       </p>
       <p className="muted">
-        가게 위치에서 가장 가까운 도로 경계(빨간 선)를 가게 전면으로 추정했습니다 · 가게→경계 {f1(f.dist)}m · 도형: {f.nm}
+        가게 위치에서 가장 가까운 도로 경계(빨간 선)를 가게 전면으로 보았습니다 · 가게→경계 {f1(f.dist)}m · 도형: {f.nm}
         {f.dist > 10 ? " · 경계가 멀어 이 도로가 가게 앞 도로인지 확실하지 않습니다" : ""}
       </p>
 
@@ -132,7 +132,7 @@ export default function RoadFront({ id, lon, lat, sp }: { id: string; lon: numbe
             {bar(o.k, 10)}
             {north}
           </svg>
-          <figcaption>반경 30m · 회색 = 도시계획 도로 · 빨간 선 = 가게 전면 추정 · 빨간 점 = 가게{f.hydrants.length ? " · 주황 = 소화전" : ""}</figcaption>
+          <figcaption>반경 30m · 회색 = 도시계획 도로 · 빨간 선 = 가게 전면(가장 가까운 도로 경계) · 빨간 점 = 가게{f.hydrants.length ? " · 주황 = 소화전" : ""}</figcaption>
         </figure>
 
         <figure className={s.fig}>
@@ -175,7 +175,7 @@ export default function RoadFront({ id, lon, lat, sp }: { id: string; lon: numbe
 
       <table className={s.calc}>
         <tbody>
-          <tr><th>도로 종류</th><td>보도 정보가 없어 <b>차와 사람이 같이 다니는 골목</b>으로 보고, 가운데 {KEEP}m 를 비워 둡니다 — 서울시 옥외영업장 도로점용 가이드라인(안) 기준 (도로 종류는 추정 — 사장님 확인)</td></tr>
+          <tr><th>도로 종류</th><td>보도 정보가 없어 <b>차와 사람이 같이 다니는 골목</b>으로 보고, 가운데 {KEEP}m 를 비워 둡니다 — 서울시 옥외영업장 도로점용 가이드라인(안) 기준 (도로 종류는 사장님 확인 필요)</td></tr>
           <tr><th>남는 폭</th><td>{f1(W)}m − {KEEP}m = <b>{f1(lay.R)}m</b>
             <Src k={[]} calc={`도로 폭 − ${KEEP}m. 보·차도 혼용 골목은 ${KEEP}m 를 비워 둔다 — 서울특별시 옥외영업장 도로점용 가이드라인(행정예고안). 맞은편과 나누는 기준은 법·지침에 없음(가정)`} />{share ? ` · 맞은편 가게와 반씩 나눈다면(가정) 한쪽 ${f2(lay.Dmax)}m` : " · 맞은편에 가게가 없다고 보면 전부"}</td></tr>
           {!lay.none && <>
