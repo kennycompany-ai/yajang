@@ -1,0 +1,68 @@
+/* 신고서 초안 — 별지 제41호 모양 (먹선 표·회색 머리칸) · 인쇄는 A4 한 장 */
+.page { max-width: 860px; margin: 0 auto; padding: 16px 16px 48px; }
+.tools { margin-bottom: 16px; }
+.back { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.back a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.h1 { font-size: 22px; font-weight: 900; margin: 12px 0 6px; word-break: keep-all; }
+.lead { color: var(--ink-2); margin: 0 0 12px; word-break: keep-all; }
+.areaForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border: 1.5px solid var(--ink); background: var(--paper); }
+.areaForm label { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.areaForm input { width: 80px; padding: 6px 8px; border: 1.5px solid var(--ink); font: inherit; background: #fff; }
+.areaForm button { padding: 7px 12px; border: 1.5px solid var(--ink); background: var(--paper-2); font: inherit; font-weight: 700; cursor: pointer; }
+.areaForm .print { background: var(--ink); color: var(--paper); }
+.hint, .bad { flex-basis: 100%; font-size: 13px; color: var(--ink-3); }
+.bad { color: #a4161a; font-weight: 700; }
+
+.sheet { position: relative; background: #fff; color: #111; border: 1px solid var(--rule); padding: 28px 32px; font-size: 13.5px; line-height: 1.45; }
+.stamp { position: absolute; top: 18px; right: 18px; border: 2.5px solid #c8102e; color: #c8102e; font-weight: 900; font-size: 15px; padding: 4px 10px; transform: rotate(-4deg); background: rgba(255, 255, 255, .85); }
+.lawline { margin: 0; font-size: 12px; }
+.title { text-align: center; font-size: 22px; font-weight: 900; letter-spacing: .08em; margin: 14px 0 6px; }
+.small { font-size: 11.5px; margin: 0 0 4px; }
+.right { float: right; }
+
+.form { width: 100%; border-collapse: collapse; border-top: 2px solid #111; border-bottom: 2px solid #111; margin-bottom: 10px; table-layout: fixed; }
+.form th, .form td { border: 1px solid #555; padding: 6px 8px; word-break: keep-all; vertical-align: top; text-align: left; }
+.form th { font-weight: 500; text-align: center; vertical-align: middle; background: #fff; }
+.form thead th { background: #e6e6e6; }
+.form small { font-size: 11px; }
+.form i { display: block; font-style: normal; font-size: 12px; color: #333; }
+.form b { display: inline-block; min-width: 2.5em; font-weight: 800; color: #0b3d91; }
+.form td > div { margin: 2px 0; }
+.gray td { background: #e6e6e6; font-size: 12px; height: 26px; }
+.blank { height: 40px; }
+.ref { color: #555; margin-right: 6px; }
+
+.reason { border-bottom: 1px solid #555; padding: 4px 0 10px; margin-bottom: 12px; min-height: 64px; }
+.label { font-size: 13px; letter-spacing: .3em; }
+.reason p { margin: 6px 0 0 8px; font-weight: 800; color: #0b3d91; word-break: keep-all; }
+.oath { margin: 10px 0 4px; }
+.date { text-align: right; margin: 4px 0; }
+.sign { text-align: right; margin: 10px 0; }
+.signBlank { display: inline-block; width: 140px; border-bottom: 1px solid #111; margin: 0 8px; }
+.to { font-size: 16px; margin: 14px 0 0; }
+.to b { font-weight: 800; color: #0b3d91; }
+.foot { margin: 18px 0 0; padding-top: 8px; border-top: 1px dashed #999; font-size: 11.5px; color: #444; word-break: keep-all; }
+
+.after { margin-top: 20px; border-top: 2px solid var(--ink); padding-top: 12px; }
+.h2 { font-size: 17px; font-weight: 800; margin: 0 0 8px; }
+.after ul { margin: 0; padding-left: 20px; word-break: keep-all; }
+.after li { margin: 4px 0; }
+.note { font-size: 12.5px; color: var(--ink-3); margin: 10px 0 0; }
+
+@media (max-width: 640px) {
+  .sheet { padding: 20px 12px; font-size: 12.5px; }
+  .stamp { position: static; display: inline-block; margin-bottom: 8px; transform: none; }
+  .title { font-size: 18px; }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  :global(body):has(.page) :global(header.top) { display: none !important; }
+  :global(body):has(.page) { background: #fff !important; }
+  .page { max-width: none; padding: 0; }
+  .tools, .after { display: none; }
+  .sheet { border: 0; padding: 0; }
+  .stamp { top: -4px; right: 0; }
+  .title { margin-top: 22px; }
+  .form b, .reason p, .to b { color: #111; }
+}
