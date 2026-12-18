@@ -3,12 +3,14 @@
 // 지금 주소로 어느 쪽인지 표시만 한다(/gu·/check = 구청, 그 밖 = 사장님).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import InboxBell from "@/components/owner/InboxBell";
 
 export default function RoleSwitch() {
   const path = usePathname() ?? "/";
   const gu = path.startsWith("/gu") || path.startsWith("/check");
   return (
     <div className="role-wrap">
+    <InboxBell />
     {!gu && <Link href="/mine" className="mine-link" data-testid="top-mine-link">내 가게</Link>}
     <nav className="role-sw" aria-label="역할 전환" data-testid="role-switch">
       <Link href="/" className={gu ? "" : "on"} aria-current={gu ? undefined : "page"}>사장님</Link>
