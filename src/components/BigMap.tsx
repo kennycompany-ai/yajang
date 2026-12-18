@@ -20,6 +20,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { ORD_TYPE, SEOUL_STATUS, sealOf as sealFor, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
 import { baseDisabled, initialBase, type Basemap } from "@/lib/basemap";
 import { areaLine } from "@/lib/area";
+import { dotImage, iconOffsetExpr, slotOffsetPx, spreadSlots, translateExpr, type Slot } from "@/lib/spread";
 import { FORMS, GWANAK, LINKS, TEL, telHref, type Tel } from "@/lib/contacts";
 
 type Role = "owner" | "guest" | "gu";
@@ -183,6 +184,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     return () => { window.removeEventListener(CHANGE_EVENT, on); window.removeEventListener("yj-focus", onFocus); };
   }, []);
   const detail = useRef(new Set(detailIds));
+  // 같은 건물 좌표 가게는 화면에서 나란히 펼친다 (Kenny 지시 — spread.ts). 실제 좌표는 그대로
+  const slotsRef = useRef<Map<string, Slot>>(new Map());
+  if (!slotsRef.current.size) slotsRef.current = spreadSlots(Object.entries(pts).map(([id, [lon, lat]]) => ({ id, lon, lat })));
 
   const ordOf = (gu: string): Ord => stats?.ordinances[gu] ?? NONE;
 
@@ -420,6 +424,22 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       const nearestShop = (pt: ML.Point, r: number): ML.MapGeoJSONFeature | undefined => {
         if (m.getZoom() < SHOW_SHOPS) return undefined;
         const fs = m.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["shop"] });
+        const byId = (id: string) => fs.find((x) => x.properties.id === id) ?? (m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], id] })[0] as ML.MapGeoJSONFeature | undefined);
+        // 펼친 점·네모·원(같은 건물 가게) — 그려진 자리(실제 좌표 + 펼친 칸)에서 가장 가까운 것
+        const z = m.getZoom();
+        const marks = ["shop-spread", "marks-sq", "marks-dot"].filter((l) => m.getLayer(l));
+        if (marks.length) {
+          let bid: string | undefined, bd2 = r * r;
+          for (const f of m.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: marks })) {
+            const id = String(f.properties?.id ?? "");
+            const q0 = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+            const [dx, dy] = slotOffsetPx(slotsRef.current.get(id), z);
+            const d = (q0.x + dx - pt.x) ** 2 + (q0.y + dy - pt.y) ** 2;
+            if (d <= bd2) { bd2 = d; bid = id; }
+          }
+          const f = bid ? byId(bid) : undefined;
+          if (f) return f;
+        }
         // 내 가게·신고 표시(네모·원)·바깥 구역을 눌러도 그 가게로 (T-228) — 원래 점은 투명이라 그 위 표시에서 id 를 얻어 가게 점을 찾는다
         const extra = ["marks-sq", "marks-dot", "zones-fill"].filter((l) => m.getLayer(l));
         if (extra.length) {
@@ -432,6 +452,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         }
         let best: ML.MapGeoJSONFeature | undefined, bd = r * r;
         for (const f of fs) {
+          if (slotsRef.current.has(String(f.properties.id))) continue; // 펼친 가게는 위에서 그려진 자리로 판정
           const q = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
           const d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
           if (d <= bd) { bd = d; best = f; }
@@ -543,6 +564,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     m.setFilter("hi-road", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("hi-road-fill", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("shop-sel", ["in", ["get", "id"], ["literal", [sel?.id ?? "", cmp?.id ?? ""]]]);
+    m.setPaintProperty("shop-sel", "circle-translate", translateExpr(slotsRef.current.get(sel?.id ?? cmp?.id ?? "")) as ML.ExpressionSpecification); // 펼친 자리로
     const other = cmp ?? (role !== "guest" ? partnerPt : null);
     (m.getSource("cmpline") as ML.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: sel && other ? [{
       type: "Feature", properties: { t: `${distM(sel, other)}m` },
@@ -647,8 +669,20 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       if (c) feats.push({ type: "Feature", properties: { id: shopId, f: st === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
     const ids = feats.map((f) => f.properties!.id as string);
+    const grouped = [...slotsRef.current.keys()];
     // 표시한 가게는 원래 점을 투명하게(빼면 검색·누르기로 고를 수 없다 — T-223) — 네모·원만 보인다
-    const hide: ML.ExpressionSpecification = ["case", ["in", ["get", "id"], ["literal", ids]], 0, 1];
+    // 같은 건물 가게(grouped)도 원래 점은 투명하게 두고 펼친 그림(shop-spread)으로 그린다
+    const hide: ML.ExpressionSpecification = ["case", ["in", ["get", "id"], ["literal", [...ids, ...grouped]]], 0, 1];
+    const DOT = [0.16, 0.35, 0.6, 0.9], SQ = [0.3, 0.55, 0.85, 1.15]; // 줌 13·15·17·19 icon-size (점 = 원 지름 2R ÷ 20px)
+    const sz = (v: number[]) => ["interpolate", ["linear"], ["zoom"], 13, v[0], 15, v[1], 17, v[2], 19, v[3]] as ML.ExpressionSpecification;
+    if (!m.getLayer("shop-spread")) {
+      for (const [k, v] of Object.entries(SEOUL_STATUS)) if (!m.hasImage(`st-${k}`)) m.addImage(`st-${k}`, dotImage(v.color), { pixelRatio: 2 });
+      if (!m.hasImage("dot-intent")) m.addImage("dot-intent", dotImage("#b07800"), { pixelRatio: 2 });
+      m.addLayer({ id: "shop-spread", type: "symbol", source: "base", "source-layer": "shops", minzoom: SHOW_SHOPS,
+        layout: { "icon-image": ["concat", "st-", ["get", "st"]], "icon-size": sz(DOT), "icon-offset": iconOffsetExpr(slotsRef.current, DOT) as ML.ExpressionSpecification,
+          "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+    }
+    m.setFilter("shop-spread", ["all", ["in", ["get", "id"], ["literal", grouped]], ["!", ["in", ["get", "id"], ["literal", ids]]]]);
     m.setPaintProperty("shop", "circle-opacity", hide);
     m.setPaintProperty("shop", "circle-stroke-opacity", hide);
     const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: feats };
@@ -658,18 +692,17 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     m.addLayer({ id: "zones-fill", type: "fill", source: "zones", minzoom: 17, paint: { "fill-color": ["case", ["==", ["coalesce", ["get", "s"], 1], 0], "rgba(176,120,0,0.28)", "rgba(46,160,67,0.32)"] } }, "shop");
     m.addLayer({ id: "zones-line", type: "line", source: "zones", minzoom: 17, paint: { "line-color": ["case", ["==", ["coalesce", ["get", "s"], 1], 0], "#b07800", "#2ea043"], "line-width": 2 } }, "shop");
     m.addSource("marks", { type: "geojson", data });
-    const R: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 1.6, 15, 3.5, 17, 6, 19, 9];
-    const SW: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, 15, 1, 17, 1.5];
     if (!m.hasImage("sq-filed")) {
       const n = 40, c = document.createElement("canvas"); c.width = c.height = n;
       const g = c.getContext("2d")!; g.fillStyle = "#ffffff"; g.fillRect(0, 0, n, n); g.fillStyle = "#2a9d8f"; g.fillRect(4, 4, n - 8, n - 8);
       m.addImage("sq-filed", g.getImageData(0, 0, n, n), { pixelRatio: 2 }); // 20px 네모(흰 테두리)
     }
-    m.addLayer({ id: "marks-dot", type: "circle", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 0],
-      paint: { "circle-radius": R, "circle-color": "#b07800", "circle-stroke-color": "#fff", "circle-stroke-width": SW } }, "shop-sel");
-    // 원 지름(2R)과 같은 한 변: 20px 그림 × (2R/20)
+    m.addLayer({ id: "marks-dot", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 0],
+      layout: { "icon-image": "dot-intent", "icon-size": sz(DOT), "icon-offset": iconOffsetExpr(slotsRef.current, DOT) as ML.ExpressionSpecification,
+        "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+    // 네모는 원보다 조금 크게 (T-230 web 크기 유지) — 같은 건물이면 펼친 칸으로
     m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 1],
-      layout: { "icon-image": "sq-filed", "icon-size": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0.3, 15, 0.55, 17, 0.85, 19, 1.15],
+      layout: { "icon-image": "sq-filed", "icon-size": sz(SQ), "icon-offset": iconOffsetExpr(slotsRef.current, SQ) as ML.ExpressionSpecification,
         "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
   }, [ready, mine, pts, zones, tick]);
 

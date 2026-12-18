@@ -11,6 +11,7 @@ import { SEOUL_STATUS } from "@/lib/seoul";
 import { initialBase, type Basemap } from "@/lib/basemap";
 import { SAMPLE_BY_ID, SAMPLE_SHOPS, yajangState } from "@/lib/samples";
 import { readApply } from "@/lib/apply-store";
+import { dotImage, iconOffsetExpr, slotOffsetPx, spreadSlots, translateExpr, type Slot } from "@/lib/spread";
 import { useShops } from "@/lib/use-owner-store";
 
 const SHOW_SHOPS = 13;
@@ -38,6 +39,9 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
   const knownRef = useRef(new Set(known));
   const selRef = useRef(selId);
   selRef.current = selId;
+  // 같은 건물 좌표 가게는 화면에서 나란히 (spread.ts) — 남현동 가게 좌표 기준
+  const slotsRef = useRef<Map<string, Slot>>(new Map());
+  if (!slotsRef.current.size) slotsRef.current = spreadSlots(Object.entries(pts).map(([id, [lon, lat]]) => ({ id, lon, lat })));
 
   useEffect(() => {
     let map: ML.Map | undefined;
@@ -130,11 +134,15 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
       const HIT = touch ? 22 : 12;
       const nearest = (pt: ML.Point) => {
         if (m.getZoom() < SHOW_SHOPS) return undefined;
-        const layers = ["shop", ...(m.getLayer("marks-dot") ? ["marks-dot", "marks-sq"] : [])];
-        const fs = m.queryRenderedFeatures([[pt.x - HIT, pt.y - HIT], [pt.x + HIT, pt.y + HIT]], { layers });
+        const layers = ["shop", ...["shop-spread", "marks-dot", "marks-sq"].filter((l) => m.getLayer(l))];
+        const R = HIT + 60; // 펼친 점은 실제 좌표에서 최대 2칸쯤 떨어져 그려진다
+        const fs = m.queryRenderedFeatures([[pt.x - R, pt.y - R], [pt.x + R, pt.y + R]], { layers });
         let best: ML.MapGeoJSONFeature | undefined, bd = HIT * HIT;
+        const z = m.getZoom();
         for (const f of fs) {
-          const q = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+          const q0 = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+          const [dx, dy] = slotOffsetPx(slotsRef.current.get(String(f.properties?.id ?? "")), z);
+          const q = { x: q0.x + dx, y: q0.y + dy };
           const d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
           if (d <= bd) { bd = d; best = f; }
         }
@@ -181,6 +189,7 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
     const m = mapRef.current;
     if (!m || !ready) return;
     m.setFilter("shop-sel", ["==", ["get", "id"], selId]);
+    m.setPaintProperty("shop-sel", "circle-translate", translateExpr(slotsRef.current.get(selId)) as ML.ExpressionSpecification);
     m.setFilter("shop-sel-name", ["==", ["get", "id"], selId]);
     m.easeTo({ center: [center[1], center[0]], zoom: Math.max(m.getZoom(), 16.5), duration: 500 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -202,7 +211,19 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
       if (c) feats.push({ type: "Feature", properties: { id: shopId, f: st === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
     const ids = feats.map((f) => f.properties!.id as string);
-    m.setFilter("shop", ["!", ["in", ["get", "id"], ["literal", ids]]]);
+    const grouped = [...slotsRef.current.keys()];
+    // 겹친 자리 가게 점은 원 레이어에서 빼고 펼친 그림(shop-spread)으로
+    m.setFilter("shop", ["!", ["in", ["get", "id"], ["literal", [...ids, ...grouped]]]]);
+    const SIZE = [0.16, 0.35, 0.6, 0.9]; // 줌 13·15·17·19 — 점 지름 2R ÷ 그림 20px
+    const sizeExpr = ["interpolate", ["linear"], ["zoom"], 13, SIZE[0], 15, SIZE[1], 17, SIZE[2], 19, SIZE[3]] as ML.ExpressionSpecification;
+    const off = iconOffsetExpr(slotsRef.current, SIZE) as ML.ExpressionSpecification;
+    if (!m.getLayer("shop-spread")) {
+      for (const [k, v] of Object.entries(SEOUL_STATUS)) if (!m.hasImage(`st-${k}`)) m.addImage(`st-${k}`, dotImage(v.color), { pixelRatio: 2 });
+      if (!m.hasImage("dot-intent")) m.addImage("dot-intent", dotImage("#b07800"), { pixelRatio: 2 });
+      m.addLayer({ id: "shop-spread", type: "symbol", source: "base", "source-layer": "shops", minzoom: SHOW_SHOPS,
+        layout: { "icon-image": ["concat", "st-", ["get", "st"]], "icon-size": sizeExpr, "icon-offset": off, "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+    }
+    m.setFilter("shop-spread", ["all", ["in", ["get", "id"], ["literal", grouped]], ["!", ["in", ["get", "id"], ["literal", ids]]]]);
     const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: feats };
     const src = m.getSource("marks") as ML.GeoJSONSource | undefined;
     if (src) { src.setData(data); return; }
@@ -210,18 +231,15 @@ export default function GuMap({ center, selId, known, vworldKey, defaultBasemap,
     m.addLayer({ id: "zones-fill", type: "fill", source: "zones", minzoom: 17, paint: { "fill-color": ["case", ["==", ["coalesce", ["get", "s"], 1], 0], "rgba(176,120,0,0.28)", "rgba(46,160,67,0.32)"] } }, "shop");
     m.addLayer({ id: "zones-line", type: "line", source: "zones", minzoom: 17, paint: { "line-color": ["case", ["==", ["coalesce", ["get", "s"], 1], 0], "#b07800", "#2ea043"], "line-width": 2 } }, "shop");
     m.addSource("marks", { type: "geojson", data });
-    const R: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 1.6, 15, 3.5, 17, 6, 19, 9];
-    const SW: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, 15, 1, 17, 1.5];
     if (!m.hasImage("sq-filed")) {
       const n = 40, c = document.createElement("canvas"); c.width = c.height = n;
       const g = c.getContext("2d")!; g.fillStyle = "#ffffff"; g.fillRect(0, 0, n, n); g.fillStyle = "#2a9d8f"; g.fillRect(4, 4, n - 8, n - 8);
       m.addImage("sq-filed", g.getImageData(0, 0, n, n), { pixelRatio: 2 });
     }
-    m.addLayer({ id: "marks-dot", type: "circle", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 0],
-      paint: { "circle-radius": R, "circle-color": "#b07800", "circle-stroke-color": "#fff", "circle-stroke-width": SW } }, "shop-sel");
+    m.addLayer({ id: "marks-dot", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 0],
+      layout: { "icon-image": "dot-intent", "icon-size": sizeExpr, "icon-offset": off, "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
     m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 1],
-      layout: { "icon-image": "sq-filed", "icon-size": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0.16, 15, 0.35, 17, 0.6, 19, 0.9],
-        "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+      layout: { "icon-image": "sq-filed", "icon-size": sizeExpr, "icon-offset": off, "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
   }, [ready, mine, pts, zones]);
 
   // 기록이 있는 가게의 바깥 구역 — 예시 구역 대신 기록대로(사장님 지도 T-226·230 과 같은 규칙). 신고 전 = 주황, 완료 = 초록
