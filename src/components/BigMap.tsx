@@ -9,7 +9,7 @@ import SampleNotice from "./SampleNotice";
 import TwoSteps from "./TwoSteps";
 import SaveShop from "./SaveShop";
 import ChecklistGate from "./ChecklistGate";
-import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
+import { SAMPLE_BY_ID, SAMPLE_SHOPS, yajangState } from "@/lib/samples";
 import { useShops } from "@/lib/use-owner-store";
 import { readApply } from "@/lib/apply-store";
 import { CHANGE_EVENT } from "@/lib/owner-store";
@@ -637,12 +637,14 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     if (!m || !ready) return;
     const pos = new Map(SAMPLE_SHOPS.map((x) => [x.shopId, [x.lon, x.lat] as [number, number]]));
     const feats: GeoJSON.Feature[] = [];
-    for (const x of SAMPLE_SHOPS) feats.push({ type: "Feature", properties: { id: x.shopId, f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
+    // 이 브라우저 기록이 예시보다 우선 (T-230) — 야장 해요를 끄면 예시 가게도 네모·원이 사라진다
+    const recOf = new Map(mine.map((x) => [x.shopId, x.rec]));
+    for (const x of SAMPLE_SHOPS) if (!recOf.has(x.shopId)) feats.push({ type: "Feature", properties: { id: x.shopId, f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
     for (const { shopId, rec } of mine) {
-      const applied = !!readApply(shopId).area; // 신청 ② 에서 구역을 정한 가게도 표시
-      if ((rec.yajang !== "yes" && !applied) || SAMPLE_BY_ID.has(shopId)) continue;
+      const st = yajangState(shopId, rec);
+      if (!st) continue;
       const c = pos.get(shopId) ?? pts[shopId];
-      if (c) feats.push({ type: "Feature", properties: { id: shopId, f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
+      if (c) feats.push({ type: "Feature", properties: { id: shopId, f: st === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
     const ids = feats.map((f) => f.properties!.id as string);
     // 표시한 가게는 원래 점을 투명하게(빼면 검색·누르기로 고를 수 없다 — T-223) — 네모·원만 보인다
@@ -676,15 +678,18 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     const m = mapRef.current;
     if (!m || !ready) return;
     // 신청 ② 에서 정한 면적(신고 전) 또는 신고 완료 가게의 바깥 면적 — 신고 전은 주황, 완료는 초록
-    const want = mine.map(({ shopId, rec }) => ({ shopId, filed: !!rec.filed, area: readApply(shopId).area ?? (rec.filed ? rec.info?.outdoorArea ?? null : null) }))
-      .filter((x) => x.area && pts[x.shopId] && !SAMPLE_BY_ID.has(x.shopId));
+    // 기록이 있는 가게는 예시 구역 대신 기록대로 (T-230) — 야장 해요가 꺼져 있으면 구역도 없다
+    const recIds = new Set(mine.map((x) => x.shopId));
+    const want = mine.filter(({ shopId, rec }) => yajangState(shopId, rec))
+      .map(({ shopId, rec }) => ({ shopId, filed: !!rec.filed, area: readApply(shopId).area ?? (rec.filed ? rec.info?.outdoorArea ?? SAMPLE_BY_ID.get(shopId)?.outdoorArea ?? null : null) }))
+      .filter((x) => x.area && (pts[x.shopId] || SAMPLE_BY_ID.has(x.shopId)));
     let alive = true;
     Promise.all(want.map(async (x) => {
       try { const r = await fetch(`/api/zone?id=${encodeURIComponent(x.shopId)}&area=${x.area}`); const j = await r.json() as { ring: [number, number][] | null }; return j.ring ? { id: x.shopId, area: x.area!, ring: j.ring, s: x.filed ? 1 : 0 } : null; } catch { return null; }
     })).then((got) => {
       if (!alive) return;
       const src = m.getSource("zones") as ML.GeoJSONSource | undefined;
-      const all = [...zones.map((z) => ({ ...z, s: 1 })), ...got.filter((z): z is { id: string; area: number; ring: [number, number][]; s: number } => !!z)];
+      const all = [...zones.filter((z) => !recIds.has(z.id)).map((z) => ({ ...z, s: 1 })), ...got.filter((z): z is { id: string; area: number; ring: [number, number][]; s: number } => !!z)];
       src?.setData({ type: "FeatureCollection", features: all.map((z) => ({ type: "Feature", properties: { id: z.id, a: z.area, s: z.s }, geometry: { type: "Polygon", coordinates: [z.ring] } })) });
     });
     return () => { alive = false; };
@@ -804,7 +809,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             <span />{sheetUp ? "접기" : "끌어올려 펼치기"}
           </button>
           <button className="bm-x" onClick={closeSel} aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" stroke="currentColor" strokeWidth="2" /></svg></button>
-          {role === "owner" && !SAMPLE_BY_ID.has(sel.id) && <SaveShop shopId={sel.id} name={sel.n} className="in-panel" />}
+          {role === "owner" && <SaveShop shopId={sel.id} name={sel.n} className="in-panel" />}
           <div className="bm-doc">
             <p className="bm-meta">{sel.id === initialId ? "예시 가게 · 관악구 남현동 (사당역 인근)" : `${ordOf(sel.gu).name || ""} · ${sel.b}`}</p>
             {role === "gu" && sealOf && <div key={sel.id} className={`bm-seal${sealOf[1] ? "" : " ink"}`} aria-hidden="true">{sealOf[0]}</div>}
@@ -819,8 +824,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
           {role === "owner" && (
             <div className="bm-now">
               <SampleNotice shopId={sel.id} />
-              {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
-                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <Link href={`/shop/${encodeURIComponent(sel.id)}/apply`}>내 신청 →</Link></p>) : null; })()}
+              {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" ? (
+                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "야장 해요 · 신고 완료" : "야장 해요 · 신고 전"} <Link href={`/shop/${encodeURIComponent(sel.id)}/apply`}>내 신청 →</Link></p>) : null; })()}
               <OwnerPage>
                 <OwnerVerdict id={sel.id} kind={sel.st === "unknown" ? "other" : sel.st} max={3} gu={(sel.a.match(/(\S+구)\s/) ?? [])[1] ?? ""} />
               </OwnerPage>
@@ -909,9 +914,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               </More></div>
               <div className="bm-dock" data-testid="bm-dock">
                 <div className="bm-dock-row">
-                  {!SAMPLE_BY_ID.has(sel.id) && (
-                    <ChecklistGate sticky shopId={sel.id} name={sel.n} href={`/shop/${encodeURIComponent(sel.id)}/apply?step=1`} />
-                  )}
+                  <ChecklistGate sticky shopId={sel.id} name={sel.n} href={`/shop/${encodeURIComponent(sel.id)}/apply?step=1`} />
                 </div>
                 <p className="bm-foot">참고용이에요. 최종 결정은 구청이 해요.</p>
               </div>

@@ -4,12 +4,14 @@
 import { useState } from "react";
 import { CHANGE_EVENT, patchShop, shopKey } from "@/lib/owner-store";
 import { useShop } from "@/lib/use-owner-store";
+import { SAMPLE_BY_ID } from "@/lib/samples";
 
 export default function SaveShop({ shopId, name, className = "" }: { shopId: string; name: string; className?: string }) {
   const { rec } = useShop(shopId);
   const saved = !!rec;
   const [toast, setToast] = useState(false);
-  const add = () => { patchShop(shopId, { name }); setToast(true); setTimeout(() => setToast(false), 3800); };
+  // 예시 가게를 내 가게로 하면 예시 상태(신고 완료/야장 해요)를 이어받는다 (T-230 — 인증만 했는데 지도 표시가 사라지지 않게)
+  const add = () => { const s = SAMPLE_BY_ID.get(shopId); patchShop(shopId, s ? { name, yajang: "yes", filed: s.status === "filed" } : { name }); setToast(true); setTimeout(() => setToast(false), 3800); };
   const remove = () => {
     if (!window.confirm(`「${name}」을(를) 내 가게에서 해제할까요?`)) return;
     try { localStorage.removeItem(shopKey(shopId)); } catch { /* 저장 막힘 */ }
