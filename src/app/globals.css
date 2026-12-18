@@ -515,6 +515,9 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .sm-grip { display: none; }
 .sm-body { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; outline: none; }
 .sm-body .wrap { max-width: none; }
+/* 골목 레이더(화면 전체 고정 대시보드)를 모달 안에서 열면 창 머리(닫기)를 덮지 않게 본문 칸 안에 둔다 */
+.sm-body:has([class*="__board"]) { position: relative; overflow: hidden; }
+.sm-body [class*="__board"] { position: absolute !important; inset: 0 !important; z-index: auto !important; height: 100% !important; }
 /* 창 안 아래 고정 버튼 = 창 폭 그대로 창 바닥에 */
 .sm-dialog [data-testid="action-bar"] { left: 0 !important; right: 0 !important; width: auto !important; transform: none !important; border-left: 0 !important; border-right: 0 !important; }
 @media (max-width: 640px) {
