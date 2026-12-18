@@ -69,3 +69,7 @@
   .legendOv { font-size: 12px; padding: 4px 8px; }
   .legendOv .legendHint { display: none; }
 }
+.tabBody .docList { gap: 0; }
+.tabBody .docList li { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.tabBody .docCode { min-height: 32px; font-size: 15px; }
+.tabBody .docList .muted { font-size: 13px; text-align: right; }
