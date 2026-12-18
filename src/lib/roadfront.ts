@@ -256,7 +256,7 @@ export const fromUV = (f: Front, u: number, v: number): Pt => add(add(f.q, f.t, 
 /** 신고한 바깥 구역(그림용, T-182) — 가게 앞 도로 경계에서 도로 쪽으로 area ㎡ 사각형. 경위도 링 */
 export function outdoorZone(lon: number, lat: number, area: number): [number, number][] | null {
   const f = frontOf(lon, lat);
-  if (!f || !(area > 0)) return null;
+  if (!f || !(area > 0) || !frontCheck(f).ok) return null; // T-193 안전장치
   const D = Math.max(0.8, Math.min(2, f.width.med - KEEP > 0.8 ? (f.width.med - KEEP) / 2 : 1.2));
   const Lw = Math.min(14, area / D);
   const mx = 111320 * Math.cos((lat * Math.PI) / 180);
@@ -264,4 +264,29 @@ export function outdoorZone(lon: number, lat: number, area: number): [number, nu
   const P = (u: number, v: number) => ll(add(add(f.q, f.t, u), f.n, v));
   const r = [P(-Lw / 2, 0), P(Lw / 2, 0), P(Lw / 2, D), P(-Lw / 2, D)];
   return [...r, r[0]];
+}
+
+// ── 가게 앞 도로 판단 안전장치 (T-193) ──
+// 계획도로 자료(UPIS)에 없는 골목이면 엉뚱한 뒤쪽 도로를 전면으로 잡을 수 있다(예: 신셰프양꼬치 — 남현3길이 자료에 없어 9.3m 뒤 도로를 잡음).
+// 아래 중 하나라도 걸리면 배치 그림·예시 테이블·남는 폭·바깥 구역 그림을 그리지 않는다.
+/** 가게 → 잡은 도로 경계 거리가 이보다 멀면 가게 앞 도로가 아닐 수 있다 (m) */
+export const MAX_FRONT_DIST = 5;
+/** 잡은 도로 폭(중앙값)이 이보다 좁으면 골목 4m 비우기 계산이 무의미하다 (m) */
+export const MIN_FRONT_WIDTH = 4;
+/** 전면 경계선이 이 각도(도)보다 크게 꺾이면 모서리·뒷길을 잡은 것일 수 있다 */
+export const MAX_FRONT_BEND = 35;
+
+export type FrontCheck = { ok: true } | { ok: false; why: string };
+export function frontCheck(f: Front | null): FrontCheck {
+  if (!f) return { ok: false, why: "근처 40m 안에 도시계획 도로 자료가 없어요" };
+  if (f.dist > MAX_FRONT_DIST) return { ok: false, why: `가장 가까운 계획도로가 ${Math.round(f.dist * 10) / 10}m 떨어져 있어 가게 앞 도로가 아닐 수 있어요 (도시계획 도로 자료에 없는 골목일 수 있음)` };
+  if (f.width.med < MIN_FRONT_WIDTH) return { ok: false, why: `잡은 도로 폭이 ${Math.round(f.width.med * 10) / 10}m 로 좁아 계산이 맞지 않을 수 있어요` };
+  const segs = f.front.filter((s) => s.length >= 2);
+  if (segs.length !== 1) return { ok: false, why: "가게 앞 도로 경계가 여러 토막으로 잡혀요 (모서리 가게이거나 자료에 없는 골목일 수 있음)" };
+  const s = segs[0];
+  const d0 = sub(s[1], s[0]), d1 = sub(s[s.length - 1], s[s.length - 2]);
+  const cos = dot(d0, d1) / (len(d0) * len(d1) || 1);
+  const bend = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
+  if (bend > MAX_FRONT_BEND) return { ok: false, why: `가게 앞 도로 경계가 ${Math.round(bend)}° 꺾여 잡혀요 (모서리이거나 다른 도로를 잡았을 수 있음)` };
+  return { ok: true };
 }
