@@ -225,7 +225,7 @@ export function clearAll(st?: KV | null): boolean {
 }
 
 // ── 알림함 (T-189) — yj.v1.inbox = 데일리 브리핑·정리 알림 카드. 가게별, 최근 것 먼저, 최대 100개 ──
-export type InboxKind = "daily" | "close";
+export type InboxKind = "daily" | "close" | "live";
 export type InboxItem = { id: string; shopId: string; name: string; kind: InboxKind; date: string; at: string; title: string; body: string; read: boolean };
 export const INBOX_KEY = `${PREFIX}inbox`;
 const INBOX_MAX = 100;
@@ -233,7 +233,7 @@ const INBOX_MAX = 100;
 export function readInbox(st?: KV | null): InboxItem[] {
   const v = readJson(INBOX_KEY, st);
   if (!Array.isArray(v)) return [];
-  return v.filter((x): x is InboxItem => isObj(x) && typeof x.id === "string" && typeof x.shopId === "string" && (x.kind === "daily" || x.kind === "close") && typeof x.date === "string")
+  return v.filter((x): x is InboxItem => isObj(x) && typeof x.id === "string" && typeof x.shopId === "string" && (x.kind === "daily" || x.kind === "close" || x.kind === "live") && typeof x.date === "string")
     .map((x) => ({ ...x, name: String(x.name ?? ""), title: String(x.title ?? ""), body: String(x.body ?? ""), at: String(x.at ?? ""), read: x.read === true }));
 }
 

@@ -79,7 +79,7 @@ function Row({ x, many }: { x: InboxItem; many: boolean }) {
     <li className={s.row} data-kind={x.kind} data-read={x.read ? "1" : "0"} data-testid="inbox-card">
       <Link href={`/shop/${encodeURIComponent(x.shopId)}/live`} className={s.rowLink}>
         {!x.read ? <i className={s.dot} aria-label="안 읽음" /> : <i className={s.dotOff} />}
-        <Icon name="clock" />
+        <Icon name={x.kind === "live" ? "table" : "clock"} />
         <span className={s.rowText}><b>{x.title}</b>{many && x.name ? <span className={s.meta}> · {x.name}</span> : null}</span>
         <span className={s.meta}>{hm(new Date(new Date(x.at).getTime() + 9 * 3600e3).toISOString().slice(11, 16))}</span>
       </Link>
