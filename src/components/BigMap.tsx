@@ -8,9 +8,10 @@ import OwnerVerdict from "./OwnerVerdict";
 import SampleNotice from "./SampleNotice";
 import TwoSteps from "./TwoSteps";
 import SaveShop from "./SaveShop";
+import ChecklistGate from "./ChecklistGate";
 import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
 import { useShops } from "@/lib/use-owner-store";
-import { ActionBar, More, OwnerPage } from "./owner";
+import { More, OwnerPage } from "./owner";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -857,8 +858,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               <div className="bm-dock" data-testid="bm-dock">
                 <div className="bm-dock-row">
                   {!SAMPLE_BY_ID.has(sel.id) && (
-                    <ActionBar sticky
-                      primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/apply?step=1` }} />
+                    <ChecklistGate sticky shopId={sel.id} name={sel.n} href={`/shop/${encodeURIComponent(sel.id)}/apply?step=1`} />
                   )}
                 </div>
                 <p className="bm-foot">참고용이에요. 최종 결정은 구청이 해요.</p>

@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import ShopMap from "@/components/ShopMap";
 import Checklist, { type Mark } from "@/components/Checklist";
 import OwnerVerdict, { type TimeKind } from "@/components/OwnerVerdict";
-import { ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerPage, TaskCard } from "@/components/owner";
+import { ActionButton, CallButton, More, OwnerFoot, OwnerPage, TaskCard } from "@/components/owner";
 import { TEL } from "@/lib/contacts";
 import OwnerClear from "@/components/OwnerClear";
 import SampleNotice from "@/components/SampleNotice";
 import TwoSteps from "@/components/TwoSteps";
 import SaveShop from "@/components/SaveShop";
+import ChecklistGate from "@/components/ChecklistGate";
 import { SAMPLE_BY_ID } from "@/lib/samples";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
 import { data, getShopAny, mapPoints, shops, verdictAny } from "@/lib/shops";
@@ -119,8 +120,7 @@ export default async function ShopPage({
 
         <OwnerFoot>참고용이에요. 최종 결정은 구청이 해요.</OwnerFoot>
         <OwnerClear />
-        {!SAMPLE_BY_ID.has(s.id) && <ActionBar
-          primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${enc}/apply?step=1` }} />}
+        {!SAMPLE_BY_ID.has(s.id) && <ChecklistGate shopId={s.id} name={s.name} href={`/shop/${enc}/apply?step=1`} />}
       </OwnerPage>
     </main>
   );
