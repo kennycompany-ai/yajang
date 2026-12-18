@@ -115,7 +115,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         </section>
 
         <Tabs tabs={[
-          { k: "docs", label: "최근 들어온 서류", body: <MyDocs samples={sampleDocs} /> },
+          { k: "docs", label: "최근 서류", body: <MyDocs samples={sampleDocs} /> },
           { k: "conv", label: "신고 전환", body: <Conversion sample={sample} /> },
           { k: "rules", label: "조례 규칙", body: (
             <div className={s.rules}>
