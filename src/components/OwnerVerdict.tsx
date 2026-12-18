@@ -1,6 +1,7 @@
 // 사장님 첫 화면 (T159 §7-3) — 지도 확인서·/shop/[id] 공통: 단계(1 확인) · 결론 한 줄 · 신호등 3~4줄.
 // 시연 3곳은 사전 점검표(checklist.json) 값을 생활어로 옮긴 줄, 그 밖의 가게는 조례 시간 + 바깥 조리만.
 import { checkRows, type Mark } from "./Checklist";
+import OrdinButton from "./OrdinButton";
 import { OwnerHero, PlainTerm, Signal, Signals, StepBar } from "./owner";
 
 export type TimeKind = "limit23" | "limit22" | "free" | "disc" | "plan" | "none" | "other";
@@ -22,7 +23,7 @@ export function ownerSignals(id: string, kind: TimeKind): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   const has = (code: string, m?: Mark) => rows.find((r) => r.code === code && (!m || r.mark === m));
   if (has("C3", "x")) out.push(
-    <Signal key="cook" level="no" then="안에서 구워 내가세요.">가게 밖에서 고기 굽기·조리</Signal>);
+    <Signal key="cook" level="no" then="가게 안에서 만들어 내가세요">가게 밖에서는 음식을 굽거나 조리할 수 없어요</Signal>);
   if (!real) {
     out.push(<Signal key="road" level="ask">길에 테이블을 놓으려면 <PlainTerm plain="허가" legal="도로점용허가 (도로법 제61조)" />가 필요할 수 있어요</Signal>);
     return out;
@@ -43,13 +44,13 @@ export function ownerSignals(id: string, kind: TimeKind): React.ReactNode[] {
   return out;
 }
 
-export default function OwnerVerdict({ id, kind, max = 4, steps = false }: { id: string; kind: TimeKind; max?: number; steps?: boolean }) {
+export default function OwnerVerdict({ id, kind, max = 4, steps = false, gu }: { id: string; kind: TimeKind; max?: number; steps?: boolean; gu?: string }) {
   const a = ownerAnswer(kind);
   const sig = ownerSignals(id, kind);
   return (
     <>
       {steps && <StepBar now={1} />}
-      <OwnerHero q="우리 가게, 밤에 가게 밖에서 장사해도 되나요?" tone={a.tone}>{a.node}</OwnerHero>
+      <OwnerHero q="우리 가게, 밤에 가게 밖에서 장사해도 되나요?" tone={a.tone}>{a.node}{gu !== undefined && <OrdinButton gu={gu} />}</OwnerHero>
       <Signals>{sig.slice(0, max)}</Signals>
     </>
   );

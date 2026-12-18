@@ -95,7 +95,7 @@ export default function ProfileForm({ shopId, next, skipIfSaved, ans }: { shopId
         {grill && (
           <div className={s.warn} data-testid="grill-warn">
             <Signals>
-              <Signal level="no" then="안에서 구워 내가세요">바깥에서 굽기는 안 돼요</Signal>
+              <Signal level="no" then="가게 안에서 만들어 내가세요">가게 밖에서는 음식을 굽거나 조리할 수 없어요</Signal>
             </Signals>
           </div>
         )}

@@ -8,6 +8,7 @@ import { TEL } from "@/lib/contacts";
 import OwnerClear from "@/components/OwnerClear";
 import SampleNotice from "@/components/SampleNotice";
 import TwoSteps from "@/components/TwoSteps";
+import SaveShop from "@/components/SaveShop";
 import { SAMPLE_BY_ID } from "@/lib/samples";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
 import { data, getShopAny, mapPoints, shops, verdictAny } from "@/lib/shops";
@@ -46,7 +47,7 @@ export default async function ShopPage({
         <p className="owner-addr">{s.addr}</p>
         <TwoSteps now={2} />
         <SampleNotice shopId={s.id} />
-        <OwnerVerdict id={s.id} kind={kind} steps={false} />
+        <OwnerVerdict id={s.id} kind={kind} steps={false} gu={s.gu} />
         {done === "no" && <p className="owner-done">✓ 「야장 안 할래요」로 기록했어요.</p>}
 
         <TaskCard icon="table" title={W != null ? <>가게 앞 길 폭 약 {Math.round(W * 10) / 10}m → 참고 도면 받기</> : <>가게 앞을 줄자로 재서 배치도 그리기</>}>
@@ -120,7 +121,7 @@ export default async function ShopPage({
         <OwnerClear />
         {!SAMPLE_BY_ID.has(s.id) && <ActionBar
           primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${enc}/ask` }} />}
-        {!SAMPLE_BY_ID.has(s.id) && <p className="yj-no-link"><Link href={`/shop/${enc}/go?kind=no`}>야장 안 할래요</Link></p>}
+        {!SAMPLE_BY_ID.has(s.id) && <SaveShop shopId={s.id} name={s.name} />}
       </OwnerPage>
     </main>
   );
