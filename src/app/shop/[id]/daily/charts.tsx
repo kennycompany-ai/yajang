@@ -73,7 +73,7 @@ export function NightTimeline({ line, stop, alert, w = 340 }: { line: NightRow[]
         <line x1={L} x2={W - R} y1={A0 + AH} y2={A0 + AH} className={s.base} />
         {tMin < 0 && tMax >= 0 && <line x1={L} x2={W - R} y1={yT(0)} y2={yT(0)} className={s.zero} />}
         {tMin < 0 && tMax >= 0 && <text x={L - 4} y={yT(0) + 4} textAnchor="end" className={s.axT}>0°</text>}
-        <path d={path} className={`${s.tline} ${s.draw}`} pathLength={1} />
+        <path d={path} className={s.tline} />
         {pts.map((p) => (
           <g key={p.h}>
             <circle cx={x(p.h)} cy={yT(p.t)} r={4} className={s.tdot} />
