@@ -72,6 +72,12 @@ export const SOURCES: Source[] = [
   { id: "daldbit", name: "서울 달빛야장 1기 6곳 (상권 위치)", org: "서울특별시 (보도자료)", method: "보도자료·상권 자료로 거리 구간을 그림",
     at: "2026-09 선정 발표 기준", usedFor: "지도의 달빛야장 6곳 표시 — 위치는 대략, 구역 경계 아님", seoulOpenData: false,
     url: "https://www.seoul.go.kr/news/news_report.do?nttNo=468362" },
+  { id: "upis_road", name: "도시계획시설(도로) 도형 (UPIS_C_UQ151)", org: SEOUL, method: "파일 내려받기 (SHP) — 서비스 범위만 잘라 넣음",
+    at: "2026-09 판", usedFor: "가게 화면 「가게 앞 바깥 자리」 — 도로 모양·가게 앞 도로 폭(도시계획 도로 기준)", seoulOpenData: true,
+    url: "https://data.seoul.go.kr/dataList/OA-21134/S/1/datasetView.do" },
+  { id: "fire_hydrant", name: "소방용수시설 위치", org: SEOUL, method: "파일 내려받기 (CSV) — 서비스 범위만 잘라 넣음",
+    at: "2025-12-31 기준", usedFor: "가게 앞 바깥 자리 그림의 소화전 「구청 확인」 음영", seoulOpenData: true,
+    url: "https://data.seoul.go.kr/dataList/OA-21306/S/1/datasetView.do" },
   { id: "vworld_base", name: "브이월드 배경지도 (일반·항공사진)", org: "국토교통부 (브이월드)", method: "WMTS — 지도 볼 때 받음",
     at: "실시간", usedFor: "바탕지도", seoulOpenData: false },
 ];

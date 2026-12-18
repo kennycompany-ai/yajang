@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ShopMap from "@/components/ShopMap";
+import RoadFront, { type RFParams } from "./RoadFront";
 import { prisma } from "@/lib/prisma";
 import { byId, data, mapPoints, shops, STATUS, verdict } from "@/lib/shops";
 import { fmtTime, recentSince } from "@/lib/time";
@@ -9,9 +10,10 @@ export const dynamic = "force-dynamic";
 
 export default async function ShopPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string } & RFParams> }) {
   const { id } = await params;
-  const { done } = await searchParams;
+  const sp = await searchParams;
+  const { done } = sp;
   const s = byId.get(decodeURIComponent(id));
   if (!s) notFound();
   const v = verdict(s);
@@ -68,6 +70,8 @@ export default async function ShopPage({
           </table>
         </div>
       </div>
+
+      <RoadFront id={s.id} lon={s.lon} lat={s.lat} sp={sp} />
 
       <h2>체크인 — 오늘 야장 운영을 구청에 알리기</h2>
       <div className="card">

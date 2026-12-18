@@ -1,0 +1,254 @@
+// 가게 앞 도로 — 도시계획시설(도로) 도형에서 가게 쪽 경계(전면 추정)·도로 폭을 재고, 예시 자리 배치를 계산한다 (T-143)
+// 데이터 = src/data/roadfront.json (data-pipeline/build_roadfront.py). 계산 방식 = 기획 T-141 §2, 배치 규칙 = T-142 §1~2.
+import raw from "@/data/roadfront.json";
+
+export type Pt = [number, number];
+type Data = {
+  built_at: string;
+  src: { roads: string; hydrants: string };
+  areas: string[];
+  roads: { nm: string; rings: Pt[][] }[];
+  hydrants: Pt[];
+};
+const DATA = raw as unknown as Data;
+export const ROADFRONT_SRC = DATA.src;
+
+/** 혼용 골목에서 비워 둘 폭 — 서울시 옥외영업장 도로점용 가이드라인(행정예고안) 4m */
+export const KEEP = 4;
+/** 소화전 주변 「구청 확인」 음영 반경 — 법정 거리 아님. 참고: 소화전 5m 이내 주정차 금지(도로교통법 제32조) */
+export const HYD_R = 5;
+/** 1인당 참고 면적 ㎡ (기획 T-142 F-713) */
+export const PER_PERSON = 1.39;
+
+// ── 좌표: 가게 점을 원점으로 한 미터 평면 (반경 수십 m 라 평면 근사로 충분) ──
+const M_LAT = 110574;
+function toLocal(lon0: number, lat0: number) {
+  const mx = 111320 * Math.cos((lat0 * Math.PI) / 180);
+  return (p: Pt): Pt => [(p[0] - lon0) * mx, (p[1] - lat0) * M_LAT];
+}
+
+const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
+const add = (a: Pt, b: Pt, k = 1): Pt => [a[0] + b[0] * k, a[1] + b[1] * k];
+const dot = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1];
+const len = (a: Pt) => Math.hypot(a[0], a[1]);
+
+function inRing(p: Pt, r: Pt[]) {
+  let c = false;
+  for (let i = 0; i < r.length - 1; i++) {
+    const [x1, y1] = r[i], [x2, y2] = r[i + 1];
+    if (y1 > p[1] !== y2 > p[1] && p[0] < ((x2 - x1) * (p[1] - y1)) / (y2 - y1) + x1) c = !c;
+  }
+  return c;
+}
+
+type Feat = { nm: string; rings: Pt[][] };
+/** 도형마다 짝홀(구멍 포함) — 도형끼리 겹쳐도 「어느 도로 안」이면 도로 안 */
+const inRoad = (p: Pt, fs: Feat[]) => fs.some((f) => f.rings.filter((r) => inRing(p, r)).length % 2 === 1);
+
+/** M 에서 w 방향으로 나가 도로 밖으로 처음 나가는 거리 (겹친 도형의 안쪽 경계는 건너뜀) */
+function exitDist(M: Pt, w: Pt, fs: Feat[]): number | null {
+  const ts: number[] = [];
+  for (const f of fs)
+    for (const r of f.rings)
+      for (let i = 0; i < r.length - 1; i++) {
+        const e = sub(r[i + 1], r[i]);
+        const den = w[0] * e[1] - w[1] * e[0];
+        if (Math.abs(den) < 1e-12) continue;
+        const d = sub(r[i], M);
+        const t = (d[0] * e[1] - d[1] * e[0]) / den;
+        const u = (d[0] * w[1] - d[1] * w[0]) / den;
+        if (t > 1e-9 && u >= 0 && u <= 1) ts.push(t);
+      }
+  ts.sort((a, b) => a - b);
+  for (const t of ts) if (!inRoad(add(M, w, t + 0.02), fs)) return t;
+  return null;
+}
+
+/** 그 점을 지나는 가장 짧은 가로선 = 그 지점의 도로 전체 폭 */
+function chord(M: Pt, fs: Feat[]) {
+  let best: number | null = null;
+  for (let ang = 0; ang < 180; ang += 3) {
+    const t = (ang * Math.PI) / 180;
+    const w: Pt = [Math.cos(t), Math.sin(t)];
+    const a1 = exitDist(M, w, fs), a2 = exitDist(M, [-w[0], -w[1]], fs);
+    if (a1 != null && a2 != null && (best == null || a1 + a2 < best)) best = a1 + a2;
+  }
+  return best;
+}
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const r1 = (x: number) => Math.round(x * 10) / 10;
+
+export type Front = {
+  /** 가게 점 → 가장 가까운 도로 경계 (m) */
+  dist: number;
+  nm: string;
+  width: { med: number; min: number; max: number; n: number };
+  q: Pt; // 경계 위 가장 가까운 점 (가게 원점 미터 좌표)
+  t: Pt; // 경계 방향 (단위)
+  n: Pt; // 도로 안쪽 방향 (단위)
+  front: Pt[][]; // 전면 추정 경계 (±5m)
+  roads: Pt[][]; // 반경 안 도로 링 (그림용)
+  hydrants: Pt[]; // 반경 50m 안 소화전
+};
+
+/** 가게 경위도 → 가게 앞 도로. 범위 밖이거나 근처(40m)에 도시계획 도로가 없으면 null */
+export function frontOf(lon: number, lat: number): Front | null {
+  const L = toLocal(lon, lat);
+  const fs: Feat[] = [];
+  for (const f of DATA.roads) {
+    const rings: Pt[][] = [];
+    for (const r of f.rings) {
+      const lr = r.map(L);
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of lr) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      if (x0 < 120 && x1 > -120 && y0 < 120 && y1 > -120) rings.push(lr);
+    }
+    if (rings.length) fs.push({ nm: f.nm, rings });
+  }
+  if (!fs.length) return null;
+
+  // 가장 가까운 「진짜」 경계 — 한쪽은 도로 안, 반대쪽은 밖이어야 한다 (겹친 도형 안쪽 선 제외)
+  const P: Pt = [0, 0];
+  const segs: { d: number; q: Pt; fi: number; ri: number; i: number }[] = [];
+  fs.forEach((f, fi) => f.rings.forEach((r, ri) => {
+    for (let i = 0; i < r.length - 1; i++) {
+      const e = sub(r[i + 1], r[i]), L2 = dot(e, e);
+      const u = L2 === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(P, r[i]), e) / L2));
+      const q = add(r[i], e, u);
+      segs.push({ d: len(q), q, fi, ri, i });
+    }
+  }));
+  segs.sort((a, b) => a.d - b.d);
+  let pick: (typeof segs)[number] | null = null;
+  let tv: Pt = [1, 0], nv: Pt = [0, 1];
+  for (const s of segs) {
+    if (s.d > 40) break;
+    const r = fs[s.fi].rings[s.ri];
+    const e = sub(r[s.i + 1], r[s.i]), el = len(e);
+    if (el < 1e-6) continue;
+    const t: Pt = [e[0] / el, e[1] / el], n: Pt = [-t[1], t[0]];
+    const a = inRoad(add(s.q, n, 0.3), fs), b = inRoad(add(s.q, n, -0.3), fs);
+    if (a === b) continue;
+    pick = s; tv = t; nv = a ? n : [-n[0], -n[1]];
+    break;
+  }
+  if (!pick) return null;
+
+  // 가게 쪽 경계를 따라 ±5m, 0.5m 간격 — 점마다 도로 안쪽 0.3m 에서 가장 짧은 가로선 (T-141 §2)
+  // 「경계를 따라」 = 링 위 거리로 ±5m (좁은 골목에서 맞은편 경계가 직선 5m 안에 들어와도 빼기 위해)
+  const R = fs[pick.fi].rings[pick.ri];
+  const cum: number[] = [0];
+  for (let j = 0; j < R.length - 1; j++) cum.push(cum[j] + len(sub(R[j + 1], R[j])));
+  const per = cum[cum.length - 1];
+  const q0 = cum[pick.i] + len(sub(pick.q, R[pick.i]));
+  const along = (j: number, s: number) => { const dd = Math.abs(cum[j] + s - q0); return Math.min(dd, per - dd); };
+  const samples: number[] = [];
+  const front: Pt[][] = [];
+  for (let j = 0; j < R.length - 1; j++) {
+    const a = R[j], b = R[j + 1], e = sub(b, a), Ls = len(e);
+    if (Ls < 1e-6) continue;
+    const t: Pt = [e[0] / Ls, e[1] / Ls], n: Pt = [-t[1], t[0]];
+    const line: Pt[] = [];
+    for (let s = 0; s <= Ls; s += 0.5) {
+      const pt = add(a, t, s);
+      if (along(j, s) > 5) { if (line.length > 1) front.push(line.splice(0)); else line.length = 0; continue; }
+      line.push(pt);
+      if (s < 0.3 || Ls - s < 0.3) continue;
+      for (const sg of [1, -1]) {
+        const M = add(pt, n, 0.3 * sg);
+        if (!inRoad(M, fs)) continue;
+        const c = chord(M, fs);
+        if (c != null) samples.push(c);
+        break;
+      }
+    }
+    if (line.length > 1) front.push(line);
+  }
+  if (!samples.length) return null;
+
+  const hydrants = DATA.hydrants.map(L).filter((h) => len(h) <= 50);
+  return {
+    dist: r1(pick.d),
+    nm: fs[pick.fi].nm,
+    width: { med: r1(median(samples)), min: r1(Math.min(...samples)), max: r1(Math.max(...samples)), n: samples.length },
+    q: pick.q, t: tv, n: nv, front,
+    roads: fs.flatMap((f) => f.rings),
+    hydrants,
+  };
+}
+
+// ── 예시 배치 (T-142 §1-2·1-3) ─────────────────────────────────────
+export type LayoutIn = {
+  W: number; // 가게 앞 도로 전체 폭
+  L: number; // 전면 길이 (가로)
+  D?: number; // 깊이 (세로) — 비우면 계산한 최대
+  a: number; // 테이블 자리 가로 (전면 방향, 의자 포함)
+  b: number; // 테이블 자리 세로 (깊이 방향)
+  g: number; // 테이블 사이 통로
+  seats: number; // 테이블당 의자
+  share: boolean; // 맞은편에도 가게 — 남는 폭을 반씩 (가정)
+};
+export type Table = { u: number; v: number; ok: boolean; why?: string };
+export type Layout = {
+  R: number; // 남는 폭 = W − 4
+  Dmax: number; // 한쪽 몫 (깊이 최대)
+  D: number; // 쓰는 깊이
+  clipped: boolean; // 입력한 깊이가 최대보다 커서 줄임
+  area: number;
+  n: number; r: number;
+  tables: Table[]; // 그려 넣는 테이블 (u: 전면 방향 시작점, v: 깊이 방향 시작점 — 가운데 기준)
+  seatsShown: number;
+  cap: number; // 참고 상한 ⌊A ÷ 1.39⌋
+  dense: boolean; // 상한에 맞춰 줄임
+  none: false | "keep" | "depth" | "fit"; // 펼 공간 없음 사유
+  band: [number, number]; // 비워 둘 띠 (전면에서 잰 깊이 구간)
+};
+
+export function layout(x: LayoutIn, hydrants: Pt[] = []): Layout {
+  const R = x.W - KEEP;
+  const Dmax = Math.max(0, x.share ? R / 2 : R);
+  const D = x.D != null && x.D > 0 ? Math.min(x.D, Dmax) : Dmax;
+  const clipped = x.D != null && x.D > Dmax;
+  const band: [number, number] = x.share ? [x.W / 2 - KEEP / 2, x.W / 2 + KEEP / 2] : [Math.max(0, R), x.W];
+  const area = D * x.L;
+  const n = Math.max(0, Math.floor((x.L + x.g) / (x.a + x.g)));
+  const r = Math.max(0, Math.floor(D / x.b + 1e-9));
+  const cap = Math.floor(area / PER_PERSON + 1e-9);
+  const tables: Table[] = [];
+  const x0 = -x.L / 2;
+  for (let j = 0; j < r; j++)
+    for (let i = 0; i < n; i++) {
+      const u = x0 + i * (x.a + x.g), v = j * x.b;
+      // 소화전 음영과 겹치면 그리지 않는다 (hydrants 는 전면 좌표 u·v 로 받은 값)
+      const hit = hydrants.some(([hu, hv]) => {
+        const cu = Math.max(u, Math.min(hu, u + x.a)), cv = Math.max(v, Math.min(hv, v + x.b));
+        return Math.hypot(hu - cu, hv - cv) < HYD_R;
+      });
+      tables.push(hit ? { u, v, ok: false, why: "hydrant" } : { u, v, ok: true });
+    }
+  let okCount = tables.filter((t) => t.ok).length;
+  let dense = false;
+  const maxTables = Math.floor(cap / Math.max(1, x.seats));
+  if (okCount > maxTables) {
+    dense = true;
+    for (let k = tables.length - 1; k >= 0 && okCount > maxTables; k--)
+      if (tables[k].ok) { tables[k] = { ...tables[k], ok: false, why: "cap" }; okCount--; }
+  }
+  const none: Layout["none"] = R <= 0 ? "keep" : Dmax < x.b ? "depth" : okCount === 0 ? "fit" : false;
+  return {
+    R: r1(R), Dmax: Math.round(Dmax * 100) / 100, D: Math.round(D * 100) / 100, clipped,
+    area: Math.round(area * 10) / 10, n, r,
+    tables: none === "keep" || none === "depth" ? [] : tables,
+    seatsShown: none ? 0 : okCount * x.seats,
+    cap, dense, none, band,
+  };
+}
+
+/** 미터 좌표 → 전면 좌표 (u: 전면 방향, v: 도로 안쪽 깊이) */
+export const toUV = (f: Front, p: Pt): Pt => [dot(sub(p, f.q), f.t), dot(sub(p, f.q), f.n)];
+/** 전면 좌표 → 미터 좌표 */
+export const fromUV = (f: Front, u: number, v: number): Pt => add(add(f.q, f.t, u), f.n, v);

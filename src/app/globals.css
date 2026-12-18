@@ -300,3 +300,11 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .bm-more p { margin: 4px 0; line-height: 1.5; }
 .bm-disc .bm-more { color: var(--ink-3); }
 .bm-depts { font-size: 13px; margin-top: 10px; }
+
+/* 출처 「?」 (Src 컴포넌트) */
+.src-q { display: inline-block; position: relative; vertical-align: baseline; margin-left: 4px; }
+.src-q > button { cursor: pointer; display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 1px solid var(--ink-3); border-radius: 50%; background: transparent; font-size: 11px; line-height: 1; color: var(--ink-2); font-weight: 700; }
+.src-pop { display: none; position: absolute; z-index: 20; left: 0; top: 24px; width: min(320px, 80vw); background: var(--paper); border: 1px solid var(--ink); padding: 8px 10px; font-size: 13px; font-weight: 400; text-align: left; }
+.src-q:focus-within > button { background: var(--ink); color: var(--paper); }
+.src-q:focus-within > .src-pop { display: block; }
+.src-l { display: block; margin: 4px 0; }
