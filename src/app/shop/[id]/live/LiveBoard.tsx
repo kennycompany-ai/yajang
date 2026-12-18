@@ -180,8 +180,8 @@ export default function LiveBoard({ shopId, name, gu, rule, stop, alert, first }
       </div>
 
       <section className={s.flow} data-testid="live-flow">
-        <p className={s.flowT}>오늘 밤 <span className={s.flowK}><i data-k="real" />인파(받은 값) <i data-k="fc" />인파 예측 <i data-k="pop" />강수확률{stop && <><i data-k="stop" />금지 시각</>}</span></p>
-        <Timeline hist={hist} fcst={c?.fcst ?? []} pop={data.night?.line ?? []} nowMin={cur} stop={stop} />
+        <p className={s.flowT}>{cur >= 17 * 60 || cur < 2 * 60 ? "오늘 밤" : "앞으로 12시간"} <span className={s.flowK}><i data-k="real" />인파(받은 값) <i data-k="fc" />인파 예측 <i data-k="pop" />강수확률{stop && <><i data-k="stop" />금지 시각</>}</span></p>
+        <Timeline hist={hist} fcst={c?.fcst ?? []} pop={data.night?.line ?? []} ahead={data.night?.ahead ?? []} nowMin={cur} stop={stop} />
       </section>
 
       <footer className={s.foot}>
@@ -214,7 +214,7 @@ function Gauge({ v }: { v: number }) {
 }
 
 /** 오늘 밤 17~02시 고정 축 — 인파 실측(실선)·예측(점선), 강수확률 막대, 금지 시각(빨강), 지금 */
-function Timeline({ hist, fcst, pop, nowMin, stop }: { hist: Hist[]; fcst: { t: string; min: number; max: number }[]; pop: { t: number; pop: number | null }[]; nowMin: number; stop: string | null }) {
+function Timeline({ hist, fcst, pop: popN, ahead, nowMin, stop }: { hist: Hist[]; fcst: { t: string; min: number; max: number }[]; pop: { t: number; pop: number | null }[]; ahead: { t: number; pop: number | null }[]; nowMin: number; stop: string | null }) {
   const box = useRef<HTMLDivElement>(null);
   const [sz, setSz] = useState<{ w: number; h: number } | null>(null);
   useEffect(() => {
@@ -224,10 +224,16 @@ function Timeline({ hist, fcst, pop, nowMin, stop }: { hist: Hist[]; fcst: { t: 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const H0 = 17, H1 = 26;
-  const real = hist.map((x) => { const d = new Date(toMs(x.t)); return { h: nightH(kst(d)), mid: (x.min + x.max) / 2 }; }).filter((p) => p.h >= H0 && p.h <= H1).sort((a, b) => a.h - b.h);
-  const nowH = nightH(nowMin);
-  const fc = fcst.map((f) => { let h = Number(f.t); if (h < 12) h += 24; return { h, mid: (f.min + f.max) / 2 }; }).filter((p) => p.h >= H0 && p.h <= H1 && p.h > (real.length ? real[real.length - 1].h : 0)).sort((a, b) => a.h - b.h);
+  // 17~02시 안이면 오늘 밤 고정 축, 밖이면 지금부터 12시간 축 (값은 받은 것만)
+  const night = nowMin >= 17 * 60 || nowMin < 2 * 60;
+  const nh = Math.floor(nowMin / 60);
+  const H0 = night ? 17 : nh, H1 = night ? 26 : nh + 12;
+  const toH = night ? nightH : (min: number) => min / 60;
+  const hrOf = (h: number) => (night ? (h < 12 ? h + 24 : h) : h < nh ? h + 24 : h);
+  const pop = night ? popN : ahead;
+  const real = hist.map((x) => { const d = new Date(toMs(x.t)); return { h: toH(kst(d)), mid: (x.min + x.max) / 2 }; }).filter((p) => p.h >= H0 && p.h <= H1).sort((a, b) => a.h - b.h);
+  const nowH = toH(nowMin);
+  const fc = fcst.map((f) => ({ h: hrOf(Number(f.t)), mid: (f.min + f.max) / 2 })).filter((p) => p.h >= H0 && p.h <= H1 && p.h > (real.length ? real[real.length - 1].h : 0)).sort((a, b) => a.h - b.h);
   const all = [...real, ...fc];
   return (
     <div ref={box} className={s.tlBox}>
@@ -246,19 +252,20 @@ function Timeline({ hist, fcst, pop, nowMin, stop }: { hist: Hist[]; fcst: { t: 
         const fcLine = lastReal ? [lastReal, ...fc] : fc;
         const bw = ((W - L - R) / (H1 - H0)) * 0.42;
         const sH = stop ? Number(stop.slice(0, 2)) + Number(stop.slice(3)) / 60 : null;
+        const sX = sH == null ? null : [sH, sH + 24].find((v) => v >= H0 && v <= H1) ?? null;
         return (
-          <svg width={W} height={Hh} className={s.tl} role="img" aria-label="오늘 밤 17시부터 새벽 2시까지 인파와 강수확률">
+          <svg width={W} height={Hh} className={s.tl} role="img" aria-label={night ? "오늘 밤 17시부터 새벽 2시까지 인파와 강수확률" : "지금부터 12시간 인파 예측과 강수확률"}>
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className={t === 0 ? s.base : s.grid} />
                 {t > 0 && <text x={L - 8} y={y(t) + 4} textAnchor="end" className={s.ax}>{t >= 10000 ? `${(t / 10000).toFixed(t % 10000 ? 1 : 0)}만` : num(t)}</text>}
               </g>
             ))}
-            {pop.filter((p) => p.pop != null && p.t >= H0 && p.t <= H1).map((p) => {
+            {pop.filter((p) => p.pop != null && p.pop > 0 && p.t >= H0 && p.t <= H1).map((p) => {
               const bh = ((p.pop ?? 0) / 100) * ph * 0.35;
-              return <rect key={p.t} x={x(p.t) - bw / 2} y={T + ph - bh} width={bw} height={Math.max(bh, 0)} className={s.popBar}><title>{p.t % 24}시 강수확률 {p.pop}%</title></rect>;
+              return <g key={p.t}><rect x={x(p.t) - bw / 2} y={T + ph - bh} width={bw} height={bh} className={s.popBar}><title>{p.t % 24}시 강수확률 {p.pop}%</title></rect><text x={x(p.t)} y={T + ph - bh - 4} textAnchor="middle" className={s.popT}>{p.pop}%</text></g>;
             })}
-            {sH != null && <><line x1={x(sH)} x2={x(sH)} y1={T} y2={T + ph} className={s.stopLine} /><text x={x(sH) + 6} y={T + 12} className={s.stopT}>{sH}시 금지</text></>}
+            {sX != null && <><line x1={x(sX)} x2={x(sX)} y1={T} y2={T + ph} className={s.stopLine} /><text x={x(sX) + 6} y={T + 12} className={s.stopT}>{sH}시 금지</text></>}
             {fcLine.length > 1 && <path d={line(fcLine)} className={s.fcLine} />}
             {fc.map((p) => <circle key={`f${p.h}`} cx={x(p.h)} cy={y(p.mid)} r={3.5} className={s.fcDot}><title>{p.h % 24}시 예측 약 {num(Math.round(p.mid))}명</title></circle>)}
             {real.length > 1 && <path d={line(real)} className={s.realLine} />}

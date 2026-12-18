@@ -6,7 +6,7 @@ import { toGrid } from "@/lib/kma";
 
 export type NowWx = { t1h: number | null; rn1: string; pty: number; wsd: number | null; reh: number | null; at: string };
 export type NightPop = { t: number; pop: number | null };
-export type Live = { at: string; crowd: Crowd | null; wx: NowWx | null; night: { issued: string; line: NightPop[] } | null };
+export type Live = { at: string; crowd: Crowd | null; wx: NowWx | null; night: { issued: string; line: NightPop[]; ahead: NightPop[] } | null };
 
 /** 초단기실황 발표 시각 — 매시 정각 자료가 40분 뒤에 나온다(여유 5분). KST */
 export function ncstBase(now = new Date()): { date: string; time: string } {
@@ -36,6 +36,6 @@ export async function nowWeather(lat: number, lon: number, now = new Date()): Pr
 
 export async function liveOf(lat: number, lon: number): Promise<Live> {
   const [crowd, wx, nt] = await Promise.all([crowdOf(lat, lon), nowWeather(lat, lon), tonightWeather(lat, lon).catch(() => null)]);
-  const night = nt ? { issued: nt.issued, line: nt.line.map((r) => ({ t: Number(r.t), pop: r.pop ?? null })) } : null;
+  const night = nt ? { issued: nt.issued, line: nt.line.map((r) => ({ t: Number(r.t), pop: r.pop ?? null })), ahead: nt.ahead.map((r) => ({ t: r.h, pop: r.pop })) } : null;
   return { at: new Date().toISOString(), crowd, wx, night };
 }
