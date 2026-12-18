@@ -10,8 +10,6 @@ import { SEOUL_STATUS } from "@/lib/seoul";
 import Sources from "@/components/Sources";
 import GuDocCheck from "./GuDocCheck";
 import { sadangNow } from "@/lib/citydata";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { Conversion, MyDocs, type SampleDoc } from "./BrowserRecords";
 import { SAMPLE_SHOPS } from "@/lib/samples";
 import { encodeDoc } from "@/lib/doccode";
@@ -47,15 +45,9 @@ function ruleLine(st: string): { art: string; text: string } | null {
   return null;
 }
 
-/** 예시 가게(web: src/data/sample-filed-shops.json) — 없거나 깨져 있으면 0곳 */
+/** 예시 가게 수 — samples.ts(야장 정보를 뺀 가게 제외) 기준 */
 async function sampleCounts(): Promise<{ filed: number; intent: number }> {
-  try {
-    const j = JSON.parse(await readFile(path.join(process.cwd(), "src", "data", "sample-filed-shops.json"), "utf-8")) as { shops?: { status?: string }[] };
-    const list = Array.isArray(j.shops) ? j.shops : [];
-    return { filed: list.filter((x) => x.status === "filed").length, intent: list.filter((x) => x.status === "intent").length };
-  } catch {
-    return { filed: 0, intent: 0 };
-  }
+  return { filed: SAMPLE_SHOPS.filter((x) => x.status === "filed").length, intent: SAMPLE_SHOPS.filter((x) => x.status === "intent").length };
 }
 
 export default async function GuPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
