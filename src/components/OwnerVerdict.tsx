@@ -25,11 +25,11 @@ export function ownerSignals(id: string, kind: TimeKind): React.ReactNode[] {
   if (has("C3", "x")) out.push(
     <Signal key="cook" level="no" then="가게 안에서 만들어 내가세요">가게 밖에서는 음식을 굽거나 조리할 수 없어요</Signal>);
   if (!real) {
-    out.push(<Signal key="road" level="ask">길에 테이블을 놓으려면 <PlainTerm plain="허가" legal="도로점용허가 (도로법 제61조)" />가 필요할 수 있어요</Signal>);
+    out.push(<Signal key="road" level="ask">가게 앞 길이 구청 땅이면, 테이블을 놓기 전에 <PlainTerm plain="구청 허가" legal="도로점용허가" />를 받아야 해요</Signal>);
     return out;
   }
   if (has("B8", "warn")) out.push(
-    <Signal key="road" level="ask">가게 앞은 구청 땅(길)이에요. 테이블을 놓으려면 <PlainTerm plain="허가" legal="도로점용허가 (도로법 제61조)" />가 필요해요</Signal>);
+    <Signal key="road" level="ask">가게 앞은 구청 땅(길)이에요. 테이블을 놓으려면 <PlainTerm plain="구청 허가" legal="도로점용허가" />를 받아야 해요</Signal>);
   const c5 = has("C5", "warn");
   if (c5) {
     const m = c5.text.match(/→ 골목 4m를 남기면 ([0-9.]+)m/);
@@ -39,7 +39,7 @@ export function ownerSignals(id: string, kind: TimeKind): React.ReactNode[] {
       : <Signal key="width" level="ask">사람·차 다닐 4m를 비우면 가게 앞에 <b>{left}m</b>가 남아요. 줄자로 재 보세요</Signal>);
   }
   if (has("B7", "warn")) out.push(
-    <Signal key="front" level="ask">건물 앞 빈터를 써도 되는지 <PlainTerm plain="확인" legal="지구단위계획 전면공지 여부" />가 필요해요</Signal>);
+    <Signal key="front" level="ask">건물 앞 빈터를 써도 되는지 구청에 확인하세요(지구단위계획 전면공지)</Signal>);
   if (kind === "free") out.push(<Signal key="time" level="ok">밤 시간 때문에 막히는 건 없어요</Signal>);
   return out;
 }
