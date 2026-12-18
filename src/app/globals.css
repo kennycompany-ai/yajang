@@ -598,3 +598,30 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .owner-name-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .save-toast { font-size: 15px; line-height: 1.5; text-align: left; }
 @media (max-width: 640px) { .save-shop.in-panel { top: 52px; } .bm-panel .bm-meta { margin-right: 190px; } }
+
+/* ── T-195 확인서 간격 체계 — 4·8·12·16·24 (같은 층위 = 같은 간격, 묶음 사이 = 한 단계 큰 간격) ──
+   패널 좌우 24px(휴대폰 16px) · 머리: 구·업종 →4→ 가게 이름 →16→ 질문 →8→ 결론 →24→ 신호 카드(카드 사이 12, 안쪽 16) →24→ 더 보기 →24→ 고정 묶음(안쪽 16) */
+.bm-panel { --pad-x: 24px; }
+@media (min-width: 641px) { .bm-panel, .bm-panel.with-base { padding: 20px var(--pad-x) 24px; } }
+.bm-panel .bm-meta { margin: 0 0 4px; line-height: 40px; height: 40px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bm-panel .bm-name { margin: 0 0 16px; line-height: 1.2; }
+.bm-panel .bm-x, .bm-panel .save-shop.in-panel { top: 20px; height: 40px; }
+.bm-panel .bm-x { right: 20px; width: 40px; }
+.bm-panel .save-shop.in-panel { right: 68px; min-height: 0; }
+.bm-panel [data-testid="owner-hero"] { margin: 0 0 24px; }
+.bm-panel [data-testid="owner-hero"] > p:first-child { margin: 0 0 8px; }
+.bm-panel ul:has(> [data-testid="signal"]) { gap: 12px; margin: 0 0 24px; }
+.bm-panel [data-testid="signal"] { padding: 16px; gap: 4px 12px; grid-template-columns: 28px 1fr; }
+.bm-panel [data-testid="signal"] > svg { width: 28px; height: 28px; margin-top: -1px; }
+.bm-panel .bm-detail { margin: 0; }
+.bm-panel .bm-detail > details { margin: 0; }
+.bm-panel .bm-dock { margin: 24px calc(-1 * var(--pad-x)) -24px; padding: 16px var(--pad-x) calc(16px + env(safe-area-inset-bottom)); }
+.bm-panel .bm-dock .bm-foot { margin: 8px 0 0; }
+@media (max-width: 640px) {
+  .bm-panel { --pad-x: 16px; }
+  .bm-panel .bm-x, .bm-panel .save-shop.in-panel { top: 56px; }
+  .bm-panel .bm-x { right: 16px; }
+  .bm-panel .save-shop.in-panel { right: 64px; }
+  .bm-panel .bm-dock { margin-bottom: -22px; }
+  .bm-panel .bm-grip { margin-bottom: 12px; }
+}
