@@ -115,7 +115,7 @@ export default async function CheckCodePage({ params }: { params: Promise<{ code
             {!real && <span data-m="scope" data-testid="check-scope">조례 시간·공통 항목 기준</span>}
           </p>
           <p className={s.links}>
-            <Link href={`${base}/draft${d.area > 0 ? `?out=${d.area}` : ""}`}>신청서 초안</Link> · <Link href={`${base}/plan`}>참고 도면</Link> · <Link href={`/gu?shop=${encodeURIComponent(d.shopId)}`}>판정 지도</Link> · <Link href={`${base}/live`} data-testid="radar-link">골목 레이더</Link>
+            <Link href={`${base}/draft${d.area > 0 ? `?out=${d.area}` : ""}`}>신청서 초안</Link><Link href={`${base}/plan`}>참고 도면</Link><Link href={`/gu?shop=${encodeURIComponent(d.shopId)}`}>판정 지도</Link><Link href={`${base}/live`} data-testid="radar-link">골목 레이더</Link>
           </p>
         </div>
         <div className={s.bandForm}><CheckForm /></div>

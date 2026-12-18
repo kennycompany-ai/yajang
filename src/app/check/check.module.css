@@ -58,3 +58,9 @@
   .band, .cols { grid-template-columns: 1fr; }
 }
 .badges [data-m="scope"] { border-style: dashed; color: var(--ink-2); font-weight: 600; }
+/* T-212 — 띠 아래 링크를 작은 버튼으로 (휴대폰 손가락 크기) */
+.links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px !important; }
+.links a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+.links a:hover { background: var(--ink); color: var(--paper); }
+.basis a { display: inline-block; padding: 4px 2px; }
+@media (max-width: 860px) { .links a { min-height: 40px; } }
