@@ -14,5 +14,5 @@ export default async function Step2Plan({ shopId }: { shopId: string }) {
     const uv = (p: Pt): Pt => toUV(f, p).map((x) => Math.round(x * 100) / 100) as Pt;
     road = { W: Math.round(f.width.med * 10) / 10, keep: KEEP, rings: f.roads.map((r) => r.map(uv)), front: f.front.map((l) => l.map(uv)), hydrants: f.hydrants.map(uv) };
   }
-  return <Step2Client shopId={s.id} road={road} why={chk.ok ? null : chk.why} />;
+  return <Step2Client shopId={s.id} road={road} why={chk.ok ? null : chk.why} name={s.name} addr={s.addr} />;
 }
