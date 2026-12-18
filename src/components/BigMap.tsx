@@ -152,29 +152,29 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     if (h) setTop(h.offsetHeight);
     let map: ML.Map | undefined;
     (async () => {
-      const st: Stats = await fetch("/boundary/seoul-shops-stats.json").then((r) => r.json());
-      const colors: Record<string, string> = await fetch("/boundary/line-colors.json").then((r) => r.json());
+      // 첫 화면에 꼭 필요한 작은 파일만 한꺼번에 받는다. 공원·물·역·구 경계(수백 KB)는 지도가 뜬 뒤 받는다(loadExtras).
+      const [st, colors, gl, dal] = await Promise.all([
+        fetch("/boundary/seoul-shops-stats.json").then((r) => r.json()) as Promise<Stats>,
+        fetch("/boundary/line-colors.json").then((r) => r.json()) as Promise<Record<string, string>>,
+        // 구 이름표: 조례 유형 + 가게 수 (code·name — data-pipeline/build_boundary.py)
+        fetch("/boundary/seoul-gu-label.geojson").then((r) => r.json()),
+        // 서울 달빛야장 1기 — 상권 거리 구간(선·면) + 이름 점. 데이터 = public/boundary/daldbit.geojson (기획 T-75)
+        fetch("/boundary/daldbit.geojson").then((r) => r.json()).catch(() => ({ type: "FeatureCollection", features: [] })),
+      ]);
       setStats(st);
       const maplibregl = await import("maplibre-gl");
       // 번들러가 worker 상대경로를 못 찾아서, public 에 둔 같은 버전 worker 를 지정 (maplibre-gl 6.22.0)
       maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
       if (!el.current) return;
       const origin = window.location.origin;
-      // 구 이름표: 조례 유형 + 가게 수
-      const gl = await fetch("/boundary/seoul-gu-label.geojson").then((r) => r.json());
-      const nameToCode = Object.fromEntries(
-        ((await fetch("/boundary/seoul-gu.geojson").then((r) => r.json())).features as { properties: { code: string; name: string } }[])
-          .map((f) => [f.properties.name, f.properties.code]));
       for (const f of gl.features) {
-        const code = nameToCode[f.properties.name];
+        const code = f.properties.code;
         const o = st.ordinances[code];
         const c = st.by_gu[code] ?? {};
         const n = Object.entries(c).filter(([k]) => !k.startsWith("k:")).reduce((a, [, v]) => a + v, 0);
         f.properties.t = o?.type ?? "none";
         f.properties.txt = `${f.properties.name}\n${ORD_TYPE[o?.type ?? "none"].label}\n음식점 ${n.toLocaleString()}곳`;
       }
-      // 서울 달빛야장 1기 — 상권 거리 구간(선·면) + 이름 점. 데이터 = public/boundary/daldbit.geojson (기획 T-75)
-      const dal = await fetch("/boundary/daldbit.geojson").then((r) => r.json()).catch(() => ({ type: "FeatureCollection", features: [] }));
       const dalPt = { type: "FeatureCollection", features: (dal.features as GeoJSON.Feature[]).map((f) => ({ type: "Feature", properties: f.properties, geometry: { type: "Point", coordinates: midOf(f.geometry) } })) };
       const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), ORD_TYPE.none.color] as unknown as ML.ExpressionSpecification;
 
@@ -193,12 +193,12 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             // 서울·구 경계 — 토지소유 필지를 구별로 합쳐 만든 것 (data-pipeline/build_boundary.py)
             seoul: { type: "geojson", data: `${origin}/boundary/seoul.geojson` },
             mask: { type: "geojson", data: `${origin}/boundary/seoul-mask.geojson` },
-            gu: { type: "geojson", data: `${origin}/boundary/seoul-gu.geojson` },
+            gu: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
             gulabel: { type: "geojson", data: gl },
-            water: { type: "geojson", data: `${origin}/boundary/seoul-water.geojson` },
+            water: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
             // 길 찾기 표지 — 공원·산(토지소유 지목 공원·임야), 지하철역(서울 열린데이터 역사마스터)
-            green: { type: "geojson", data: `${origin}/boundary/seoul-green.geojson` },
-            stations: { type: "geojson", data: `${origin}/boundary/stations.geojson` },
+            green: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+            stations: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
             // 옆 가게 비교 — 두 가게를 잇는 거리선
             cmpline: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
             dal: { type: "geojson", data: dal },
@@ -411,6 +411,15 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         }
       });
       m.on("sourcedata", (e) => { if (e.sourceId?.startsWith("v-") && e.isSourceLoaded) vErr = 0; });
+      // 지도가 뜬 뒤 받는 부가 데이터 — 공원·물(자체 지도 바탕), 지하철역, 구 경계(서울 전체 보기 색)
+      let extras = false;
+      const loadExtras = () => {
+        if (extras) return; extras = true;
+        for (const [id, f] of [["gu", "seoul-gu"], ["stations", "stations"], ["water", "seoul-water"], ["green", "seoul-green"]] as const)
+          (m.getSource(id) as ML.GeoJSONSource | undefined)?.setData(`${origin}/boundary/${f}.geojson`);
+      };
+      m.once("idle", loadExtras);
+      setTimeout(loadExtras, 8000); // 바탕 타일이 늦어 idle 이 늦게 와도 8초 뒤엔 받는다
       m.on("load", () => {
         mapRef.current = m; setReady(true);
         // 테스트가 줌·중심·레이어를 읽는 조회용 핸들 (design.md §8) — 운영 빌드에는 두지 않는다

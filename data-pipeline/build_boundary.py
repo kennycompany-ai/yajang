@@ -39,7 +39,7 @@ feats = []
 for code, g in gus.items():
     c = g.representative_point()
     feats.append({"type": "Feature", "geometry": mapping(T(g)), "properties": {"code": code, "name": names.get(code, code)}})
-labels = [{"type": "Feature", "geometry": mapping(T(g.representative_point())), "properties": {"name": names.get(c, c)}} for c, g in gus.items()]
+labels = [{"type": "Feature", "geometry": mapping(T(g.representative_point())), "properties": {"code": c, "name": names.get(c, c)}} for c, g in gus.items()]
 json.dump({"type": "FeatureCollection", "features": feats}, open(f"{OUT}/seoul-gu.geojson", "w"), ensure_ascii=False, separators=(",", ":"))
 json.dump({"type": "FeatureCollection", "features": labels}, open(f"{OUT}/seoul-gu-label.geojson", "w"), ensure_ascii=False, separators=(",", ":"))
 world = box(-1e6, -1e6, 1.5e6, 2e6)  # EPSG:5186 기준 넉넉한 사각형
