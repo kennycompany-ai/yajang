@@ -54,7 +54,7 @@ export const SOURCES: Source[] = [
   { id: "road", name: "도로명주소 도로구간", org: "행정안전부", method: "파일 내려받기 (SHP)",
     at: "2026-12월분 기준", usedFor: "지도 도로 이름·선", seoulOpenData: false },
   { id: "ordinance", name: "자치법규 — 구별 식품접객업 옥외영업 조례", org: "법제처 (국가법령정보센터)", method: "자치법규 검색 · Open API(조례 원문)",
-    at: "2026-12-17 확인 · 관악구 원문 2026-12-07 수집", usedFor: "구별 조례 유형 · 판정 시간 · 근거 조문", seoulOpenData: false },
+    at: "2026-12-17 확인 (서울 25개 구) · 가게가 속한 구 조례 기준", usedFor: "구별 조례 유형 · 판정 시간 · 근거 조문", seoulOpenData: false },
   { id: "food_sanitation_rule", name: "식품위생법 시행규칙 (2026-09-01 시행)", org: "법제처 (국가법령정보센터)", method: "Open API (법령 원문)",
     at: "2026-12-07 수집", usedFor: "옥외영업 관련 조문 (제42조①13호·제43조①2호)", seoulOpenData: false,
     url: "https://www.law.go.kr/법령/식품위생법시행규칙" },

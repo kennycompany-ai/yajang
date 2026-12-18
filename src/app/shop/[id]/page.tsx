@@ -8,6 +8,7 @@ import { TEL } from "@/lib/contacts";
 import OwnerClear from "@/components/OwnerClear";
 import SampleNotice from "@/components/SampleNotice";
 import TwoSteps from "@/components/TwoSteps";
+import SaveShop from "@/components/SaveShop";
 import { SAMPLE_BY_ID } from "@/lib/samples";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
 import { data, getShopAny, mapPoints, shops, verdictAny } from "@/lib/shops";
@@ -120,7 +121,7 @@ export default async function ShopPage({
         <OwnerClear />
         {!SAMPLE_BY_ID.has(s.id) && <ActionBar
           primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${enc}/ask` }} />}
-        {!SAMPLE_BY_ID.has(s.id) && <p className="yj-no-link"><Link href={`/shop/${enc}/go?kind=no`}>야장 안 할래요</Link></p>}
+        {!SAMPLE_BY_ID.has(s.id) && <SaveShop shopId={s.id} name={s.name} />}
       </OwnerPage>
     </main>
   );

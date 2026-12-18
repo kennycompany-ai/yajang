@@ -23,7 +23,7 @@ export function ownerSignals(id: string, kind: TimeKind): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   const has = (code: string, m?: Mark) => rows.find((r) => r.code === code && (!m || r.mark === m));
   if (has("C3", "x")) out.push(
-    <Signal key="cook" level="no" then="안에서 구워 내가세요.">가게 밖에서 고기 굽기·조리</Signal>);
+    <Signal key="cook" level="no" then="가게 안에서 만들어 내가세요">가게 밖에서는 음식을 굽거나 조리할 수 없어요</Signal>);
   if (!real) {
     out.push(<Signal key="road" level="ask">길에 테이블을 놓으려면 <PlainTerm plain="허가" legal="도로점용허가 (도로법 제61조)" />가 필요할 수 있어요</Signal>);
     return out;

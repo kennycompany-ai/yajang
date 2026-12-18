@@ -40,7 +40,7 @@ export function DailyMine({ shopId, base }: { shopId: string; base: string }) {
   return (
     <div className={s.mine} data-testid="daily-mine">
       {grill && (
-        <p className={s.warn} data-mark="no"><Icon name="fire" /><span><b>메뉴에 구이가 있어요</b> 바깥에서 굽기는 안 돼요, 안에서 구워 내가세요</span></p>
+        <p className={s.warn} data-mark="no"><Icon name="fire" /><span><b>가게 밖에서는 음식을 굽거나 조리할 수 없어요</b> 가게 안에서 만들어 내가세요</span></p>
       )}
       <div className={s.mineRow}>
         <svg viewBox="0 0 64 64" className={s.ring} role="img" aria-label={`할 일 ${rows.length}개 중 ${n}개 끝`}>

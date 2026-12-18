@@ -50,7 +50,7 @@ export default function OwnerTop({
   })();
 
   const grillTodo: Todo[] = grill
-    ? [{ k: "grill", icon: "fire" as IconName, title: "바깥에서 굽기는 안 돼요", sub: "고기는 안에서 구워 내가세요" }]
+    ? [{ k: "grill", icon: "fire" as IconName, title: "가게 밖에서는 음식을 굽거나 조리할 수 없어요", sub: "가게 안에서 만들어 내가세요" }]
     : [];
   const filedTodos: Todo[] = [
     { k: "speaker", icon: "house", title: "밤 10시부터 스피커 끄기", sub: houseD != null ? `앞집이 ${houseD}m 거리예요` : "밤 10시부터 소음 기준이 낮아져요" },

@@ -7,6 +7,7 @@ import Link from "next/link";
 import OwnerVerdict from "./OwnerVerdict";
 import SampleNotice from "./SampleNotice";
 import TwoSteps from "./TwoSteps";
+import SaveShop from "./SaveShop";
 import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
 import { useShops } from "@/lib/use-owner-store";
 import { ActionBar, More, OwnerPage } from "./owner";
@@ -124,6 +125,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   /** ②줄 바깥 자리 면적 입력 — 화면 안 계산만, 가게가 바뀌면 비운다 */
   const [area, setArea] = useState("");
   const [legendOpen, setLegendOpen] = useState(false);
+  const [sheetUp, setSheetUp] = useState(false); // 휴대폰 확인서 시트 — 처음 55%, 끌어올리면 펼침
+  const touchY = useRef<number | null>(null);
   const [legendMax, setLegendMax] = useState<number | undefined>(undefined);
   // 범례는 검색 패널 아래까지만 (T-185) — 펼쳐도 ① 상호명 검색을 덮지 않게
   useEffect(() => {
@@ -151,6 +154,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const mapRef = useRef<ML.Map | null>(null);
   const [mode, setMode] = useState<Mode>("zone");
   const [sel, setSel] = useState<Sel | null>(null);
+  useEffect(() => { setSheetUp(false); }, [sel?.id]); // 다른 가게를 고르면 시트는 다시 55%
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [top, setTop] = useState(50);
@@ -515,10 +519,19 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     if (!sel) return;
     if (cmp) {
       m.fitBounds([[Math.min(sel.lon, cmp.lon), Math.min(sel.lat, cmp.lat)], [Math.max(sel.lon, cmp.lon), Math.max(sel.lat, cmp.lat)]],
-        { padding: window.innerWidth > 640 ? { top: 120, bottom: 120, left: 440, right: 480 } : { top: topPad() + 30, bottom: window.innerHeight * 0.55, left: 50, right: 50 }, maxZoom: 18.5, duration: 600 });
+        { padding: window.innerWidth > 640 ? { top: 120, bottom: 120, left: 440, right: 480 } : { top: topPad() + 30, bottom: Math.min(window.innerHeight * 0.55, m.getContainer().clientHeight - topPad() - 110), left: 50, right: 50 }, maxZoom: 18.5, duration: 600 });
       return;
     }
-    const pad = window.innerWidth > 640 ? { top: 80, bottom: 80, left: 80, right: 460 } : { top: topPad(), bottom: window.innerHeight * 0.55, left: 40, right: 40 };
+    if (window.innerWidth <= 640) {
+      // 휴대폰: 여백(padding) 대신 offset 으로 — 큰 여백이 남으면 좁은 화면에서 지도가 비어 보였다.
+      // 고른 가게를 제목칸 아래 ~ 확인서 시트(화면 55%) 위 보이는 영역 가운데에 둔다
+      const H = m.getContainer().clientHeight, top = topPad(), sheet = window.innerHeight * 0.55;
+      const y = (top + Math.max(top + 80, H - sheet)) / 2;
+      const zero = { top: 0, bottom: 0, left: 0, right: 0 };
+      m.easeTo({ center: [sel.lon, sel.lat], zoom: Math.max(m.getZoom(), 18), padding: zero, offset: [0, y - H / 2], duration: 500 });
+      return;
+    }
+    const pad = { top: 80, bottom: 80, left: 80, right: 460 };
     if (m.getZoom() < 17.5) m.easeTo({ center: [sel.lon, sel.lat], zoom: 18, padding: pad, duration: 600 });
     else m.easeTo({ center: [sel.lon, sel.lat], padding: pad, duration: 400 });
   }, [sel, cmp, ready, partnerPt, role]);
@@ -726,7 +739,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       )}
 
       {sel && v && !cmp && (
-        <aside className="bm-panel with-base" aria-label={`${sel.n} 확인서`}>
+        <aside className={`bm-panel with-base${sheetUp ? " up" : ""}`} aria-label={`${sel.n} 확인서`}>
+          <button type="button" className="bm-grip" aria-label={sheetUp ? "확인서 접기" : "확인서 펼치기"} aria-expanded={sheetUp}
+            onClick={() => setSheetUp((v) => !v)}
+            onTouchStart={(e) => { touchY.current = e.touches[0].clientY; }}
+            onTouchEnd={(e) => { const y0 = touchY.current; touchY.current = null; if (y0 == null) return; const d = e.changedTouches[0].clientY - y0; if (d < -30) setSheetUp(true); else if (d > 30) setSheetUp(false); }}>
+            <span />{sheetUp ? "접기" : "끌어올려 펼치기"}
+          </button>
           <button className="bm-x" onClick={closeSel} aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" stroke="currentColor" strokeWidth="2" /></svg></button>
           <div className="bm-doc">
             <p className="bm-meta">{sel.id === initialId ? "예시 가게 · 관악구 남현동 (사당역 인근)" : `${ordOf(sel.gu).name || ""} · ${sel.b}`}</p>
@@ -835,7 +854,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                   <ActionBar sticky
                     primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
                 )}
-                <p className="yj-no-link">{!SAMPLE_BY_ID.has(sel.id) && <><Link href={`/shop/${encodeURIComponent(sel.id)}/go?kind=no`}>야장 안 할래요</Link> · </>}<Link className="bm-full" href={`/shop/${encodeURIComponent(sel.id)}`}>이 가게 할 일 전체 보기 →</Link></p>
+                {!SAMPLE_BY_ID.has(sel.id) && <SaveShop shopId={sel.id} name={sel.n} />}
                 <p className="bm-foot">참고용이에요. 최종 결정은 구청이 해요.</p>
               </div>
             </>
