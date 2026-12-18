@@ -16,3 +16,4 @@
   .chain { grid-template-columns: 1fr; }
   .chain li + li::before { content: "↓"; left: 50%; top: -0.8em; transform: translateX(-50%); }
 }
+.h3 { margin: 16px 0 6px; }
