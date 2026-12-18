@@ -1,4 +1,5 @@
 import Link from "next/link";
+import "../stack.css";
 import ReExtract from "@/components/ReExtract";
 import ords from "@/data/rules/ordinances.json";
 import saved from "@/data/rules/saved-drafts.json";
@@ -60,14 +61,14 @@ export default async function RulesPage({
           <h3>② AI 추출 초안</h3>
           <p className="muted">저장된 추출 결과 · {draft.model} · {draft.at}</p>
           <p><b>적용 대상</b> {draft.applies_to}</p>
-          <table>
+          <table className="stack">
             <thead><tr><th>지역</th><th>금지 시간</th><th>원문 대조</th></tr></thead>
             <tbody>
               {draft.rules.map((r, i) => (
                 <tr key={i}>
-                  <td>{r.zone}</td>
-                  <td>{r.start} ~ 다음날 {r.end}</td>
-                  <td>{quoteFound(r.quote, o.ordin.articles) ? "✓ 원문에 있음" : "⚠ 원문에서 못 찾음"}<div className="muted">「{r.quote}」</div></td>
+                  <td data-th="지역">{r.zone}</td>
+                  <td data-th="금지 시간">{r.start} ~ 다음날 {r.end}</td>
+                  <td data-th="원문 대조">{quoteFound(r.quote, o.ordin.articles) ? "✓ 원문에 있음" : "⚠ 원문에서 못 찾음"}<div className="muted">「{r.quote}」</div></td>
                 </tr>
               ))}
             </tbody>
@@ -125,10 +126,10 @@ export default async function RulesPage({
                 const ok = r && r.start === g.start && r.end === g.end;
                 return (
                   <tr key={g.zone}>
-                    <td>{g.zone}</td>
-                    <td>{r ? `${r.start} ~ ${r.end}` : "없음"}</td>
-                    <td>{g.start} ~ {g.end}</td>
-                    <td>{ok ? "✓" : "✗ 다름"}</td>
+                    <td data-th="지역">{g.zone}</td>
+                    <td data-th="AI 초안(고친 값)">{r ? `${r.start} ~ ${r.end}` : "없음"}</td>
+                    <td data-th="지금 엔진">{g.start} ~ {g.end}</td>
+                    <td data-th="일치">{ok ? "✓" : "✗ 다름"}</td>
                   </tr>
                 );
               })}

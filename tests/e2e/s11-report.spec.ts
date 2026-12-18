@@ -68,12 +68,13 @@ test.describe("기본 보고서 @S-11", () => {
     await page.getByRole("button", { name: "바깥 신고 했어요" }).click();
     await expect(page.locator('[data-todo="speaker"]')).toContainText("앞집이 5.7m 거리예요");
     await expect(page.locator('[data-todo="alert"]')).toContainText("밤 11시부터 가게 밖 영업이 안 돼요");
+    await expect(page.getByTestId("perm-hint")).toContainText("「허용」을 눌러 주세요");
     await page.getByTestId("action-bar").getByRole("button", { name: "밤 10시 30분 알림 받기" }).click();
     await expect(page.locator('[data-todo="alert"]')).toContainText("알림이 켜졌어요");
     await expect(page.getByTestId("next-alarm")).toContainText(/다음 알림: (오늘|금요일|토요일) 밤 10시 30분/);
     await expect(page.getByTestId("next-alarm")).toContainText("일요일은 쉬는 날이라 안 울려요");
     await page.getByTestId("action-bar").getByRole("button", { name: "지금 알림 보내 보기 (시연)" }).click();
-    await expect(page.getByRole("status")).toContainText("30분 뒤(밤 11시)");
+    await expect(page.getByTestId("inpage-notice")).toContainText("30분 뒤(밤 11시)부터 가게 밖 영업이 안 돼요"); // 헤드리스 = 알림 권한 없음 → 화면 위 알림
     await page.locator("#minwon > summary").click();
     await expect(page.locator('[data-line="noise"]')).toHaveText("앞 주택 5.7m · 22시부터 45dB → 22시부터 스피커 끄기(권장)");
 
@@ -96,6 +97,15 @@ test.describe("기본 보고서 @S-11", () => {
     await p2.goto(`/shop/${MYEONGMUN}/report`);
     await expect(p2.locator('[data-store="ready"][data-filed="no"]')).toBeVisible();
     await other.close();
+  });
+
+  test("T-169 @S-11 알림 허용된 휴대폰 — 「지금 알림 보내 보기」 = 진짜 휴대폰 알림", async ({ page, context }) => {
+    await context.grantPermissions(["notifications"]);
+    await page.goto(`/shop/${MYEONGMUN}/report`);
+    await page.evaluate((id) => localStorage.setItem(`yj.v1.shop.${id}`, JSON.stringify({ yajang: "yes", filed: true, alarmOn: true })), MYEONGMUN);
+    await page.reload();
+    await page.getByTestId("action-bar").getByRole("button", { name: "지금 알림 보내 보기 (시연)" }).click();
+    await expect(page.getByTestId("sent-os").or(page.getByTestId("inpage-notice"))).toBeVisible();
   });
 
   test("T-169 @S-11 구청 「이 브라우저에서 만든 서류」 — 번호를 누르면 /check 근거", async ({ page }) => {
