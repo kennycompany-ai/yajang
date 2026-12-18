@@ -707,3 +707,5 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .two-steps .ts-hint { color: var(--seal); font-weight: 800; }
 /* T-223: 모달 안 신청 이전/다음 줄도 창 폭 그대로 창 바닥에 */
 .sm-dialog [data-testid="apply-nav"] { left: 0 !important; right: 0 !important; width: auto !important; transform: none !important; border-left: 0 !important; border-right: 0 !important; }
+.mk.st.zone.apply { background: rgba(176,120,0,.28); border-color: #b07800; }
+.s3-btn.map { width: 100%; border: 2px solid #b07800; background: #fdf6e6; color: #5c3d00; cursor: pointer; font: inherit; font-size: 18px; font-weight: 900; }

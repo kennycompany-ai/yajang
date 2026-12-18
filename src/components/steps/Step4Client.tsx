@@ -7,11 +7,12 @@ import { encodeDoc, kstDate } from "@/lib/doccode";
 import { addDoc } from "@/lib/owner-store";
 import { addApplyFile, setApplyArea, setStepDone } from "@/lib/apply-store";
 import { useApply } from "@/lib/use-apply";
+import MapFocusButton from "./MapFocusButton";
 
 const n1 = (x: number) => Math.round(x * 10) / 10;
 
-export default function Step4Client({ shopId, name, addr, gu, kind, fa, onRoad }: {
-  shopId: string; name: string; addr: string; gu: string; kind: string; fa: number | null; onRoad: boolean;
+export default function Step4Client({ shopId, name, addr, gu, kind, fa, onRoad, lon, lat }: {
+  shopId: string; name: string; addr: string; gu: string; kind: string; fa: number | null; onRoad: boolean; lon: number; lat: number;
 }) {
   const ap = useApply(shopId);
   const [As, setA] = useState("");
@@ -64,6 +65,7 @@ export default function Step4Client({ shopId, name, addr, gu, kind, fa, onRoad }
         <p className="s3-code-h">구청에서 이 번호로 근거를 확인해요 · yajang.kennycompany.co.kr/check</p>
       </section>
 
+      {area && <section className="s3-card" aria-label="지도에 적용"><p className="s3-note">신청한 바깥 구역({area}㎡)이 지도에 그려져요 — 신고 전은 주황, 신고가 끝나면 초록</p><MapFocusButton shopId={shopId} lon={lon} lat={lat} /></section>}
       <p className="s3-submit" data-testid="s4-submit">정부24 「식품영업 신고사항 변경신고」에 첨부하거나 구청에 방문해 내세요 — 사장님이 직접 내요. <b>바꾼 날부터 7일 안</b> · 수수료 9,300원(정부24 8,300원)</p>
     </div>
   );

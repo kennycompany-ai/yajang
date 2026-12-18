@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import PlanPrint from "@/components/PlanPrint";
 import ShapeDrawing from "@/components/ShapeDrawing";
+import MapFocusButton from "./MapFocusButton";
 import type { PlanGeo } from "@/lib/roadfront";
 import { addApplyFile, readApply, setApplyArea, setStepDone } from "@/lib/apply-store";
 
@@ -18,8 +19,8 @@ const num = (v: string, lo: number, hi: number) => { const x = Number(v); return
 const pyeong = (m2: number) => Math.round(m2 / 3.3058);
 const TA = 1.2, TB = 0.7, TG = 0.9; // 2인 테이블(의자 포함) 가로·세로·통로 — 예시값
 
-export default function Step2Client({ shopId, road, why, name = "", addr = "", geo = null }: {
-  shopId: string; road: RoadData | null; why: string | null; name?: string; addr?: string; geo?: PlanGeo | null;
+export default function Step2Client({ shopId, road, why, name = "", addr = "", geo = null, lon, lat }: {
+  shopId: string; road: RoadData | null; why: string | null; name?: string; addr?: string; geo?: PlanGeo | null; lon?: number; lat?: number;
 }) {
   // 도로 자료가 있으면 남는 폭(맞은편과 반씩)을 세로 기본값으로
   const dDefault = road ? Math.max(0, Math.min(2, (road.W - road.keep) / 2)) : 0;
@@ -73,6 +74,7 @@ export default function Step2Client({ shopId, road, why, name = "", addr = "", g
         {area ? <p className="s3-sum" data-testid="s3-area">바깥 면적 <b>{area}㎡</b> · 약 {pyeong(area)}평 · 테이블 {T}개(예시)</p> : <p className="s3-sum muted">가로·세로를 넣으면 면적과 배치가 나와요</p>}
         {area && <p className="s3-saved" data-testid="s2-saved">✓ 바깥 면적 {area}㎡ 를 ④ 신청서에 넣어 둘게요</p>}
         <p className="s3-warn">예시 도면이에요. 실제 범위는 구청 허가로 정해져요 — 실측 후 고쳐 내세요.</p>
+        {area && lon != null && lat != null && <MapFocusButton shopId={shopId} lon={lon} lat={lat} />}
         <Link className="s3-btn" href={planHref} aria-disabled={!area} onClick={onPdf} target="_blank" data-testid="s3-plan-pdf">도면 PDF 받기</Link>
       </section>
 
