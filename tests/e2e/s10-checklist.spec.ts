@@ -72,7 +72,7 @@ test.describe("사전 점검표·야장 체크 @S-10", () => {
 });
 
 test.describe("가게 앞 참고 도면 @S-10", () => {
-  test("T-160 @S-10 명문삼겹살 도면 — 「실측 후 확인 필요」·치수선·점용 면적·사진 안내·인쇄 버튼, QR 없음", async ({ page }) => {
+  test("T-160 @S-10 명문삼겹살 도면 — 「실측 후 확인 필요」·치수선·점용 면적·사진 안내·인쇄 버튼·문서확인번호", async ({ page }) => {
     await page.goto(`/shop/${MYEONGMUN}/plan`);
     await expect(page.getByTestId("plan-stamp")).toHaveText("실측 후 확인 필요");
     const svg = page.getByTestId("plan-svg");
@@ -82,7 +82,7 @@ test.describe("가게 앞 참고 도면 @S-10", () => {
     await expect(page.locator("main")).toContainText("가게 정면·왼쪽·오른쪽 사진을 찍어 바깥 자리 위치를 표시해 함께 내세요.");
     await expect(page.getByTestId("plan-tape")).toHaveText("줄자로 재서 고친 뒤 내세요");
     await expect(page.getByTestId("action-bar").getByRole("button", { name: "인쇄 / PDF 저장" })).toBeVisible();
-    await expect(page.locator("main")).not.toContainText("문서확인번호");
+    await expect(page.locator("main")).toContainText("문서확인번호"); // §8 이후 번호 표시 (QR 없음)
   });
 
   test("T-160 @S-10 복돈이 도면 — 펼 공간 없음 · 알쌈 도면 열림 · 가게 화면 도면 링크", async ({ page }) => {
@@ -93,5 +93,24 @@ test.describe("가게 앞 참고 도면 @S-10", () => {
     await expect(page.getByTestId("dim-W")).toContainText("도로 폭 약 5m");
     await page.goto(`/shop/${MYEONGMUN}?rf_L=8`);
     await expect(page.getByTestId("rf-plan")).toHaveAttribute("href", `/shop/${MYEONGMUN}/plan?rf_L=8`);
+  });
+});
+
+test.describe("문서확인번호 @S-10", () => {
+  test("T-160 @S-10 /plan·/draft 아래 문서확인번호 + 확인 주소, 번호를 풀면 그 가게·면적", async ({ page }) => {
+    const { decodeDoc } = await import("../../src/lib/doccode");
+    await page.goto(`/shop/${MYEONGMUN}/plan`);
+    let dc = page.getByTestId("doccode");
+    await expect(dc).toContainText("yajang.kennycompany.co.kr/check");
+    let code = (await dc.locator(".dc-code").textContent())!.trim();
+    expect(code).toMatch(/^YJ-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    let d = decodeDoc(code);
+    expect(d.ok && d.shopId).toBe(MYEONGMUN);
+    await expect(dc.getByRole("link")).toHaveAttribute("href", `/check/${code}`);
+    await page.goto(`/shop/${MYEONGMUN}/draft?out=12.5`);
+    dc = page.getByTestId("doccode");
+    code = (await dc.locator(".dc-code").textContent())!.trim();
+    d = decodeDoc(code);
+    expect(d.ok && d.area).toBe(12.5);
   });
 });

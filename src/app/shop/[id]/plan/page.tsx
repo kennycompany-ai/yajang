@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { byId } from "@/lib/shops";
 import { fromUV, frontOf, HYD_R, KEEP, layout, toUV, type Front, type Pt } from "@/lib/roadfront";
 import { ActionBar, More, OwnerPage } from "@/components/owner";
+import DocCode from "@/components/DocCode";
 import type { RFParams } from "../RoadFront";
 import s from "./plan.module.css";
 
@@ -157,6 +158,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       </div>
 
       </More>
+      <DocCode shopId={shop.id} area={lay.none ? 0 : Math.round(lay.area * 10) / 10} />
       <p className="foot-disc">참고용 도면이에요. 측량 결과·허가 범위가 아니고, 최종 결정은 구청이 해요.</p>
       <ActionBar primary={{ label: "인쇄 / PDF 저장", print: true, icon: "print" }} />
       </OwnerPage>
