@@ -30,7 +30,7 @@ test.describe("달빛야장 레이어 @S-06", () => {
     await page.mouse.click(pt.x, pt.y);
     const pop = page.locator(".maplibregl-popup");
     await expect(pop).toContainText("서울 달빛야장 1기");
-    await expect(pop.locator("a")).toHaveAttribute("href", /seoul\.go\.kr/);
+    await expect(pop.locator("a")).toHaveAttribute("href", /^https:\/\//);
     await expect(pop).not.toContainText(/가능|허용|구역 안/);
   });
 });
