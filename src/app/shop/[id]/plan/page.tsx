@@ -7,6 +7,7 @@ import { getShopAny } from "@/lib/shops";
 import { frontCheck, fromUV, frontOf, HYD_R, KEEP, layout, toUV, type Front, type Pt } from "@/lib/roadfront";
 import { ActionBar, More, OwnerPage } from "@/components/owner";
 import DocCode from "@/components/DocCode";
+import AutoPrint from "@/components/AutoPrint";
 import type { RFParams } from "../RoadFront";
 import s from "./plan.module.css";
 
@@ -20,7 +21,7 @@ function num(v: string | undefined, def: number, lo: number, hi: number) {
   return v != null && v !== "" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : def;
 }
 
-export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<RFParams> }) {
+export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<RFParams & { print?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const shop = await getShopAny(decodeURIComponent(id));
@@ -40,12 +41,39 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     </header>
   );
 
+  // 도로 자료가 없거나 미덥지 않은 가게: 줄자로 잰 가로·세로(rf_L·rf_D)가 오면 단순 사각 도면 (T-199)
+  const mL = num(sp.rf_L, 0, 0, 30) || null, mD = num(sp.rf_D, 0, 0, 10) || null;
   if (!f) {
     return (
       <main className={`wrap ${s.page}`}>
         <p className="noprint"><Link href={back} className="muted" style={{ fontSize: 18 }}>← 가게 화면</Link></p>
         {head}
-        <div className="card" data-testid="plan-none"><b>가게 앞 도로 정보가 없어요</b> — 줄자로 재 보시고 구청에 확인하세요. 도시계획 도로 자료에 없는 골목일 수 있어 자동 도면을 그리지 않았어요.</div>
+        {mL && mD ? (
+          <>
+            <p className={s.tape} data-testid="plan-tape">줄자로 잰 값으로 그린 도면이에요 — 실측 후 고쳐 내세요</p>
+            <figure className={s.fig}>
+              <svg viewBox="0 0 400 300" role="img" aria-label={`가게 앞 참고 도면 — 가로 ${mL}m, 세로 ${mD}m`} data-testid="plan-svg">
+                {(() => { const k = Math.min(340 / mL, 120 / Math.max(mD, 1)); const x0 = 200 - (mL * k) / 2; return (<>
+                  <rect width={400} height={300} fill="#fff" />
+                  <rect x={x0} y={30} width={mL * k} height={90} fill="#f4f2ec" stroke="#1c1d1f" strokeWidth={1.5} />
+                  <text x={200} y={75} textAnchor="middle" dominantBaseline="central" fontSize={19} fontWeight={700}>가게</text>
+                  <rect x={x0} y={120} width={mL * k} height={mD * k} fill="rgba(46,160,67,.22)" stroke="#2ea043" strokeWidth={2} data-testid="plan-area" />
+                  <text x={200} y={120 + mD * k + 22} textAnchor="middle" fontSize={17} fontWeight={700} fill="#1a6b2c">가로 {mL}m × 세로 {mD}m = {Math.round(mL * mD * 10) / 10}㎡</text>
+                  <text x={8} y={292} fontSize={14} fill="#6e6b63">실측 후 확인 필요 · 도로 중심선 거리는 실측해서 적으세요</text>
+                </>); })()}
+              </svg>
+            </figure>
+            <table className={s.tbl}><tbody>
+              <tr><th>도로 중심선 → 바깥 자리 바깥 끝</th><td>실측해서 적으세요 ______ m</td></tr>
+              <tr><th>도로 중심선 → 가게 앞 경계</th><td>실측해서 적으세요 ______ m</td></tr>
+            </tbody></table>
+            <DocCode shopId={shop.id} area={Math.round(mL * mD * 10) / 10} name={shop.name} save />
+            <ActionBar primary={{ label: "인쇄 / PDF 저장", print: true, icon: "print" }} />
+            {sp.print === "1" && <AutoPrint />}
+          </>
+        ) : (
+          <div className="card" data-testid="plan-none"><b>가게 앞 도로 정보가 없어요</b> — 줄자로 재 보시고 구청에 확인하세요. 도시계획 도로 자료에 없는 골목일 수 있어 자동 도면을 그리지 않았어요.</div>
+        )}
       </main>
     );
   }
@@ -144,6 +172,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <table className={s.tbl}>
         <tbody>
           <tr><th>가게</th><td>{shop.name}{shop.jibun ? ` · 지번 ${shop.jibun.replace("서울특별시 ", "")}` : ""} · 작성 {today}</td></tr>
+          <tr><th>도로 중심선 거리</th><td>중심선 → 가게 앞 경계 약 {f1(W / 2)}m · 중심선 → 바깥 자리 바깥 끝 약 {f1(Math.max(0, W / 2 - lay.D))}m (계획도로 폭 기준 — 실측 _______ m)</td></tr>
+          <tr><th>축척</th><td>A4 인쇄 기준 약 1:{Math.round(((u1 - u0) * 1000) / 180)} (1,200분의 1 이상)</td></tr>
           <tr><th>그림 색</th><td>회색 = 도시계획 도로 · 빨간 선 = 가게 앞(추정) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 폭 · 주황 = 소화전</td></tr>
           <tr><th>도로 폭</th><td>약 {f1(W)}m (도시계획 도로 경계 기준, 범위 {f1(f.width.min)}~{f1(f.width.max)}m) — 실측 _______ m</td></tr>
           <tr><th>비워 둘 통행 폭</th><td>{KEEP}m (보·차도 혼용 골목, 서울시 옥외영업장 도로점용 가이드라인(안)) · 보도 있는 길이면 유효 보도폭 2.0m</td></tr>
@@ -162,6 +192,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <DocCode shopId={shop.id} area={lay.none ? 0 : Math.round(lay.area * 10) / 10} name={shop.name} save />
       <p className="foot-disc">참고용 도면이에요. 측량 결과·허가 범위가 아니고, 최종 결정은 구청이 해요.</p>
       <ActionBar primary={{ label: "인쇄 / PDF 저장", print: true, icon: "print" }} />
+      {sp.print === "1" && <AutoPrint />}
       </OwnerPage>
     </main>
   );

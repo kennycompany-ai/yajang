@@ -40,7 +40,7 @@ test.describe("사전 점검표·야장 체크 @S-10", () => {
     await expect(page.getByTestId("signal").first()).toContainText("안 돼요");
     await expect(page.getByTestId("signal").first()).toContainText("그럼 안에서 구워 내가세요.");
     const bar = page.getByTestId("action-bar");
-    await expect(bar.getByRole("link", { name: "② 야장 신청 체크리스트" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/ask`);
+    await expect(bar.getByRole("link", { name: "② 야장 신청 체크리스트" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/apply?step=1`);
     await expect(page.getByRole("link", { name: "야장 안 할래요" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/go?kind=no`);
     await expect(page.getByRole("link", { name: "가게 앞 참고 도면 보기" })).toHaveAttribute("href", `/shop/${MYEONGMUN}/plan`);
     await page.goto(`/shop/${BOKDON}/ask`);
@@ -175,7 +175,7 @@ test.describe("서울 전체 가게 @S-10 (T-181)", () => {
     await expect(page.locator("main")).not.toContainText("시범");
     const bar = page.getByTestId("action-bar");
     await bar.getByRole("link", { name: "② 야장 신청 체크리스트" }).click();
-    await expect(page).toHaveURL(new RegExp(`/shop/${CHEONHO}/ask`));
+    await expect(page).toHaveURL(new RegExp(`/shop/${CHEONHO}/(ask|apply)`));
     await expect(page.getByTestId("owner-hero")).toContainText("구청에 신고");
     expect((await page.goto(`/shop/${CHEONHO}/plan`))!.status()).toBe(200);
     await page.goto(`/shop/${CHEONHO}/draft?out=10`);

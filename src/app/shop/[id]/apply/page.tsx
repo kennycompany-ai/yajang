@@ -12,7 +12,9 @@ import { alertOf, PENALTY } from "@/lib/report";
 import { korTime } from "@/lib/profile";
 import { getShopAny, verdictAny } from "@/lib/shops";
 import ApplyFrame, { AlarmOn, DocMark, DoneCheck, type StepMeta } from "./ApplyFrame";
-import { Step2Plan, Step4Report } from "./slots";
+import Step2Plan from "@/components/steps/Step2Plan";
+import Step3Permit from "@/components/steps/Step3Permit";
+import Step4Report from "@/components/steps/Step4Report";
 import s from "./apply.module.css";
 
 export const dynamic = "force-dynamic";
@@ -149,7 +151,7 @@ function DocsList({ shopId, gwanak, guName }: { shopId: string; gwanak: boolean;
   );
 }
 
-/** ③ 도로·땅 사용 허가 — web Step3Permit 병합 전 본문 */
+/** ③ 도로·땅 사용 허가 — 도로 카드 안에 web Step3Permit(별지24 초안·설계도면 PDF) */
 function Step3({ shopId, front, gwanak, guName, base }: { shopId: string; front: "road" | "private" | "unknown"; gwanak: boolean; guName: string; base: string }) {
   return (
     <>
@@ -163,9 +165,10 @@ function Step3({ shopId, front, gwanak, guName, base }: { shopId: string; front:
           <dt>기한</dt><dd>{gwanak ? "신청하면 처리 5일 (특별시 도로 일반점용)" : `처리 기간은 ${guName}에 확인`} <Src k="road_permit" calc="근거 F-836" /></dd>
           <dt>비용</dt><dd>{gwanak ? "신청 수수료 1,000원 + 매년 점용료 (공시지가 × 면적 × 0.05)" : `${guName}에 확인`} <Src k="road_permit" calc="근거 F-816·323" /></dd>
         </dl>
+        <Step3Permit shopId={shopId} roadOrPrivate={front} />
         <div className={s.acts}>
-          <a className={o.btn} href={FORMS.road24.hwp} download><Icon name="doc" />신청서 서식 (한글)</a>
-          <a className={o.btn} href={FORMS.road24.pdf} download><Icon name="doc" />신청서 서식 (PDF)</a>
+          <a className={o.btn} href={FORMS.road24.hwp} download><Icon name="doc" />빈 서식 (한글)</a>
+          <a className={o.btn} href={FORMS.road24.pdf} download><Icon name="doc" />빈 서식 (PDF)</a>
           {gwanak ? <CallButton num={TEL.roadNamhyeon.num} label="도시관리과 전화" /> : <CallButton num="120" label="다산콜 전화" />}
         </div>
         <DoneCheck shopId={shopId} k="road" label="허가 받았어요" />

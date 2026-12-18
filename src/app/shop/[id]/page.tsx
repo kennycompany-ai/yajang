@@ -120,7 +120,7 @@ export default async function ShopPage({
         <OwnerFoot>참고용이에요. 최종 결정은 구청이 해요.</OwnerFoot>
         <OwnerClear />
         {!SAMPLE_BY_ID.has(s.id) && <ActionBar
-          primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${enc}/ask` }} />}
+          primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${enc}/apply?step=1` }} />}
       </OwnerPage>
     </main>
   );

@@ -625,3 +625,37 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
   .bm-panel .bm-dock { margin-bottom: -22px; }
   .bm-panel .bm-grip { margin-bottom: 12px; }
 }
+
+/* ③ 서류 만들기 (T-199-③) */
+.s3 { display: flex; flex-direction: column; gap: 16px; font-size: 18px; line-height: 1.6; word-break: keep-all; }
+.s3-card { padding: 16px; background: #fff; border: 1.5px solid var(--ink); display: flex; flex-direction: column; gap: 12px; }
+.s3-h { margin: 0; font-size: 20px; font-weight: 900; }
+.s3-sub { font-size: 15px; font-weight: 600; color: var(--ink-3); }
+.s3-note { margin: 0; font-weight: 700; }
+.s3-why { font-weight: 400; font-size: 15px; color: var(--ink-3); }
+.s3-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.s3-inputs label { display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 700; min-width: 0; }
+.s3-inputs label span { display: flex; align-items: center; gap: 4px; font-weight: 400; }
+.s3-inputs input { width: 100%; min-width: 0; min-height: 48px; font-size: 18px; padding: 6px 10px; border: 1.5px solid var(--ink); }
+.s3-svg { width: 100%; height: auto; border: 1px solid var(--rule); }
+.s3-sum { margin: 0; }
+.s3-warn { margin: 0; font-size: 15px; color: var(--ink-3); }
+.s3-btn { display: flex; align-items: center; justify-content: center; min-height: 56px; background: var(--ink); color: var(--paper); font-size: 18px; font-weight: 900; text-decoration: none; }
+.s3-btn[aria-disabled="true"] { background: var(--rule); color: var(--ink-3); pointer-events: none; }
+.s3-form { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--rule); }
+.s3-form > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
+.s3-form dt { font-weight: 700; color: var(--ink-2); }
+.s3-form dd { margin: 0; overflow-wrap: anywhere; }
+.s3-code { padding: 16px; border: 2px solid var(--ink); background: var(--paper-2); text-align: center; }
+.s3-code-l { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.s3-code-v { margin: 4px 0; font-size: clamp(22px, 6vw, 30px); font-weight: 900; letter-spacing: 0.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.s3-code-h { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.s3-submit { margin: 0; padding: 12px 16px; background: #fff; border: 1.5px dashed var(--ink-3); font-size: 16px; }
+@media (max-width: 480px) { .s3-inputs { grid-template-columns: 1fr 1fr; } .s3-form > div { grid-template-columns: 1fr; gap: 0; } }
+.s3-inputs.one { grid-template-columns: minmax(0, 220px); }
+.s3-note-s { margin: 0; font-size: 15px; color: var(--ink-2); }
+.s3-saved { margin: 0; font-size: 16px; color: #186158; font-weight: 700; }
+.s4-att { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
+.s3-svg { max-width: 640px; max-height: 420px; margin: 0 auto; display: block; }
+.s3-btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--ink); flex-direction: column; gap: 0; line-height: 1.3; padding: 6px 12px; }
+.s3-btn.ghost .s3-sub { font-size: 13px; }
