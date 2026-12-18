@@ -17,7 +17,7 @@ export type Crowd = {
   min: number; max: number;
   fcst: { t: string; lvl: string; min: number; max: number }[];
   pm25: string | null; pm10: string | null; airTime: string | null;
-  vital: { level: "평소보다 활기" | "평소 수준" | "조용"; v: number; payOnly: boolean; noPay: boolean; time: string } | null;
+  vital: { level: "평소보다 활기" | "평소 수준" | "조용"; v: number; payLvl: "한산한" | "보통" | "바쁜" | "분주한" | null; payOnly: boolean; noPay: boolean; time: string } | null;
 };
 
 import placeData from "@/data/citydata-places.json";
@@ -57,7 +57,8 @@ export function vitalOf(pplLvl: string, pay: { lvl: string; n: number }[], k: nu
   const payPos = tot ? w.reduce((a, x) => a + POS[x.lvl] * x.n, 0) / tot : null;
   const b = 100 * (payPos == null ? ppl : 0.8 * payPos + 0.2 * ppl);
   const v = b * k;
-  return { v: Math.round(v), level: (v >= 100 ? "평소보다 활기" : v >= 60 ? "평소 수준" : "조용") as "평소보다 활기" | "평소 수준" | "조용", noPay: payPos == null, payOnly: false };
+  const payLvl = payPos == null ? null : (["한산한", "보통", "바쁜", "분주한"] as const)[[0.15, 0.45, 0.75, 0.95].reduce((bi, x, i, arr) => (Math.abs(x - payPos) < Math.abs(arr[bi] - payPos) ? i : bi), 0)];
+  return { payLvl, v: Math.round(v), level: (v >= 100 ? "평소보다 활기" : v >= 60 ? "평소 수준" : "조용") as "평소보다 활기" | "평소 수준" | "조용", noPay: payPos == null, payOnly: false };
 }
 
 export async function crowdOf(lat: number, lon: number): Promise<Crowd | null> {

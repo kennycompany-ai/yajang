@@ -41,7 +41,7 @@ export default function InboxList() {
                       <Icon name="doc" />상세 보고서
                     </Link>
                   )}
-                  {x.kind === "close" && <Link className={o.btn} href={`/shop/${encodeURIComponent(x.shopId)}/report`}>할 일 화면</Link>}
+                  {x.kind === "close" && <Link className={`${o.btn} ${o.primary}`} href={`/shop/${encodeURIComponent(x.shopId)}/live`} data-testid="radar-link">골목 레이더</Link>}
                 </li>
               );
             })}

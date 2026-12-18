@@ -84,6 +84,7 @@ export default function OwnerTop({
       <p className={s.profileLink}>
         <Link href={`${base}/profile`} data-testid="profile-link">{info ? "가게 정보 고치기" : "가게 정보 알려 주기 (1분)"}</Link>
         <Link href="/mine" data-testid="mine-link">내 가게 목록</Link>
+        <Link href={`${base}/live`} data-testid="radar-link">골목 레이더(지금 인파·날씨)</Link>
       </p>
 
       {(done === "yes_filed" || done === "yes_unfiled") && <p className={s.ok} role="status">✓ 기록했어요</p>}
