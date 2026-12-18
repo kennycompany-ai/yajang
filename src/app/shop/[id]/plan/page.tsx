@@ -125,7 +125,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           </g>
           {dimV(L / 2 + 5, 0, W, `도로 폭 약 ${f1(W)}m`, "dim-W", true)}
           {lay.Dmax >= 0.5 && dimV(-L / 2 - 4.5, 0, lay.Dmax, `남는 폭 ${f2(lay.Dmax)}m`, "dim-R")}
-          {lay.D > 0 && !lay.none && <text x={X(0)} y={Y(lay.D / 2)} fontSize={19} fontWeight={700} textAnchor="middle" dominantBaseline="central" fill="#1a6b2c" stroke="#fff" strokeWidth={4} paintOrder="stroke">점용 {f1(lay.area)}㎡</text>}
+          {lay.D > 0 && !lay.none && <text x={X(0)} y={Y(lay.D) + 16} fontSize={19} fontWeight={700} textAnchor="middle" dominantBaseline="central" fill="#1a6b2c" stroke="#fff" strokeWidth={4} paintOrder="stroke">점용 {f1(lay.area)}㎡</text>}
           <g transform={`translate(${PXW - 26},26) rotate(${nAng})`}>
             <path d="M14,0 L-6,-6 L-2,0 L-6,6Z" fill="#1c1d1f" />
           </g>

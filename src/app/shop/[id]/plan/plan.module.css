@@ -22,3 +22,4 @@
 @media print { .more { display: block; } .more > summary { display: none; } }
 .tape { margin: 0 0 10px; font-size: 20px; font-weight: 800; }
 @media (max-width: 560px) { .title { font-size: 22px; } }
+@media print { .page :global(details:not([open])) { display: none; } }
