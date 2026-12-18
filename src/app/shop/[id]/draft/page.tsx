@@ -1,6 +1,7 @@
 // 내 가게 신고서 초안 — 식품위생법 시행규칙 별지 제41호서식(식품 영업신고사항 변경신고서) 모양의 인쇄 화면.
 // 앱이 아는 것(상호·소재지·영업의 종류·인허가 면적·입력한 바깥 면적)만 채우고, 성명·생년월일·주소·전화·신고번호는 빈칸.
 // 서버로 보내거나 저장하지 않는다 — 바깥 면적은 주소창 값(GET)으로만 다시 그린다.
+import DocCode from "@/components/DocCode";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -100,6 +101,7 @@ export default async function DraftPage({
         <p className={s.sign}>신고인 <span className={s.signBlank} /> (서명 또는 인)</p>
         <p className={s.to}><b data-f="귀하">{office}</b> 귀하</p>
 
+        <DocCode shopId={shop.id} area={out} />
         <p className={s.foot}>인허가에 등록된 면적은 서울 열린데이터광장 일반·휴게음식점 인허가 값으로, 실제 신고 면적과 다를 수 있습니다. 「건물 내부 장소」 칸은 그 값을 옮긴 것입니다.</p>
       </article>
 

@@ -369,7 +369,7 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .yj-q { margin: 0; font-weight: 700; }
 .fold-h { font-size: 17px; margin: 0 0 8px; word-break: keep-all; }
 .fold-all > summary { font-size: 15px; }
-.foot-disc { font-size: 12px; color: var(--ink-3); margin: 18px 0 8px; }
+.foot-disc { font-size: 18px; color: var(--ink-3); margin: 18px 0 8px; }
 .bm-now { margin: 4px 0 8px; }
 .bm-detail { margin-top: 10px; }
 .bm-detail > summary { font-size: 14px; }
@@ -397,3 +397,16 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 @media (max-width: 640px) { .bm-panel .bm-meta { font-size: 18px; } }
 @media (max-width: 640px) { .noscreen-sm { display: none; } }
 @media print { .noscreen-sm { display: block !important; } }
+
+/* 문서확인번호 (T-159 §8) */
+.dc { margin: 18px 0 8px; padding: 14px 16px; border: 2px solid var(--ink); background: #fff; }
+.dc-l { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink-2); }
+.dc-code { margin: 2px 0 6px; font-size: 26px; font-weight: 900; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; word-break: keep-all; white-space: nowrap; }
+.dc-h { margin: 4px 0 0; font-size: 16px; line-height: 1.55; word-break: keep-all; }
+.dc-print { display: none; }
+@media print {
+  .dc { border-width: 1px; padding: 8px 10px; }
+  .dc-code { font-size: 18px; }
+  .dc-h { font-size: 11px; }
+  .dc-print { display: block; position: fixed; left: 0; right: 0; bottom: 0; font-size: 8pt; text-align: right; color: #333; }
+}
