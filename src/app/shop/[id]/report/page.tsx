@@ -13,10 +13,9 @@ import RoadFront, { type RFParams } from "../RoadFront";
 import { FORMS, LINKS, TEL, telHref } from "@/lib/contacts";
 import { prisma } from "@/lib/prisma";
 import {
-  alertOf, COMPLAINTS, CONTACTS, exampleTables, filedOf, KEEP, kindLabel, korTime, MINWON, minwonOf, PACKAGE, PENALTY, TODAY_Q,
+  alertOf, COMPLAINTS, CONTACTS, exampleTables, filedOf, KEEP, korTime, MINWON, minwonOf, PACKAGE, PENALTY, TODAY_Q,
 } from "@/lib/report";
 import { byId } from "@/lib/shops";
-import { fmtTime, recentSince } from "@/lib/time";
 import s from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -28,25 +27,19 @@ type Todo = { k: string; icon: IconName; title: ReactNode; sub: string; actions?
 
 export default async function ReportPage({
   params, searchParams,
-}: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; alert?: string; qa?: string; open?: string } & RFParams> }) {
+}: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; alert?: string; alarm?: string; qa?: string; open?: string } & RFParams> }) {
   const { id } = await params;
   const sp = await searchParams;
   const shop = byId.get(decodeURIComponent(id));
   if (!shop) notFound();
   const base = `/shop/${encodeURIComponent(shop.id)}`;
   const rep = `${base}/report`;
-  const [yesRows, recent] = await Promise.all([
-    prisma.checkin.findMany({
-      where: { shopId: shop.id, kind: { in: ["yes_filed", "yes_unfiled"] } },
-      orderBy: { createdAt: "desc" }, take: 1,
-    }),
-    prisma.checkin.findMany({
-      where: { shopId: shop.id, createdAt: { gte: recentSince() } },
-      orderBy: { createdAt: "desc" }, take: 5,
-    }),
-  ]);
+  const yesRows = await prisma.checkin.findMany({
+    where: { shopId: shop.id, kind: { in: ["yes_filed", "yes_unfiled"] } },
+    orderBy: { createdAt: "desc" }, take: 1,
+  });
   const filed = filedOf(yesRows) === "yes_filed";
-  const running = filed && recent.find((x) => x.kind === "start" || x.kind === "end")?.kind === "start";
+  const alarmOn = sp.alarm === "on";
   const mw = minwonOf(shop.id);
   const al = alertOf(shop);
   const tables = exampleTables(shop);
@@ -62,12 +55,16 @@ export default async function ReportPage({
           title: "밤 10시부터 스피커 끄기",
           sub: mw ? `앞집이 ${mw.house.d}m 거리예요` : "밤 10시부터 소음 기준이 낮아져요",
         },
-        ...(al ? [{
-          k: "alert", icon: "clock" as const,
-          title: `${korTime(al.alert)}에 알려 드릴게요`,
-          sub: `${korTime(al.stop)}부터 가게 밖 영업이 안 돼요${al.est ? "(추정)" : ""}`,
-          actions: <ActionButton a={{ label: "지금 알림 받아 보기", href: `${rep}?alert=1` }} />,
-        }] : []),
+        al
+          ? {
+              k: "alert", icon: "clock" as const,
+              title: alarmOn ? "알림이 켜졌어요" : `${korTime(al.alert)} 알림 받기`,
+              sub: alarmOn
+                ? `영업하는 날 ${korTime(al.alert)}에 「30분 뒤 바깥 영업 금지」를 알려 드려요`
+                : `${korTime(al.stop)}부터 가게 밖 영업이 안 돼요${al.est ? "(추정)" : ""} · 30분 전에 알려 드려요`,
+              actions: alarmOn ? <ActionButton a={{ label: "지금 보내 보기 (시연)", href: `${rep}?alarm=on&alert=1` }} /> : undefined,
+            }
+          : { k: "alert", icon: "clock" as const, title: "조례 시간 제한 없음 — 알림 없음", sub: "이 자리는 조례상 바깥 영업 금지 시간이 없어요" },
       ]
     : [
         {
@@ -86,36 +83,28 @@ export default async function ReportPage({
 
   const primary: Action = !filed
     ? { label: "신청서 초안 받기", href: `${base}/draft`, icon: "doc" }
-    : running
-      ? { label: "정리 끝났어요", post: "/api/checkin", fields: { shopId: shop.id, kind: "end", back: "report" }, icon: "ok" }
-      : { label: "오늘 영업 시작", post: "/api/checkin", fields: { shopId: shop.id, kind: "start", back: "report" }, icon: "arrow" };
+    : al
+      ? alarmOn
+        ? { label: "지금 알림 보내 보기 (시연)", href: `${rep}?alarm=on&alert=1`, icon: "clock" }
+        : { label: `${korTime(al.alert)} 알림 받기`, href: `${rep}?alarm=on`, icon: "clock" }
+      : { label: "참고 도면 받기", href: `${base}/plan`, icon: "doc" };
 
   return (
     <main className={`wrap ${s.page}`}>
       <OwnerPage>
       <p className={s.back}><Link href={base}>← 가게 화면</Link></p>
-      <StepBar now={running || filed ? 4 : 3} />
+      <StepBar now={filed ? 4 : 3} />
 
-      {running ? (
-        <OwnerHero q={shop.name} tone="ok" sub={al ? `${korTime(al.alert)}에 정리 알림을 드려요` : "정리 끝나면 아래 버튼을 눌러 주세요"}>
-          <em>영업 중</em>이에요
-        </OwnerHero>
-      ) : (
-        <OwnerHero q={shop.name}>사장님, 할 일이 <em>{todos.length}가지</em> 남았어요</OwnerHero>
-      )}
+      <OwnerHero q={shop.name}>사장님, 할 일이 <em>{todos.filter((x) => x.k !== "alert" || al).length}가지</em> 남았어요</OwnerHero>
 
-      {sp.done && sp.done !== "no" && (
-        <p className={s.ok} role="status">
-          ✓ {sp.done === "start" ? "영업 시작을 기록했어요" : sp.done === "end" ? "정리 끝을 기록했어요" : "기록했어요"}
-        </p>
-      )}
+      {(sp.done === "yes_filed" || sp.done === "yes_unfiled") && <p className={s.ok} role="status">✓ 기록했어요</p>}
       {sp.alert === "1" && al && (
         <p className={s.toast} role="status">
           야장 길잡이 · {shop.name} — 30분 뒤({korTime(al.stop)})부터 가게 밖 영업이 안 돼요. 손님께 알리고 정리를 시작하세요.
         </p>
       )}
 
-      {!running && todos.map((t) => (
+      {todos.map((t) => (
         <div key={t.k} data-todo={t.k}>
           <TaskCard icon={t.icon} title={t.title}>
             <p className={s.tSub}>{t.sub}</p>
@@ -211,13 +200,6 @@ export default async function ReportPage({
           <p className={s.small}>지난 공공 기록으로 보여 주는 예시 값입니다. 손님 수·매출을 예측하지 않습니다.</p>
         </details>
 
-        <details className={s.det}>
-          <summary>최근 기록</summary>
-          {recent.length > 0 ? (
-            <table className={s.tbl}><tbody>{recent.map((c) => <tr key={c.id}><td>{fmtTime(c.createdAt)}</td><td>{kindLabel(c.kind)}</td></tr>)}</tbody></table>
-          ) : <p>아직 기록이 없어요.</p>}
-          <p><Link href={`/gu?shop=${encodeURIComponent(shop.id)}`}>구청 화면에서 이 가게 보기 →</Link></p>
-        </details>
 
         <details id="today-q" className={s.det} open={sp.qa != null}>
           <summary>오늘의 질문 — {TODAY_Q.q}</summary>
