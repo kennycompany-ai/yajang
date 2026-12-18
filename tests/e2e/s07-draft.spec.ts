@@ -45,6 +45,7 @@ test.describe("신고서 초안 @S-07", () => {
   });
   test("T-87 @S-07 지도 확인서 ② 줄 버튼 — 입력한 바깥 면적을 들고 초안으로", async ({ page }) => {
     await page.goto("/");
+    await page.locator('[data-testid="bm-detail"] summary').first().click(); // §7 이후 ②줄은 「더 보기」 안
     const link = page.getByRole("link", { name: "내 가게 신고서 초안" });
     await expect(link).toHaveAttribute("href", new RegExp(`/shop/${CHICKEN}/draft\\?fa=24`));
     await page.getByLabel("바깥 자리 면적").fill("12");

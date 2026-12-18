@@ -1,6 +1,6 @@
 // S-01 가게 확인서(사장님) · 옆 가게 비교 · 보기 전환(손님·구청)
 import { test, expect, type Page } from "@playwright/test";
-import { INITIAL, PARTNER, onScreen, openMap, pickBySearch, shopOf, waitIdle } from "./s01-helpers";
+import { INITIAL, PARTNER, onScreen, openDetail, openMap, pickBySearch, shopOf, waitIdle } from "./s01-helpers";
 
 const panel = (page: Page) => page.locator("aside.bm-panel");
 const role = (page: Page, r: string) => page.locator(".bm-role button", { hasText: r });
@@ -9,6 +9,7 @@ test.describe("확인서 @S-01", () => {
   test.beforeEach(async ({ page }) => { await openMap(page); });
 
   test("REQ-D01 @S-01 판정 줄(판정 색 점 + 판정 문장)·가게 이름·근거 줄을 보이고 금지 판정은 주홍색 줄이다", async ({ page }) => {
+    await role(page, "구청").click(); // 판정 줄·도장은 구청 보기 (사장님 보기는 §7 결론 문장)
     const st = page.locator(".bm-status");
     await expect(st).toHaveText("조례상 밤 11시 ~ 아침 7시 바깥 영업 금지");
     await expect(st).toHaveClass(/\blimit\b/);
@@ -28,6 +29,7 @@ test.describe("확인서 @S-01", () => {
   });
 
   test("REQ-D02 @S-01 판정별 도장 — 금지 「조례상」, 재량 「재량」, 예고 「예고」, 미확인 「확인 필요」, 제한 없음·조례 없음은 없음", async ({ page }) => {
+    await role(page, "구청").click(); // 판정 줄·도장은 구청 보기 (사장님 보기는 §7 결론 문장)
     test.setTimeout(240_000);
     await expect(page.locator(".bm-seal")).toHaveText("조례상"); // 21C치킨 = limit23
     for (const [st, want] of [["disc", "재량"], ["plan", "예고"], ["unknown", "확인 필요"], ["free", null], ["none", null]] as const) {
@@ -39,6 +41,7 @@ test.describe("확인서 @S-01", () => {
   });
 
   test("REQ-D03 @S-01 소재지·지번·용도지역·조례 4줄 표를 보인다", async ({ page }) => {
+    await openDetail(page);
     const t = panel(page).locator("table.bm-tbl");
     await expect(t).toHaveCount(1);
     await expect(t.locator("th")).toHaveText(["소재지", "지번", "용도지역", "조례"]);
@@ -48,6 +51,7 @@ test.describe("확인서 @S-01", () => {
   });
 
   test("REQ-D04 @S-01 확인할 항목 표 ①조례 시간 ②영업장 면적 변경신고 ③바깥 자리 땅 주인 + 체크하면 취소선", async ({ page }) => {
+    await openDetail(page);
     await expect(panel(page).getByRole("heading", { name: "바깥 자리 준비: 확인할 항목" })).toBeVisible();
     const rows = page.locator("table.bm-check tr");
     await expect(rows).toHaveCount(4); // S-02 REQ-D05 가 ④상권 협약 줄을 더함 (④ 내용은 s02-card.spec.ts)
@@ -79,10 +83,13 @@ test.describe("확인서 @S-01", () => {
   });
 
   test("REQ-D08 @S-01 확인서 끝에 「땅 구분은 확인의 출발점입니다 — …」 고지를 항상 보인다", async ({ page }) => {
+    await openDetail(page);
     const text = "땅 구분은 확인의 출발점입니다 — 사용권한이나 점용허가를 증명하지 않습니다";
     const check = async () => {
-      await expect(panel(page).locator(".bm-disc")).toContainText(text);
-      expect(await panel(page).evaluate((a) => a.lastElementChild?.className)).toBe("bm-disc");
+      // §7 이후: 고지는 「더 보기」 안 끝 + 확인서 맨 아래 안심 한 줄
+      await expect(panel(page).locator(".bm-detail .bm-disc")).toHaveCount(1);
+      expect(await panel(page).locator(".bm-detail .bm-disc").textContent()).toContain(text);
+      await expect(panel(page)).toContainText("참고용이에요. 최종 결정은 구청이 해요.");
     };
     await check();
     const s = shopOf("none");
@@ -91,6 +98,7 @@ test.describe("확인서 @S-01", () => {
   });
 
   test("REQ-D09 @S-01 조문 상세가 있는 가게는 「조문 원문 보기」로 /shop/{id} 를 연다 (없는 가게는 링크 없음)", async ({ page }) => {
+    await openDetail(page);
     const link = panel(page).getByRole("link", { name: "조문 원문 보기" });
     await expect(link).toHaveAttribute("href", `/shop/${INITIAL.id}`);
     await link.click();

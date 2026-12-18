@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { byId } from "@/lib/shops";
 import { fromUV, frontOf, HYD_R, KEEP, layout, toUV, type Front, type Pt } from "@/lib/roadfront";
-import PrintButton from "@/components/PrintButton";
+import { ActionBar, More, OwnerPage } from "@/components/owner";
 import type { RFParams } from "../RoadFront";
 import s from "./plan.module.css";
 
@@ -31,9 +31,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
 
   const head = (
     <header className={s.head}>
-      <p className={s.kind}>가게 앞 참고 도면 · 도로점용 허가 신청 설계도면 작성용</p>
+      <p className={s.kind}>가게 앞 참고 도면 · 길에 테이블 놓는 허가 신청에 붙이는 그림</p>
       <h1 className={s.title}>{shop.name}</h1>
-      <p className={s.meta}>{shop.addr} · 지번 {shop.jibun.replace("서울특별시 관악구 ", "관악구 ")} · 작성 {today}</p>
+      <p className={s.meta}>{shop.addr.replace("서울특별시 ", "").replace(/\s*\(.*$/, "")}</p>
       <div className={s.stamp} data-testid="plan-stamp">실측 후 확인 필요</div>
     </header>
   );
@@ -41,7 +41,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   if (!f) {
     return (
       <main className={`wrap ${s.page}`}>
-        <p className="noprint"><Link href={back} className="muted">← 가게 화면</Link></p>
+        <p className="noprint"><Link href={back} className="muted" style={{ fontSize: 18 }}>← 가게 화면</Link></p>
         {head}
         <div className="card" data-testid="plan-none"><b>도면 준비 중</b> — 이 가게 근처 40m 안에서 도시계획 도로를 찾지 못했습니다. 가게 앞을 직접 재서 배치도를 그려 주세요.</div>
       </main>
@@ -61,8 +61,8 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const tables = lay.tables.filter((t) => t.ok);
 
   // 가게 전면을 가로(왼→오), 도로 쪽을 아래로 돌려 그린다 (u = 전면 방향, v = 도로 안쪽)
-  const u0 = -L / 2 - 7, u1 = L / 2 + 7, v0 = -4, v1 = Math.max(W, lay.D) + 2.5;
-  const PXW = 680;
+  const u0 = -L / 2 - 6, u1 = L / 2 + 6, v0 = -4, v1 = Math.max(W, lay.D) + 2.5;
+  const PXW = 400;
   const k = PXW / (u1 - u0);
   const PXH = Math.round((v1 - v0) * k);
   const X = (u: number) => (u - u0) * k;
@@ -74,20 +74,22 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const nAng = (Math.atan2(f.n[1], f.t[1]) * 180) / Math.PI;
   const sb = W > 8 ? 5 : 2;
 
-  const dimV = (u: number, va: number, vb: number, label: string, id: string) => (
+  const dimV = (u: number, va: number, vb: number, label: string, id: string, right = false) => (
     <g data-testid={id}>
       <line x1={X(u)} y1={Y(va)} x2={X(u)} y2={Y(vb)} stroke="#1c1d1f" strokeWidth={1.2} markerStart="url(#ar)" markerEnd="url(#ar)" />
       <line x1={X(u) - 6} y1={Y(va)} x2={X(u) + 6} y2={Y(va)} stroke="#1c1d1f" />
       <line x1={X(u) - 6} y1={Y(vb)} x2={X(u) + 6} y2={Y(vb)} stroke="#1c1d1f" />
-      <text x={X(u) + 8} y={(Y(va) + Y(vb)) / 2} fontSize={13} dominantBaseline="central" fontWeight={700} stroke="#fff" strokeWidth={4} paintOrder="stroke">{label}</text>
+      <text x={right ? X(u) - 8 : X(u) + 8} textAnchor={right ? "end" : "start"} y={(Y(va) + Y(vb)) / 2} fontSize={19} dominantBaseline="central" fontWeight={700} stroke="#fff" strokeWidth={4} paintOrder="stroke">{label}</text>
     </g>
   );
 
   return (
     <main className={`wrap ${s.page}`}>
-      <p className="noprint"><Link href={back} className="muted">← 가게 화면</Link></p>
+      <OwnerPage>
+      <p className="noprint"><Link href={back} className="muted" style={{ fontSize: 18 }}>← 가게 화면</Link></p>
       {head}
 
+      <p className={s.tape} data-testid="plan-tape">줄자로 재서 고친 뒤 내세요</p>
       <figure className={s.fig}>
         <svg viewBox={`0 0 ${PXW} ${PXH}`} role="img" aria-label={`${shop.name} 가게 앞 참고 도면 — 도로 폭 약 ${f1(W)}m, 가게 앞 길이 ${f1(L)}m`} data-testid="plan-svg">
           <defs>
@@ -102,41 +104,45 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
             <path d={f.roads.map((r) => path(r)).join("")} fill="#ececec" fillRule="evenodd" stroke="#6e6b63" strokeWidth={1} />
             {/* 가게(건물 쪽) */}
             <rect {...box(-L / 2, L / 2, v0, 0)} fill="#f4f2ec" stroke="#1c1d1f" strokeWidth={1.5} />
-            <text x={X(0)} y={Y(v0 * 0.7)} fontSize={14} fontWeight={700} textAnchor="middle" dominantBaseline="central">가게 ({shop.name})</text>
+            <text x={X(0)} y={Y(v0 * 0.7)} fontSize={19} fontWeight={700} textAnchor="middle" dominantBaseline="central">가게</text>
             {lay.band[1] > lay.band[0] && <rect {...box(u0, u1, lay.band[0], lay.band[1])} fill="url(#ph)" stroke="#6e6b63" strokeDasharray="5 4" />}
-            {lay.band[1] > lay.band[0] && <text x={X(0)} y={Y((lay.band[0] + lay.band[1]) / 2)} fontSize={13} fontWeight={700} textAnchor="middle" dominantBaseline="central" stroke="#fff" strokeWidth={4} paintOrder="stroke">비워 둘 통행 폭 {KEEP}m</text>}
+            {lay.band[1] > lay.band[0] && <text x={X(u0) + 6} y={Y((lay.band[0] + lay.band[1]) / 2)} fontSize={19} fontWeight={700} textAnchor="start" dominantBaseline="central" stroke="#fff" strokeWidth={4} paintOrder="stroke">비워 둘 폭 {KEEP}m</text>}
             {lay.D > 0 && !lay.none && <>
               <rect {...box(-L / 2, L / 2, 0, lay.D)} fill="rgba(46,160,67,.22)" stroke="#2ea043" strokeWidth={2} data-testid="plan-area" />
               {tables.map((t, i) => <rect key={i} {...box(t.u, t.u + a, t.v, t.v + b)} fill="#fff" stroke="#1c1d1f" />)}
             </>}
             {f.hydrants.map((h, i) => {
               const [u, v] = toUV(f, h);
-              return <g key={i}><circle cx={X(u)} cy={Y(v)} r={HYD_R * k} fill="rgba(230,126,34,.15)" stroke="#e67e22" strokeDasharray="5 3" /><circle cx={X(u)} cy={Y(v)} r={5} fill="#e67e22" /><text x={X(u) + 8} y={Y(v) - 8} fontSize={12}>소화전</text></g>;
+              return <g key={i}><circle cx={X(u)} cy={Y(v)} r={HYD_R * k} fill="rgba(230,126,34,.15)" stroke="#e67e22" strokeDasharray="5 3" /><circle cx={X(u)} cy={Y(v)} r={5} fill="#e67e22" /><text x={X(u) + 8} y={Y(v) - 8} fontSize={17}>소화전</text></g>;
             })}
             {f.front.map((ln, i) => <path key={i} d={path(ln, false)} fill="none" stroke="#c8341e" strokeWidth={3} />)}
           </g>
           {/* 치수선 */}
           <g data-testid="dim-L">
             <line x1={X(-L / 2)} y1={Y(-0.8)} x2={X(L / 2)} y2={Y(-0.8)} stroke="#1c1d1f" strokeWidth={1.2} markerStart="url(#ar)" markerEnd="url(#ar)" />
-            <text x={X(0)} y={Y(-0.8) - 8} fontSize={13} fontWeight={700} textAnchor="middle" stroke="#f4f2ec" strokeWidth={4} paintOrder="stroke">가게 앞 길이 {f1(L)}m</text>
+            <text x={X(0)} y={Y(-0.8) - 8} fontSize={19} fontWeight={700} textAnchor="middle" stroke="#f4f2ec" strokeWidth={4} paintOrder="stroke">가게 앞 길이 {f1(L)}m</text>
           </g>
-          {dimV(L / 2 + 4, 0, W, `도로 폭 약 ${f1(W)}m`, "dim-W")}
-          {lay.Dmax >= 0.5 && dimV(-L / 2 - 4.5, 0, lay.Dmax, `남는 폭 ${f2(lay.Dmax)}m${share ? " (맞은편과 반씩)" : ""}`, "dim-R")}
-          {lay.D > 0 && !lay.none && <text x={X(0)} y={Y(lay.D / 2)} fontSize={13} fontWeight={700} textAnchor="middle" dominantBaseline="central" fill="#1a6b2c" stroke="#fff" strokeWidth={4} paintOrder="stroke">점용 {f1(lay.area)}㎡</text>}
+          {dimV(L / 2 + 5, 0, W, `도로 폭 약 ${f1(W)}m`, "dim-W", true)}
+          {lay.Dmax >= 0.5 && dimV(-L / 2 - 4.5, 0, lay.Dmax, `남는 폭 ${f2(lay.Dmax)}m`, "dim-R")}
+          {lay.D > 0 && !lay.none && <text x={X(0)} y={Y(lay.D / 2)} fontSize={19} fontWeight={700} textAnchor="middle" dominantBaseline="central" fill="#1a6b2c" stroke="#fff" strokeWidth={4} paintOrder="stroke">점용 {f1(lay.area)}㎡</text>}
           <g transform={`translate(${PXW - 26},26) rotate(${nAng})`}>
             <path d="M14,0 L-6,-6 L-2,0 L-6,6Z" fill="#1c1d1f" />
           </g>
-          <text x={PXW - 26} y={50} fontSize={11} textAnchor="middle">북</text>
+          <text x={PXW - 26} y={52} fontSize={16} textAnchor="middle">북</text>
           <g>
             <line x1={14} y1={PXH - 14} x2={14 + sb * k} y2={PXH - 14} stroke="#1c1d1f" strokeWidth={3} />
-            <text x={14} y={PXH - 22} fontSize={11}>{sb}m</text>
+            <text x={14} y={PXH - 22} fontSize={17}>{sb}m</text>
           </g>
         </svg>
-        <figcaption className={s.cap}>회색 = 도시계획 도로 · 빨간 선 = 가게 전면(추정) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 통행 폭 · 주황 = 소화전(주변은 구청 확인)</figcaption>
+        <figcaption className={`${s.cap} noscreen-sm`}>회색 = 도시계획 도로 · 빨간 선 = 가게 전면(추정) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 통행 폭 · 주황 = 소화전(주변은 구청 확인)</figcaption>
       </figure>
 
+      <p className={s.photo}><b>가게 정면·왼쪽·오른쪽 사진을 찍어 바깥 자리 위치를 표시해 함께 내세요.</b></p>
+      <More label="치수·계산 더 보기">
       <table className={s.tbl}>
         <tbody>
+          <tr><th>가게</th><td>{shop.name} · 지번 {shop.jibun.replace("서울특별시 ", "")} · 작성 {today}</td></tr>
+          <tr><th>그림 색</th><td>회색 = 도시계획 도로 · 빨간 선 = 가게 앞(추정) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 폭 · 주황 = 소화전</td></tr>
           <tr><th>도로 폭</th><td>약 {f1(W)}m (도시계획 도로 경계 기준, 범위 {f1(f.width.min)}~{f1(f.width.max)}m) — 실측 _______ m</td></tr>
           <tr><th>비워 둘 통행 폭</th><td>{KEEP}m (보·차도 혼용 골목, 서울시 옥외영업장 도로점용 가이드라인(안)) · 보도 있는 길이면 유효 보도폭 2.0m</td></tr>
           <tr><th>남는 폭</th><td>{f1(lay.R)}m{share ? ` · 맞은편과 반씩 나누면(가정, 구청 확인) ${f2(lay.Dmax)}m` : ""}</td></tr>
@@ -147,14 +153,13 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       </table>
 
       <div className={s.guide}>
-        <p><b>가게 정면·왼쪽·오른쪽 사진을 찍어 바깥 자리 위치를 표시해 함께 내세요.</b></p>
         <p>이 도면은 공공 지적도·도시계획 도로 자료로 그린 참고 도면입니다. 측량 성과가 아니며 허가 범위가 아닙니다. 실제로 재서 고친 뒤 사장님이 직접 서명해 도로점용 허가 신청서(도로법 시행규칙 별지 제24호)에 첨부하세요. 실제 범위는 구청 도로점용 허가로 정해집니다.</p>
       </div>
 
-      <div className="row noprint" style={{ marginTop: 16 }}>
-        <PrintButton />
-        <Link className="btn" href={back}>가게 화면으로</Link>
-      </div>
+      </More>
+      <p className="foot-disc">참고용 도면이에요. 측량 결과·허가 범위가 아니고, 최종 결정은 구청이 해요.</p>
+      <ActionBar primary={{ label: "인쇄 / PDF 저장", print: true, icon: "print" }} />
+      </OwnerPage>
     </main>
   );
 }

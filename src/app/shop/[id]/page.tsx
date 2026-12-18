@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ShopMap from "@/components/ShopMap";
 import Checklist, { type Mark } from "@/components/Checklist";
-import YajangAsk from "@/components/YajangAsk";
-import RoadFront, { type RFParams } from "./RoadFront";
+import OwnerVerdict, { type TimeKind } from "@/components/OwnerVerdict";
+import { ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerPage, TaskCard, ownerStyles } from "@/components/owner";
+import { TEL } from "@/lib/contacts";
+import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
 import { prisma } from "@/lib/prisma";
 import { byId, data, mapPoints, shops, STATUS, verdict } from "@/lib/shops";
 import { fmtTime, recentSince } from "@/lib/time";
@@ -39,36 +41,62 @@ export default async function ShopPage({
     .slice(0, 40)
     .map((x) => x.o);
 
+  const W = frontWidth(s.id, s.lon, s.lat);
+  const enc = encodeURIComponent(s.id);
+  const kind: TimeKind = s.st === "limit23" || s.st === "limit22" || s.st === "free" ? s.st : "other";
+  const rfOpen = Object.keys(sp).some((k) => k.startsWith("rf_"));
+
   return (
-    <main className="wrap">
+    <main className="wrap shop">
       <p><Link href="/" className="muted">← 가게 찾기</Link></p>
-      <h1>{s.name}</h1>
-      <p className="muted">{s.biz} · {s.addr}</p>
+      <OwnerPage>
+        <h1 className="owner-name">{s.name}</h1>
+        <p className="owner-addr">{s.addr}</p>
+        <OwnerVerdict id={s.id} kind={kind} />
+        {done === "no" && <p className="owner-done">✓ 「가게 밖 영업 안 할래요」로 기록했어요.</p>}
 
-      <div className="card">
-        <p className="muted">신고하고 옥외영업을 한다면, 이 자리의 조례상 금지 시간</p>
-        <div className="big">{v.head}</div>
-        <p>{v.basis}</p>
-        <div className="warn">
-          <b>야장을 할 수 있는지는 따로 확인해야 합니다.</b> 이 판정은 시간만 봅니다. 옥외영업 신고와 바깥 자리 사용 권한은 아래 항목을 확인하세요.
-        </div>
-      </div>
+        <TaskCard icon="table" title={W != null ? <>가게 앞 길 폭 약 {Math.round(W * 10) / 10}m → 참고 도면 받기</> : <>가게 앞을 줄자로 재서 배치도 그리기</>}>
+          <ActionButton a={{ label: "가게 앞 참고 도면 보기", href: `/shop/${enc}/plan`, icon: "print" }} />
+          <CallButton num={TEL.roadNamhyeon.num} label="길 허가 전화" />
+        </TaskCard>
 
-      <h2>사전 점검표</h2>
-      <Checklist id={s.id} time={{ mark: tmark, text: v.head }} />
+        <TaskCard icon="clock" title="영업하는 날 → 시작·정리 한 번씩 누르기">
+          {(done === "start" || done === "end") && <p className="owner-done">✓ {done === "start" ? "야장 시작" : "정리 완료"}을 기록했어요. 구청 화면에 바로 보여요.</p>}
+          <form action="/api/checkin" method="post" className="owner-2btn">
+            <input type="hidden" name="shopId" value={s.id} />
+            <button className={`${ownerStyles.btn}`} name="kind" value="start" type="submit">야장 시작</button>
+            <button className={`${ownerStyles.btn}`} name="kind" value="end" type="submit">정리 완료</button>
+          </form>
+        </TaskCard>
 
-      <h2>야장 하시나요?</h2>
-      <div className="card">
-        {done === "no" && <p>✓ 「야장 안 해요」를 기록했습니다.</p>}
-        <YajangAsk shopId={s.id} />
-        <p className="muted">신고했는지는 인허가 데이터에 칸이 없어 사장님이 고릅니다. 아직이면 합법으로 가는 절차·서류·비용·연락처를 먼저 보여 드립니다.</p>
-        <div className="row">
-          <a className="btn" href={`/shop/${encodeURIComponent(s.id)}/plan`}>가게 앞 참고 도면 (PDF로 저장)</a>
-        </div>
-      </div>
-
-      <div className="grid2">
-        <div className="card">
+        <More label="점검표 전체 보기" testId="ck-more">
+          <Checklist id={s.id} time={{ mark: tmark, text: v.head }} />
+        </More>
+        <More label="가게 앞 길 폭·예시 배치 계산" open={rfOpen} testId="front-more">
+          <RoadFront id={s.id} lon={s.lon} lat={s.lat} sp={sp} />
+        </More>
+        <More label="구청 화면에 보이는 체크인 기록">
+          <p className="muted">사장님이 스스로 알리는 운영 상태예요. 신고·허가를 증명하지 않고, 체크인을 안 했다고 위반이라는 뜻도 아니에요. <b>시연용 화면이라 누구나 누를 수 있어요.</b></p>
+          {last ? (
+            <table>
+              <tbody>
+                {recent.map((c) => (
+                  <tr key={c.id}>
+                    <td>{fmtTime(c.createdAt)}</td>
+                    <td>{s.name}</td>
+                    <td>{KIND[c.kind] ?? c.kind}</td>
+                    <td>{st.short}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="muted">아직 이 가게의 체크인이 없습니다.</p>
+          )}
+          <p><Link href="/gu">구청 화면 전체 보기 →</Link></p>
+        </More>
+        <More label="이 자리 정보 · 신고 순서 · 근거 조문 · 주변 가게">
+          <p>{v.basis}</p>
           <h3>야장 전에 확인할 것</h3>
           <ol>
             <li>구청에 <b>옥외영업 신고</b> (관악구 조례 제4조)</li>
@@ -77,8 +105,6 @@ export default async function ShopPage({
             <li>도로·인도 위라면 별도 허가가 필요할 수 있어 구청 확인</li>
           </ol>
           <p className="muted">문의: {data.ordin.dept}</p>
-        </div>
-        <div className="card">
           <h3>이 자리 정보</h3>
           <table>
             <tbody>
@@ -89,53 +115,22 @@ export default async function ShopPage({
               <tr><th>인허가일</th><td>{s.lic_ymd ?? "-"}</td></tr>
             </tbody>
           </table>
-        </div>
-      </div>
+          <h3>근거 조문</h3>
+          <div className="quote">{data.ordin.art5}</div>
+          <div className="quote">{data.ordin.art4}</div>
+          <div className="quote">식품위생법 시행규칙 {data.rule43}{"\n"}{data.rule43_head}</div>
+          <p className="muted">
+            <a href={data.ordin.url} target="_blank" rel="noreferrer">{data.ordin.name}</a> ({data.ordin.no}, {data.ordin.promulgated})
+          </p>
+          <h3>주변 가게</h3>
+          <ShopMap points={mapPoints([s, ...near])} center={[s.lat, s.lon]} zoom={18} focus={[s.id]} height={320} />
+        </More>
 
-      <RoadFront id={s.id} lon={s.lon} lat={s.lat} sp={sp} />
-
-      <h2>체크인 — 야장 운영을 구청에 알리기</h2>
-      <div className="card">
-        <p className="muted">
-          사장님이 스스로 알리는 운영 상태입니다. 신고·허가를 증명하지 않고, 체크인을 안 했다고 위반이라는 뜻도 아닙니다.
-          <b> 시연용 화면이라 누구나 누를 수 있습니다.</b>
-        </p>
-        {(done === "start" || done === "end") && <p>✓ {done === "start" ? "야장 시작" : "정리 완료"}을 기록했습니다. 구청 화면에 바로 보입니다.</p>}
-        <form action="/api/checkin" method="post" className="row">
-          <input type="hidden" name="shopId" value={s.id} />
-          <button className="btn go" name="kind" value="start" type="submit">🏮 야장 시작</button>
-          <button className="btn ok" name="kind" value="end" type="submit">🧹 정리 완료</button>
-        </form>
-        <h3>구청 화면에는 이렇게 보입니다</h3>
-        {last ? (
-          <table>
-            <tbody>
-              {recent.map((c) => (
-                <tr key={c.id}>
-                  <td>{fmtTime(c.createdAt)}</td>
-                  <td>{s.name}</td>
-                  <td>{KIND[c.kind] ?? c.kind}</td>
-                  <td>{st.short}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="muted">아직 이 가게의 체크인이 없습니다.</p>
-        )}
-        <p><Link href="/gu">구청 화면 전체 보기 →</Link></p>
-      </div>
-
-      <h2>근거 조문</h2>
-      <div className="quote">{data.ordin.art5}</div>
-      <div className="quote">{data.ordin.art4}</div>
-      <div className="quote">식품위생법 시행규칙 {data.rule43}{"\n"}{data.rule43_head}</div>
-      <p className="muted">
-        <a href={data.ordin.url} target="_blank" rel="noreferrer">{data.ordin.name}</a> ({data.ordin.no}, {data.ordin.promulgated})
-      </p>
-
-      <h2>주변 가게</h2>
-      <ShopMap points={mapPoints([s, ...near])} center={[s.lat, s.lon]} zoom={18} focus={[s.id]} height={320} />
+        <OwnerFoot>참고용이에요. 최종 결정은 구청이 해요.</OwnerFoot>
+        <ActionBar
+          primary={{ label: "가게 밖 영업 할래요 → 할 일 보기", href: `/shop/${enc}/ask` }}
+          secondary={{ label: "안 할래요", post: "/api/checkin", fields: { shopId: s.id, kind: "no" } }} />
+      </OwnerPage>
     </main>
   );
 }

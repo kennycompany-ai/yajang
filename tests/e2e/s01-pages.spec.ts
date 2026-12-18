@@ -39,9 +39,10 @@ test.describe("기존 화면 @S-01", () => {
     const r = await page.goto(`/shop/${INITIAL.id}`);
     expect(r!.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText(INITIAL.n);
-    await expect(page.locator(".big")).toContainText("금지");
+    await expect(page.getByTestId("owner-hero")).toContainText("가게 밖 영업이 안 돼요");
+    await page.getByText("이 자리 정보 · 신고 순서 · 근거 조문 · 주변 가게").click();
     await expect(page.getByRole("heading", { name: "근거 조문" })).toBeVisible();
-    const q = page.locator("h2:has-text('근거 조문') ~ .quote");
+    const q = page.locator("h3:has-text('근거 조문') ~ .quote");
     expect(await q.count()).toBeGreaterThanOrEqual(2);
     expect((await q.first().textContent())!.trim().length).toBeGreaterThan(10);
   });
