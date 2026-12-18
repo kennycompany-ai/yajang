@@ -504,12 +504,28 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .mk.st.zone { border-radius: 0; background: rgba(46,160,67,.32); border: 2px solid #2ea043; box-shadow: none; }
 .filed-note { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin: 0 0 12px; font-size: 18px; color: #186158; }
 
-/* 전체 화면 모달 (T-188) */
-.shop-modal { position: fixed; inset: 0; z-index: 3000; background: var(--paper); display: flex; flex-direction: column; }
-.shop-modal-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; padding-top: calc(8px + env(safe-area-inset-top)); border-bottom: 2px solid var(--ink); background: var(--paper); }
-.shop-modal-bar span { font-weight: 900; font-size: 18px; }
-.shop-modal-bar button { min-height: 48px; min-width: 96px; font-size: 18px; font-weight: 900; }
-.shop-modal-body { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; outline: none; }
+/* 체크리스트 모달 (T-188·196) — PC 가운데 창 · 휴대폰 아래 시트 */
+.sm-root { position: fixed; inset: 0; z-index: 3000; }
+.sm-back { position: absolute; inset: 0; background: rgba(28,29,31,.46); }
+.sm-dialog { position: absolute; left: 50%; top: 6vh; width: min(920px, calc(100% - 48px)); height: 88vh; transform: translateX(-50%); display: flex; flex-direction: column; background: var(--paper); border-radius: 12px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.18); animation: sm-up .28s cubic-bezier(.16,1,.3,1); }
+@keyframes sm-up { from { opacity: 0; transform: translate(-50%, 24px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.sm-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 20px; border-bottom: 1.5px solid var(--rule); background: var(--paper); }
+.sm-title { flex: 1 1 auto; min-width: 0; font-size: 18px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-head button { flex: none; min-height: 44px; min-width: 96px; font-size: 17px; font-weight: 900; }
+.sm-grip { display: none; }
+.sm-body { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; outline: none; }
+.sm-body .wrap { max-width: none; }
+/* 창 안 아래 고정 버튼 = 창 폭 그대로 창 바닥에 */
+.sm-dialog [data-testid="action-bar"] { left: 0 !important; right: 0 !important; width: auto !important; transform: none !important; border-left: 0 !important; border-right: 0 !important; }
+@media (max-width: 640px) {
+  .sm-dialog { left: 0; right: 0; top: 24px; bottom: 0; width: auto; height: auto; transform: none; border-radius: 14px 14px 0 0; animation-name: sm-up-m; }
+  @keyframes sm-up-m { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sm-head { flex-wrap: wrap; padding: 6px 12px 8px 16px; position: relative; }
+  .sm-grip { display: block; position: absolute; left: 50%; top: 6px; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--ink-3); }
+  .sm-title { padding-top: 10px; font-size: 17px; }
+  .sm-head button { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .sm-dialog { animation: none; } }
 
 /* T-186·188 오른쪽 확인서 정리 (PC) */
 @media (min-width: 641px) {
