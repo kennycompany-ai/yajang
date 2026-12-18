@@ -73,3 +73,8 @@
 .tabBody .docList li { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .tabBody .docCode { min-height: 32px; font-size: 15px; }
 .tabBody .docList .muted { font-size: 13px; text-align: right; }
+/* T-214 — 조례 링크·출처 모달 링크를 /check 띠 링크와 같은 작은 버튼으로 (휴대폰 40px) */
+.rules .small a, .modal li a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; margin: 2px 0; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+.rules .small a:hover, .modal li a:hover { background: var(--ink); color: var(--paper); }
+.modal li { margin: 4px 0; }
+@media (max-width: 860px) { .rules .small a, .modal li a { min-height: 40px; } }
