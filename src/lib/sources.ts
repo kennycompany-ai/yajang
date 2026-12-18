@@ -60,6 +60,9 @@ export const SOURCES: Source[] = [
     url: "https://www.law.go.kr/법령/식품위생법시행규칙" },
   { id: "seongdong_notice", name: "성동구 식품접객업 옥외영업 조례 제정 입법예고", org: "성동구", method: "입법예고 공고 확인",
     at: "2026-12-17 입법예고 (의견 2027-01-06까지)", usedFor: "성동구 「조례 제정 예고 중」 판정", seoulOpenData: false },
+  { id: "daldbit", name: "서울 달빛야장 1기 6곳 (상권 위치)", org: "서울특별시 (보도자료)", method: "보도자료·상권 자료로 거리 구간을 그림",
+    at: "2026-09 선정 발표 기준", usedFor: "지도의 달빛야장 6곳 표시 — 위치는 대략, 구역 경계 아님", seoulOpenData: false,
+    url: "https://www.seoul.go.kr/news/news_report.do?nttNo=468362" },
   { id: "vworld_base", name: "브이월드 배경지도 (일반·항공사진)", org: "국토교통부 (브이월드)", method: "WMTS — 지도 볼 때 받음",
     at: "실시간", usedFor: "바탕지도", seoulOpenData: false },
 ];

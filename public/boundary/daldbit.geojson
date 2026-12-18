@@ -1,0 +1,150 @@
+{
+ "type": "FeatureCollection",
+ "_note": "임시 좌표(개발용) — 기획 T-75 GeoJSON 으로 교체할 것",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      127.0688,
+      37.5408
+     ],
+     [
+      127.0712,
+      37.5424
+     ]
+    ]
+   },
+   "properties": {
+    "name": "건대맛의거리",
+    "gu": "광진구",
+    "desc": "임시 좌표(개발용)",
+    "src": "https://www.seoul.go.kr/news/news_report.do?nttNo=468362",
+    "srcName": "서울시 보도자료 (1기 달빛야장 선정)",
+    "cert": "추정"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      127.087,
+      37.5958
+     ],
+     [
+      127.0895,
+      37.5968
+     ]
+    ]
+   },
+   "properties": {
+    "name": "상봉먹자골목",
+    "gu": "중랑구",
+    "desc": "임시 좌표(개발용)",
+    "src": "https://www.seoul.go.kr/news/news_report.do?nttNo=468362",
+    "srcName": "서울시 보도자료 (1기 달빛야장 선정)",
+    "cert": "추정"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      127.0475,
+      37.6535
+     ],
+     [
+      127.049,
+      37.652
+     ]
+    ]
+   },
+   "properties": {
+    "name": "창동역 상점가",
+    "gu": "도봉구",
+    "desc": "임시 좌표(개발용)",
+    "src": "https://www.seoul.go.kr/news/news_report.do?nttNo=468362",
+    "srcName": "서울시 보도자료 (1기 달빛야장 선정)",
+    "cert": "추정"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      126.98,
+      37.479
+     ],
+     [
+      126.9785,
+      37.481
+     ]
+    ]
+   },
+   "properties": {
+    "name": "사당1동 먹자골목",
+    "gu": "동작구",
+    "desc": "임시 좌표(개발용)",
+    "src": "https://www.seoul.go.kr/news/news_report.do?nttNo=468362",
+    "srcName": "서울시 보도자료 (1기 달빛야장 선정)",
+    "cert": "추정"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      126.981,
+      37.476
+     ],
+     [
+      126.9835,
+      37.4745
+     ]
+    ]
+   },
+   "properties": {
+    "name": "사당오락 달빛야장",
+    "gu": "관악구",
+    "desc": "임시 좌표(개발용)",
+    "src": "https://www.seoul.go.kr/news/news_report.do?nttNo=468362",
+    "srcName": "서울시 보도자료 (1기 달빛야장 선정)",
+    "cert": "추정"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      127.0225,
+      37.5195
+     ],
+     [
+      127.0232,
+      37.5225
+     ]
+    ]
+   },
+   "properties": {
+    "name": "신사 세로수길",
+    "gu": "강남구",
+    "desc": "임시 좌표(개발용)",
+    "src": "https://www.seoul.go.kr/news/news_report.do?nttNo=468362",
+    "srcName": "서울시 보도자료 (1기 달빛야장 선정)",
+    "cert": "추정"
+   }
+  }
+ ]
+}

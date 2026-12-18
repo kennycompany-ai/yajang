@@ -25,6 +25,19 @@ function guestLine(st: SeoulStatus) {
   if (st === "unknown") return "바깥 자리 시간 규칙 확인 중";
   return "조례상 바깥 자리 시간 제한 없는 곳";
 }
+const DAL_COLOR = "#7a3fa3";
+const DAL_MAX = 15;
+const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+/** 선·면의 대표점 — 선은 가운데 꼭짓점, 면은 첫 고리 평균 */
+function midOf(g: GeoJSON.Geometry): [number, number] {
+  const line = g.type === "LineString" ? g.coordinates : g.type === "MultiLineString" ? g.coordinates[0] : g.type === "Polygon" ? g.coordinates[0] : g.type === "MultiPolygon" ? g.coordinates[0][0] : g.type === "Point" ? [g.coordinates] : [];
+  if (!line.length) return [126.978, 37.566];
+  if (g.type === "Polygon" || g.type === "MultiPolygon") {
+    const n = line.length; return [line.reduce((a, c) => a + c[0], 0) / n, line.reduce((a, c) => a + c[1], 0) / n];
+  }
+  if (line.length === 2) return [(line[0][0] + line[1][0]) / 2, (line[0][1] + line[1][1]) / 2];
+  const c = line[Math.floor(line.length / 2)]; return [c[0], c[1]];
+}
 const ROAD_NOTE = "가게 앞 구간이 아니며, 길에 자리를 놓으려면 구청 도로점용 허가 필요";
 const BASE_LABEL: Record<Basemap, string> = { vworld: "일반지도", satellite: "항공사진", own: "공공데이터 지도" };
 // 자체 지도에서만 보이는 바탕 레이어 — 브이월드 위에서는 숨긴다
@@ -109,6 +122,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const [top, setTop] = useState(50);
   const [ready, setReady] = useState(false);
   const [zoom, setZoom] = useState(16.5);
+  const [dalOn, setDalOn] = useState(true);
   const [stats, setStats] = useState<Stats | null>(null);
   const pending = useRef<string | null>(initialId ?? null);
   const detail = useRef(new Set(detailIds));
@@ -151,6 +165,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         f.properties.t = o?.type ?? "none";
         f.properties.txt = `${f.properties.name}\n${ORD_TYPE[o?.type ?? "none"].label}\n음식점 ${n.toLocaleString()}곳`;
       }
+      // 서울 달빛야장 1기 — 상권 거리 구간(선·면) + 이름 점. 데이터 = public/boundary/daldbit.geojson (기획 T-75)
+      const dal = await fetch("/boundary/daldbit.geojson").then((r) => r.json()).catch(() => ({ type: "FeatureCollection", features: [] }));
+      const dalPt = { type: "FeatureCollection", features: (dal.features as GeoJSON.Feature[]).map((f) => ({ type: "Feature", properties: f.properties, geometry: { type: "Point", coordinates: midOf(f.geometry) } })) };
       const guTypeExpr = ["match", ["get", "code"], ...Object.entries(st.ordinances).flatMap(([c, o]) => [c, ORD_TYPE[o.type].color]), ORD_TYPE.none.color] as unknown as ML.ExpressionSpecification;
 
       const m = new maplibregl.Map({
@@ -176,6 +193,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             stations: { type: "geojson", data: `${origin}/boundary/stations.geojson` },
             // 옆 가게 비교 — 두 가게를 잇는 거리선
             cmpline: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+            dal: { type: "geojson", data: dal },
+            dalpt: { type: "geojson", data: dalPt as GeoJSON.FeatureCollection },
             // 브이월드 배경지도 (국토교통부 WMTS) — 키가 있을 때만
             ...(vworldKey ? {
               "v-base": { type: "raster", tiles: [VW(vworldKey, "Base", "png")], tileSize: 256, minzoom: 6, maxzoom: 19, attribution: "배경지도 © 국토교통부 브이월드" },
@@ -244,6 +263,14 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             { id: "shop-name", type: "symbol", source: "base", "source-layer": "shops", minzoom: 17.5,
               layout: { "text-field": ["get", "n"], "text-font": ["sans"], "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top", "text-optional": true },
               paint: { "text-color": "#222", "text-halo-color": "#fff", "text-halo-width": 1.5 } },
+            // 달빛야장 — 가게 확대 단계(줌 15+)에서는 숨긴다 (가게가 「구역 안」으로 읽히지 않게)
+            { id: "dal-fill", type: "fill", source: "dal", maxzoom: DAL_MAX, filter: ["==", ["geometry-type"], "Polygon"],
+              paint: { "fill-color": DAL_COLOR, "fill-opacity": 0.18 } },
+            { id: "dal-line", type: "line", source: "dal", maxzoom: DAL_MAX,
+              layout: { "line-cap": "round", "line-join": "round" },
+              paint: { "line-color": DAL_COLOR, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 3, 14, 7], "line-opacity": 0.9 } },
+            { id: "dal-dot", type: "circle", source: "dalpt", maxzoom: DAL_MAX,
+              paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 5, 14, 7], "circle-color": DAL_COLOR, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } },
             { id: "station-dot", type: "circle", source: "stations", minzoom: 10.5,
               filter: [">=", ["get", "n"], ["step", ["zoom"], 2, 12, 1]],
               paint: {
@@ -269,6 +296,11 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               layout: { "text-field": ["step", ["zoom"], ["get", "name"], 11, ["get", "txt"]], "text-font": ["sans"],
                 "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 12.5, 15], "text-line-height": 1.3 },
               paint: { "text-color": "#2f2b25", "text-halo-color": "#fff", "text-halo-width": 2 } },
+            { id: "dal-name", type: "symbol", source: "dalpt", maxzoom: DAL_MAX,
+              layout: { "text-field": ["case", ["==", ["get", "cert"], "추정"], ["concat", ["get", "name"], "\n(위치 추정)"], ["get", "name"]],
+                "text-font": ["sans"], "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 14, 13], "text-offset": [0, 0.9], "text-anchor": "top",
+                "text-allow-overlap": false, "symbol-sort-key": 0 },
+              paint: { "text-color": DAL_COLOR, "text-halo-color": "#fff", "text-halo-width": 2 } },
             // 맨 위 글자 = 자리 우선: 거리 → 고른 가게 이름 (다른 가게 이름은 겹치면 숨는다)
             { id: "cmp-label", type: "symbol", source: "cmpline",
               layout: { "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["sans"], "text-size": 16,
@@ -298,6 +330,22 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         stPop.setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
           .setHTML(`<b>${pr.name}</b>${Number(pr.n) > 1 ? ` <span class="muted">환승 ${pr.n}개 노선</span>` : ""}<div class="chips">${chips}</div>`).addTo(m);
       });
+      const dalPop = new maplibregl.Popup({ closeButton: true, className: "bm-st", offset: 10, maxWidth: "280px" });
+      for (const id of ["dal-dot", "dal-line", "dal-name", "dal-fill"]) {
+        m.on("click", id, (e) => {
+          const f = e.features?.[0];
+          if (!f || e.defaultPrevented) return;
+          e.preventDefault();
+          const pr = f.properties as Record<string, string>;
+          dalPop.setLngLat(e.lngLat).setHTML(
+            `<b>${esc(pr.name)}</b> <span class="muted">${esc(pr.gu)}</span>` +
+            `<div class="dal-k">서울 달빛야장 1기${pr.cert === "추정" ? " · 위치 추정" : ""}</div>` +
+            (pr.desc ? `<div>${esc(pr.desc)}</div>` : "") +
+            (pr.src ? `<div><a href="${esc(pr.src)}" target="_blank" rel="noopener noreferrer">${esc(pr.srcName || "출처")}</a></div>` : "") +
+            `<div class="muted">상권 위치 표시 — 바깥 자리 규칙은 가게별 확인서·구청에서 확인</div>`).addTo(m);
+        });
+        m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; });
+      }
       // 가게 점은 작아서 정확히 찍기 어렵다 → 누른 곳 주변(PC 12px·터치 22px)에서 가장 가까운 가게를 고른다
       const nearestShop = (pt: ML.Point, r: number): ML.MapGeoJSONFeature | undefined => {
         if (m.getZoom() < SHOW_SHOPS) return undefined;
@@ -387,6 +435,13 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     m.setPaintProperty("parcel-fill", "fill-opacity", ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, SHOW_SHOPS + 0.7, own ? 0.85 : base === "satellite" ? 0.25 : 0.35]);
     m.setPaintProperty("parcel-line", "line-color", base === "satellite" ? "#ffffff" : "#3a3833");
   }, [base, ready, vworldKey]);
+
+  // 달빛야장 켜기/끄기
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    for (const id of ["dal-fill", "dal-line", "dal-dot", "dal-name"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", dalOn ? "visible" : "none");
+  }, [dalOn, ready]);
 
   // 선택한 가게의 땅(검은 선)·맞닿은 도로(파란 점선) 강조 — 필지 번호로 바탕 타일에서 바로 찾는다
   useEffect(() => {
@@ -518,6 +573,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         )}
         <div className="bm-tools">
           <button type="button" onClick={showAll}>서울 전체 보기</button>
+          <label className="bm-dal" title={zoom >= DAL_MAX ? "지도를 줄이면 보입니다" : undefined}>
+            <input type="checkbox" checked={dalOn} onChange={(e) => setDalOn(e.target.checked)} />
+            <i aria-hidden="true" />달빛야장 6곳{dalOn && zoom >= DAL_MAX ? <span className="hint"> · 줄이면 보임</span> : null}
+          </label>
           <a href="/sources">데이터 출처</a>
         </div>
       </div>
