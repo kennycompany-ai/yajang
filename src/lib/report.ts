@@ -1,6 +1,7 @@
 // 기본 보고서(/shop/[id]/report)·체크 저장·구청 신고 전환 현황의 단일 출처 (5.4판 §3·§4-3·§4-4, T-161)
 import minwon from "@/data/minwon.json";
 import type { Shop } from "@/lib/shops";
+import { frontOf, layout, toUV } from "@/lib/roadfront";
 
 export const KINDS = ["yes_filed", "yes_unfiled", "no", "start", "end"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -123,3 +124,18 @@ export const TODAY_Q = {
     { k: "dk", label: "모르겠어요", next: "괜찮아요 — 14일 뒤에 다시 물어볼게요" },
   ],
 } as const;
+
+/** 요약 ③ — 가게 앞 예시 배치 테이블 수 (RoadFront 기본값과 같은 계산: 가로 6m · 테이블 1.2×0.7 · 통로 0.91 · 2인) */
+const tablesCache = new Map<string, number | null>();
+export function exampleTables(s: Shop): number | null {
+  if (!tablesCache.has(s.id)) {
+    const f = frontOf(s.lon, s.lat);
+    let n: number | null = null;
+    if (f) {
+      const lay = layout({ W: f.width.med, L: 6, a: 1.2, b: 0.7, g: 0.91, seats: 2, share: true }, f.hydrants.map((h) => toUV(f, h)));
+      n = lay.tables.filter((t) => t.ok).length;
+    }
+    tablesCache.set(s.id, n);
+  }
+  return tablesCache.get(s.id)!;
+}
