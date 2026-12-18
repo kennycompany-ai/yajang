@@ -245,7 +245,12 @@ function Timeline({ hist, fcst, pop: popN, ahead, nowMin, stop }: { hist: Hist[]
         const maxV = all.length ? Math.max(...all.map((p) => p.mid)) : 0;
         const stepV = maxV > 0 ? niceStep(maxV / 3) : 0;
         const topV = stepV ? Math.ceil((maxV * 1.08) / stepV) * stepV : 1;
-        const y = (v: number) => T + ph - (v / topV) * ph * 0.86;
+        // 강수확률 막대는 맨 아래 띠에 따로 두고, 인파 선은 그 위에만 그린다 (숫자·선 겹침 방지)
+        const band = pop.some((p) => (p.pop ?? 0) > 0) ? Math.min(Math.max(ph * 0.28, 30), 56) : 0;
+        const cph = ph - band;
+        const y = (v: number) => T + cph - (v / topV) * cph * 0.86;
+        const gap = (W - L - R) / (H1 - H0); // 한 시간 칸 너비(px)
+        const every = gap < 40 ? 2 : 1; // 좁으면 시각·% 글자를 두 시간마다
         const ticks = stepV ? Array.from({ length: Math.floor(topV / stepV) + 1 }, (_, i) => i * stepV) : [];
         const line = (ps: { h: number; mid: number }[]) => ps.map((p, i) => `${i ? "L" : "M"}${x(p.h).toFixed(1)},${y(p.mid).toFixed(1)}`).join("");
         const lastReal = real[real.length - 1];
@@ -261,9 +266,10 @@ function Timeline({ hist, fcst, pop: popN, ahead, nowMin, stop }: { hist: Hist[]
                 {t > 0 && <text x={L - 8} y={y(t) + 4} textAnchor="end" className={s.ax}>{t >= 10000 ? `${(t / 10000).toFixed(t % 10000 ? 1 : 0)}만` : num(t)}</text>}
               </g>
             ))}
+            {band > 0 && <line x1={L} x2={W - R} y1={T + ph} y2={T + ph} className={s.grid} />}
             {pop.filter((p) => p.pop != null && p.pop > 0 && p.t >= H0 && p.t <= H1).map((p) => {
-              const bh = ((p.pop ?? 0) / 100) * ph * 0.35;
-              return <g key={p.t}><rect x={x(p.t) - bw / 2} y={T + ph - bh} width={bw} height={bh} className={s.popBar}><title>{p.t % 24}시 강수확률 {p.pop}%</title></rect><text x={x(p.t)} y={T + ph - bh - 4} textAnchor="middle" className={s.popT}>{p.pop}%</text></g>;
+              const bh = ((p.pop ?? 0) / 100) * (band - 16);
+              return <g key={p.t}><rect x={x(p.t) - bw / 2} y={T + ph - bh} width={bw} height={bh} className={s.popBar}><title>{p.t % 24}시 강수확률 {p.pop}%</title></rect>{(p.t - H0) % every === 0 && <text x={x(p.t)} y={T + ph - bh - 4} textAnchor="middle" className={s.popT}>{p.pop}%</text>}</g>;
             })}
             {sX != null && <><line x1={x(sX)} x2={x(sX)} y1={T} y2={T + ph} className={s.stopLine} /><text x={x(sX) + 6} y={T + 12} className={s.stopT}>{sH}시 금지</text></>}
             {fcLine.length > 1 && <path d={line(fcLine)} className={s.fcLine} />}
@@ -271,7 +277,7 @@ function Timeline({ hist, fcst, pop: popN, ahead, nowMin, stop }: { hist: Hist[]
             {real.length > 1 && <path d={line(real)} className={s.realLine} />}
             {real.map((p, i) => <circle key={`r${i}`} cx={x(p.h)} cy={y(p.mid)} r={real.length > 1 ? 3 : 5} className={s.realDot} />)}
             {nowH >= H0 && nowH <= H1 && <><line x1={x(nowH)} x2={x(nowH)} y1={T} y2={T + ph} className={s.nowLine} /><text x={x(nowH)} y={Hh - 6} textAnchor="middle" className={s.axNow}>지금</text></>}
-            {Array.from({ length: H1 - H0 + 1 }, (_, i) => H0 + i).filter((h) => !(nowH >= H0 && Math.abs(h - nowH) < 0.4)).map((h) => (
+            {Array.from({ length: H1 - H0 + 1 }, (_, i) => H0 + i).filter((h) => (h - H0) % every === 0 && !(nowH >= H0 && Math.abs(h - nowH) < (every === 2 ? 0.9 : 0.4))).map((h) => (
               <text key={h} x={x(h)} y={Hh - 6} textAnchor="middle" className={s.ax}>{h % 24}시</text>
             ))}
             {!all.length && <text x={(L + W) / 2} y={T + ph / 2} textAnchor="middle" className={s.ax}>인파 예측 준비 중</text>}
