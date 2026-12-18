@@ -5,6 +5,7 @@
 // 축소: 25개 구를 옥외영업 조례 유형 색으로 / 확대(13~): 서울 전체 일반·휴게음식점 점.
 import OwnerVerdict from "./OwnerVerdict";
 import SampleNotice from "./SampleNotice";
+import TwoSteps from "./TwoSteps";
 import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
 import { useShops } from "@/lib/use-owner-store";
 import { ActionBar, More, OwnerFoot, OwnerPage } from "./owner";
@@ -620,9 +621,10 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       {notice && <button className="bm-notice" onClick={() => setNotice("")}>{notice}</button>}
 
       <div className={`bm-title${sel ? " has-sel" : ""}`}>
+        <TwoSteps now={sel ? 2 : 1} compact={!!sel} />
         <div className="bm-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" strokeLinecap="square" /></svg>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="서울 음식점·카페 이름이나 주소 찾기" aria-label="가게 찾기" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="우리 가게 이름(상호명) 넣기" aria-label="① 상호명 검색" />
           {hits.length > 0 && (
             <div className="bm-hits">
               {hits.map((s) => (
@@ -817,9 +819,9 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               <OwnerPage><OwnerFoot /></OwnerPage>
               {detail.current.has(sel.id) && !SAMPLE_BY_ID.has(sel.id) && (
                 <ActionBar sticky
-                  primary={{ label: "가게 밖 영업 할래요 → 할 일 보기", href: `/shop/${encodeURIComponent(sel.id)}/ask` }}
-                  secondary={{ label: "안 할래요", href: `/shop/${encodeURIComponent(sel.id)}/go?kind=no` }} />
+                  primary={{ label: "② 야장 신청", href: `/shop/${encodeURIComponent(sel.id)}/ask` }} />
               )}
+              {detail.current.has(sel.id) && !SAMPLE_BY_ID.has(sel.id) && <p className="yj-no-link"><a href={`/shop/${encodeURIComponent(sel.id)}/go?kind=no`}>야장 안 할래요</a></p>}
             </>
           )}
 

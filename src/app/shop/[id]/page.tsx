@@ -7,6 +7,7 @@ import { ActionBar, ActionButton, CallButton, More, OwnerFoot, OwnerPage, TaskCa
 import { TEL } from "@/lib/contacts";
 import OwnerClear from "@/components/OwnerClear";
 import SampleNotice from "@/components/SampleNotice";
+import TwoSteps from "@/components/TwoSteps";
 import { SAMPLE_BY_ID } from "@/lib/samples";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
 import { byId, data, mapPoints, shops, verdict } from "@/lib/shops";
@@ -42,9 +43,10 @@ export default async function ShopPage({
       <OwnerPage>
         <h1 className="owner-name">{s.name}</h1>
         <p className="owner-addr">{s.addr}</p>
+        <TwoSteps now={2} />
         <SampleNotice shopId={s.id} />
-        <OwnerVerdict id={s.id} kind={kind} />
-        {done === "no" && <p className="owner-done">✓ 「가게 밖 영업 안 할래요」로 기록했어요.</p>}
+        <OwnerVerdict id={s.id} kind={kind} steps={false} />
+        {done === "no" && <p className="owner-done">✓ 「야장 안 할래요」로 기록했어요.</p>}
 
         <TaskCard icon="table" title={W != null ? <>가게 앞 길 폭 약 {Math.round(W * 10) / 10}m → 참고 도면 받기</> : <>가게 앞을 줄자로 재서 배치도 그리기</>}>
           <ActionButton a={{ label: "가게 앞 참고 도면 보기", href: `/shop/${enc}/plan`, icon: "print" }} />
@@ -97,8 +99,8 @@ export default async function ShopPage({
         <OwnerFoot>참고용이에요. 최종 결정은 구청이 해요.</OwnerFoot>
         <OwnerClear />
         {!SAMPLE_BY_ID.has(s.id) && <ActionBar
-          primary={{ label: "가게 밖 영업 할래요 → 할 일 보기", href: `/shop/${enc}/ask` }}
-          secondary={{ label: "안 할래요", href: `/shop/${enc}/go?kind=no` }} />}
+          primary={{ label: "② 야장 신청", href: `/shop/${enc}/ask` }} />}
+        {!SAMPLE_BY_ID.has(s.id) && <p className="yj-no-link"><a href={`/shop/${enc}/go?kind=no`}>야장 안 할래요</a></p>}
       </OwnerPage>
     </main>
   );
