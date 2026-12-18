@@ -33,8 +33,8 @@ export function StepMeter({ steps, on, name }: { steps: Step[]; on: number; name
 }
 
 /* ───────── 오늘 밤 타임라인 17~24시 ───────── */
-export function NightTimeline({ line, stop, alert }: { line: NightRow[]; stop: string | null; alert: string | null }) {
-  const W = 340, L = 30, R = 14;
+export function NightTimeline({ line, stop, alert, w = 340 }: { line: NightRow[]; stop: string | null; alert: string | null; w?: number }) {
+  const W = w, L = 30, R = 14;
   const hours = [17, 18, 19, 20, 21, 22, 23, 24];
   const step = (W - L - R) / 7;
   const x = (h: number) => L + (h - 17) * step;

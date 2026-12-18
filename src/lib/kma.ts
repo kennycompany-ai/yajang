@@ -40,7 +40,7 @@ export function baseOf(now = new Date()): { date: string; time: string } {
 }
 
 export type NightRow = { t: string; tmp: number | null; pty: number; pop: number | null; wsd: number | null; pcp: string };
-export type Night = { date: string; base: string; nx: number; ny: number; rows: NightRow[]; line: NightRow[]; level: "좋음" | "보통" | "권하지 않음"; reason: string };
+export type Night = { date: string; base: string; issued: string; nx: number; ny: number; rows: NightRow[]; line: NightRow[]; level: "좋음" | "보통" | "권하지 않음"; reason: string };
 
 const PTY: Record<number, string> = { 1: "비", 2: "비·눈", 3: "눈", 4: "소나기" };
 
@@ -85,7 +85,7 @@ export async function tonightWeather(lat: number, lon: number, now = new Date())
     }
     const judged = rows.filter((r) => r.t >= "18" && r.t <= "23");
     if (!judged.length) return null;
-    return { date: today, base: `${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00 발표`, nx, ny, rows: judged, line: rows, ...judge(judged) };
+    return { date: today, base: `${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00 발표`, issued: `${b.date.slice(0, 4)}-${b.date.slice(4, 6)}-${b.date.slice(6)} ${b.time.slice(0, 2)}:00`, nx, ny, rows: judged, line: rows, ...judge(judged) };
   } catch {
     return null;
   }

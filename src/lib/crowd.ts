@@ -33,6 +33,9 @@ export type Place = { code: string; name: string; lat: number; lon: number; trda
 /** slots 6칸의 이름 (상권분석서비스 시간대 구간) */
 export const SLOT_NAMES = ["00~06", "06~11", "11~14", "14~17", "17~21", "21~24"];
 export const PLACES: Place[] = placeData.places;
+/** 같은 분기 서울 상권 21~24시 외식 비중 중앙값(%) — json 을 만들 때 외식 매출이 있는 상권 전체로 계산 */
+export const SEOUL_NIGHT_MEDIAN: number = placeData.seoulMedian;
+export const PLACE_QUARTER: string = placeData.quarter;
 export const kNightOf = (p: Place) => (p.trdarKm <= TRDAR_MAX_KM ? p.night / NIGHT_MEDIAN : null);
 
 const POS: Record<string, number> = { 한산한: 0.15, 여유: 0.15, 보통: 0.45, 바쁜: 0.75, "약간 붐빔": 0.75, 분주한: 0.95, 붐빔: 0.95 };
