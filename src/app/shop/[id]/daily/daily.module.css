@@ -220,8 +220,7 @@
 @media print {
   .page { padding: 0; max-width: none; }
   .doc { border: 0; max-width: none; font-size: 10pt; --t1: 17pt; --t2: 10pt; --t3: 8pt; }
-  .sheet { break-after: page; min-height: 0; }
-  .sheet:last-of-type { break-after: auto; }
+  .sheet[data-sheet="1"] { break-after: page; }
   .sheet + .sheet { border-top: 0; }
   .head { padding: 0 0 8px; }
   .band { margin: 0 0 8px; padding: 4px 8px; }
