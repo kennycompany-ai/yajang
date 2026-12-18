@@ -96,7 +96,16 @@ export type Front = {
 };
 
 /** 가게 경위도 → 가게 앞 도로. 범위 밖이거나 근처(40m)에 도시계획 도로가 없으면 null */
+// 계산 결과 메모 (T-204) — 도로 도형 전체를 훑는 계산이라 곳당 0.6~0.8초. 같은 좌표는 한 번만
+const FRONT_MEMO = new Map<string, Front | null>();
 export function frontOf(lon: number, lat: number): Front | null {
+  const key = `${lon.toFixed(7)},${lat.toFixed(7)}`;
+  if (FRONT_MEMO.has(key)) return FRONT_MEMO.get(key)!;
+  const r = frontOfRaw(lon, lat);
+  FRONT_MEMO.set(key, r);
+  return r;
+}
+function frontOfRaw(lon: number, lat: number): Front | null {
   const L = toLocal(lon, lat);
   const fs: Feat[] = [];
   for (const f of DATA.roads) {
