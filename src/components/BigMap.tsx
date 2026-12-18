@@ -25,6 +25,7 @@ function guestLine(st: SeoulStatus) {
   if (st === "unknown") return "바깥 자리 시간 규칙 확인 중";
   return "조례상 바깥 자리 시간 제한 없는 곳";
 }
+const ROAD_NOTE = "가게 앞 구간이 아니며, 길에 자리를 놓으려면 구청 도로점용 허가 필요";
 const BASE_LABEL: Record<Basemap, string> = { vworld: "일반지도", satellite: "항공사진", own: "공공데이터 지도" };
 // 자체 지도에서만 보이는 바탕 레이어 — 브이월드 위에서는 숨긴다
 const OWN_ONLY = ["bg", "seoul-fill", "green", "water", "bldg", "road-line", "road-name", "bldg-name", "station-dot", "station-name"];
@@ -486,6 +487,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             onClick={() => { setNotice(""); setBase(b); }}>{BASE_LABEL[b]}</button>
         ))}
       </div>
+      {sel && !cmp && roads.length > 0 && <p className="bm-roadnote" role="note"><span className="bm-key road" />파란 점선 = 맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
       {notice && <button className="bm-notice" onClick={() => setNotice("")}>{notice}</button>}
 
       <div className={`bm-title${sel ? " has-sel" : ""}`}>
@@ -535,7 +537,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               ))}
               <div className="bm-lh">선택한 가게</div>
               <div className="r"><span className="bm-key own" />가게 땅</div>
-              <div className="r"><span className="bm-key road" />맞닿은 도로</div>
+              <div className="r"><span className="bm-key road" />맞닿은 도로 필지(땅 경계)</div>
+              <div className="r sub">{ROAD_NOTE}</div>
             </>
           ) : (
             <>
@@ -580,6 +583,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             </p>
             <h2 className="bm-name">{sel.n}</h2>
             <p className="bm-basis">{role === "guest" ? "바깥 자리를 실제로 운영하는지는 가게마다 다릅니다." : v.basis}</p>
+            {roads.length > 0 && <p className="bm-roadnote-m"><span className="bm-key road" />파란 점선 = 맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
             {role !== "guest" && partnerId && <div className="bm-act"><button onClick={compare}>{cmpDist ? `${cmpDist}m ` : ""}옆 가게와 비교</button></div>}
           </div>
 
@@ -622,6 +626,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
                         <dt><span className="bm-key own" />가게 땅</dt><dd>{sel.j} · {sel.jm} · {sel.o}</dd>
                         {roads.map((r) => (<Fragment key={r.p}><dt><span className="bm-key road" />앞 도로</dt><dd>{r.j} · {r.o}</dd></Fragment>))}
                       </dl>
+                      {roads.length > 0 && <span className="sub">앞 도로 = 맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</span>}
                       <span className="sub">준비 서류 후보: 가게 땅에 놓으면 그 땅을 쓸 권한(임대차·사용 승낙 등) / 도로에 놓으면 구청 도로점용 허가</span>
                     </td>
                   </tr>
@@ -652,6 +657,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               {roads.length === 0 ? <p className="muted">1m 안에 맞닿은 도로 필지 없음</p> : (
                 <table className="bm-tbl"><tbody>{roads.map((r) => (<tr key={r.p}><th scope="row">{r.j}</th><td>{r.o}</td></tr>))}</tbody></table>
               )}
+              {roads.length > 0 && <p className="muted">맞닿은 도로 필지(땅 경계) — {ROAD_NOTE}</p>}
               {sel.nt && <p className="bm-note">{sel.nt} — 확인 필요</p>}
               <div className="bm-act" style={{ marginTop: 16 }}><a className="btn" href="/gu">구청 화면 (상권 목록·체크인)</a></div>
             </>
