@@ -401,7 +401,8 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 /* 문서확인번호 (T-159 §8) */
 .dc { margin: 18px 0 8px; padding: 14px 16px; border: 2px solid var(--ink); background: #fff; }
 .dc-l { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink-2); }
-.dc-code { margin: 2px 0 6px; font-size: 26px; font-weight: 900; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; word-break: keep-all; white-space: nowrap; }
+.dc-code { margin: 2px 0 6px; font-size: clamp(20px, 6.4vw, 26px); font-weight: 900; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dc-h { overflow-wrap: anywhere; }
 .dc-h { margin: 4px 0 0; font-size: 16px; line-height: 1.55; word-break: keep-all; }
 .dc-print { display: none; }
 @media print {

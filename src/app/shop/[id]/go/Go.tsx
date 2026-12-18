@@ -5,7 +5,7 @@ import { answer, type AnswerKind } from "@/lib/owner-store";
 
 /** yes_* → 내 보고서, no → 가게 화면 */
 export const nextOf = (shopId: string, kind: AnswerKind) =>
-  kind === "no" ? `/shop/${encodeURIComponent(shopId)}?done=no` : `/shop/${encodeURIComponent(shopId)}/report`;
+  kind === "no" ? `/shop/${encodeURIComponent(shopId)}?done=no` : `/shop/${encodeURIComponent(shopId)}/profile?from=ask`;
 
 export default function Go({ shopId, kind }: { shopId: string; kind: AnswerKind }) {
   const router = useRouter();
