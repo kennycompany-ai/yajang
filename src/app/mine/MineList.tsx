@@ -11,9 +11,9 @@ import s from "./mine.module.css";
 export type Brief = [string, string?, string?];
 
 const STATE = {
-  yes_filed: { level: "ok", text: "바깥 신고 했어요" },
-  yes_unfiled: { level: "ask", text: "신고 전" },
-  no: { level: "ask", text: "야장 안 해요" },
+  yes_filed: { level: "ok", text: "야장 해요 · 신고 완료" },
+  yes_unfiled: { level: "ask", text: "야장 해요 · 신고 전" },
+  no: { level: "ask", text: "야장 해요 꺼짐" },
 } as const;
 
 function alarmLine(rec: ShopRecord, b: Brief): string {
@@ -46,7 +46,7 @@ export default function MineList({ briefs }: { briefs: Record<string, Brief> }) 
               <li key={shopId} className={s.card} data-shop={shopId}>
                 <h2 className={s.name}>{b[0]}</h2>
                 <p className={s.state} data-level={k ? STATE[k].level : "ask"} data-testid="mine-state">
-                  <Icon name={k ? STATE[k].level : "ask"} />{k ? STATE[k].text : "야장 여부 고르기"}
+                  <Icon name={k ? STATE[k].level : "ask"} />{k ? STATE[k].text : "야장 해요 꺼짐"}
                 </p>
                 {k && k !== "no" && (
                   <p className={s.alarm} data-testid="mine-alarm"><Icon name="clock" />{k === "yes_filed" ? alarmLine(rec, b) : "신고를 마치면 알림을 켤 수 있어요"}</p>

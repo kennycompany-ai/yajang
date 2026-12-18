@@ -515,6 +515,9 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .sm-grip { display: none; }
 .sm-body { flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; outline: none; }
 .sm-body .wrap { max-width: none; }
+/* 골목 레이더(화면 전체 고정 대시보드)를 모달 안에서 열면 창 머리(닫기)를 덮지 않게 본문 칸 안에 둔다 */
+.sm-body:has([class*="__board"]) { position: relative; overflow: hidden; }
+.sm-body [class*="__board"] { position: absolute !important; inset: 0 !important; z-index: auto !important; height: 100% !important; }
 /* 창 안 아래 고정 버튼 = 창 폭 그대로 창 바닥에 */
 .sm-dialog [data-testid="action-bar"] { left: 0 !important; right: 0 !important; width: auto !important; transform: none !important; border-left: 0 !important; border-right: 0 !important; }
 @media (max-width: 640px) {
@@ -705,3 +708,19 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .two-steps li.ts-go button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 12px; cursor: pointer; font: inherit; }
 .two-steps li.ts-go button:focus-visible { outline: 3px solid var(--seal); outline-offset: -3px; }
 .two-steps .ts-hint { color: var(--seal); font-weight: 800; }
+/* T-223: 모달 안 신청 이전/다음 줄도 창 폭 그대로 창 바닥에 */
+.sm-dialog [data-testid="apply-nav"] { left: 0 !important; right: 0 !important; width: auto !important; transform: none !important; border-left: 0 !important; border-right: 0 !important; }
+.mk.st.zone.apply { background: rgba(176,120,0,.28); border-color: #b07800; }
+.s3-btn.map { width: 100%; border: 2px solid #b07800; background: #fdf6e6; color: #5c3d00; cursor: pointer; font: inherit; font-size: 18px; font-weight: 900; }
+/* 「야장 해요」 (Kenny 지시) */
+.gate-on { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.yj-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 2px solid #b07800; background: #fff; color: #5c3d00; font: inherit; font-size: 18px; font-weight: 900; cursor: pointer; }
+.yj-toggle.on { background: #fdf6e6; }
+.yj-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #b07800; background: #fff; }
+.yj-toggle.on .yj-dot { background: #b07800; }
+.yj-state { margin: 0; padding: 10px 12px; font-size: 17px; font-weight: 900; text-align: center; }
+.yj-state.filed { color: #186158; background: #e9f5f2; border: 2px solid #2a9d8f; }
+.bm-panel .yj-toggle, .bm-panel .yj-toggle.on, .yj-toggle:hover { color: #5c3d00 !important; opacity: 1 !important; }
+.yj-toggle:hover { background: #fdf6e6; }
+.yj-toggle.filed, .bm-panel .yj-toggle.filed { color: #186158 !important; background: #e9f5f2; border-color: #2a9d8f; }
+.yj-toggle.filed .yj-dot { background: #2a9d8f; border-radius: 2px; }

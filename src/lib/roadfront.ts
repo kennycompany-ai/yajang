@@ -263,7 +263,16 @@ export const toUV = (f: Front, p: Pt): Pt => [dot(sub(p, f.q), f.t), dot(sub(p, 
 export const fromUV = (f: Front, u: number, v: number): Pt => add(add(f.q, f.t, u), f.n, v);
 
 /** 신고한 바깥 구역(그림용, T-182) — 가게 앞 도로 경계에서 도로 쪽으로 area ㎡ 사각형. 경위도 링 */
-export function outdoorZone(lon: number, lat: number, area: number): [number, number][] | null {
+/** 바깥 구역 길이(가게 앞 경계 방향, m) — 같은 건물 여러 가게를 나란히 놓을 때 쓴다. 못 그리면 null */
+export function zoneLen(lon: number, lat: number, area: number): number | null {
+  const f = frontOf(lon, lat);
+  if (!f || !(area > 0) || !frontCheck(f).ok) return null;
+  const D = Math.max(0.8, Math.min(2, f.width.med - KEEP > 0.8 ? (f.width.med - KEEP) / 2 : 1.2));
+  return Math.min(14, area / D);
+}
+
+/** shift = 가게 앞 경계를 따라 구역 가운데를 옮기는 거리(m) — 같은 건물 가게끼리 겹치지 않게 */
+export function outdoorZone(lon: number, lat: number, area: number, shift = 0): [number, number][] | null {
   const f = frontOf(lon, lat);
   if (!f || !(area > 0) || !frontCheck(f).ok) return null; // T-193 안전장치
   const D = Math.max(0.8, Math.min(2, f.width.med - KEEP > 0.8 ? (f.width.med - KEEP) / 2 : 1.2));
@@ -271,8 +280,29 @@ export function outdoorZone(lon: number, lat: number, area: number): [number, nu
   const mx = 111320 * Math.cos((lat * Math.PI) / 180);
   const ll = (p: Pt): [number, number] => [lon + p[0] / mx, lat + p[1] / M_LAT];
   const P = (u: number, v: number) => ll(add(add(f.q, f.t, u), f.n, v));
-  const r = [P(-Lw / 2, 0), P(Lw / 2, 0), P(Lw / 2, D), P(-Lw / 2, D)];
+  const r = [P(shift - Lw / 2, 0), P(shift + Lw / 2, 0), P(shift + Lw / 2, D), P(shift - Lw / 2, D)];
   return [...r, r[0]];
+}
+
+/** 여러 가게 바깥 구역 — 같은 자리(같은 건물 좌표) 가게는 가게 앞 경계를 따라 나란히(사이 0.5m) 놓아 이중으로 겹쳐 보이지 않게 */
+export function zonesOf(list: { id: string; lon: number; lat: number; area: number }[]): { id: string; area: number; ring: [number, number][] }[] {
+  const groups = new Map<string, typeof list>();
+  for (const x of list) { const k = `${x.lon.toFixed(6)},${x.lat.toFixed(6)}`; groups.set(k, [...(groups.get(k) ?? []), x]); }
+  const out: { id: string; area: number; ring: [number, number][] }[] = [];
+  const GAP = 0.5;
+  for (const g of groups.values()) {
+    const ls = g.map((x) => zoneLen(x.lon, x.lat, x.area));
+    const total = ls.reduce<number>((s, l) => s + (l ?? 0), 0) + GAP * (ls.filter((l) => l != null).length - 1);
+    let at = -total / 2;
+    g.forEach((x, i) => {
+      const l = ls[i];
+      if (l == null) return;
+      const ring = outdoorZone(x.lon, x.lat, x.area, at + l / 2);
+      at += l + GAP;
+      if (ring) out.push({ id: x.id, area: x.area, ring });
+    });
+  }
+  return out;
 }
 
 // ── 가게 앞 도로 판단 안전장치 (T-193) ──

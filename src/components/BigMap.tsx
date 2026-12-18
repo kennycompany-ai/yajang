@@ -9,8 +9,10 @@ import SampleNotice from "./SampleNotice";
 import TwoSteps from "./TwoSteps";
 import SaveShop from "./SaveShop";
 import ChecklistGate from "./ChecklistGate";
-import { SAMPLE_BY_ID, SAMPLE_SHOPS } from "@/lib/samples";
+import { SAMPLE_BY_ID, SAMPLE_SHOPS, yajangState } from "@/lib/samples";
 import { useShops } from "@/lib/use-owner-store";
+import { readApply } from "@/lib/apply-store";
+import { CHANGE_EVENT } from "@/lib/owner-store";
 import { More, OwnerPage } from "./owner";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type * as ML from "maplibre-gl";
@@ -18,6 +20,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { ORD_TYPE, SEOUL_STATUS, sealOf as sealFor, seoulVerdict, type SeoulStatus } from "@/lib/seoul";
 import { baseDisabled, initialBase, type Basemap } from "@/lib/basemap";
 import { areaLine } from "@/lib/area";
+import { dotImage, iconOffsetExpr, slotOffsetPx, spreadSlots, translateExpr, type Slot } from "@/lib/spread";
 import { FORMS, GWANAK, LINKS, TEL, telHref, type Tel } from "@/lib/contacts";
 
 type Role = "owner" | "guest" | "gu";
@@ -164,7 +167,26 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
   const [dalOn, setDalOn] = useState(true);
   const [stats, setStats] = useState<Stats | null>(null);
   const pending = useRef<string | null>(initialId ?? null);
+  // 신청 기록(apply-store) 이 바뀌면 지도 구역을 다시 그린다 (Kenny 지시 — 신청한 구역이 지도에 보이게)
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const on = () => setTick((t) => t + 1);
+    window.addEventListener(CHANGE_EVENT, on);
+    // 신청 화면 「지도에서 내 바깥 구역 보기」 → 그 가게로 이동·선택
+    const onFocus = (e: Event) => {
+      const d = (e as CustomEvent<{ id: string; lon: number; lat: number }>).detail;
+      if (!d) return;
+      pending.current = d.id;
+      mapRef.current?.flyTo({ center: [d.lon, d.lat], zoom: 18.6, duration: 800 });
+    };
+    window.addEventListener("yj-focus", onFocus);
+    try { const f = sessionStorage.getItem("yj.focus"); if (f) { pending.current = f; sessionStorage.removeItem("yj.focus"); } } catch { /* 막힘 */ }
+    return () => { window.removeEventListener(CHANGE_EVENT, on); window.removeEventListener("yj-focus", onFocus); };
+  }, []);
   const detail = useRef(new Set(detailIds));
+  // 같은 건물 좌표 가게는 화면에서 나란히 펼친다 (Kenny 지시 — spread.ts). 실제 좌표는 그대로
+  const slotsRef = useRef<Map<string, Slot>>(new Map());
+  if (!slotsRef.current.size) slotsRef.current = spreadSlots(Object.entries(pts).map(([id, [lon, lat]]) => ({ id, lon, lat })));
 
   const ordOf = (gu: string): Ord => stats?.ordinances[gu] ?? NONE;
 
@@ -182,6 +204,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     const h = document.querySelector("header") as HTMLElement | null;
     if (h) setTop(h.offsetHeight);
     let map: ML.Map | undefined;
+    // 받는 중에 화면이 바뀌거나 개발 모드가 두 번 붙이면(앞의 것 정리) 앞의 것은 지도를 만들지 않는다 — 지도 2개가 겹쳐 네모·원이 안 보이던 문제
+    let dead = false;
     (async () => {
       // 첫 화면에 꼭 필요한 작은 파일만 한꺼번에 받는다. 공원·물·역·구 경계(수백 KB)는 지도가 뜬 뒤 받는다(loadExtras).
       const [st, colors, gl, dal] = await Promise.all([
@@ -196,7 +220,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       const maplibregl = await import("maplibre-gl");
       // 번들러가 worker 상대경로를 못 찾아서, public 에 둔 같은 버전 worker 를 지정 (maplibre-gl 6.22.0)
       maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
-      if (!el.current) return;
+      if (!el.current || dead) return;
       const origin = window.location.origin;
       // 사장님↔구청 전환 뒤 돌아와도 보던 자리 그대로 (이 탭에만 저장)
       let cam0: { c: [number, number]; z: number } | null = null;
@@ -402,8 +426,35 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       const nearestShop = (pt: ML.Point, r: number): ML.MapGeoJSONFeature | undefined => {
         if (m.getZoom() < SHOW_SHOPS) return undefined;
         const fs = m.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["shop"] });
+        const byId = (id: string) => fs.find((x) => x.properties.id === id) ?? (m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], id] })[0] as ML.MapGeoJSONFeature | undefined);
+        // 펼친 점·네모·원(같은 건물 가게) — 그려진 자리(실제 좌표 + 펼친 칸)에서 가장 가까운 것
+        const z = m.getZoom();
+        const marks = ["shop-spread", "marks-sq", "marks-dot"].filter((l) => m.getLayer(l));
+        if (marks.length) {
+          let bid: string | undefined, bd2 = r * r;
+          for (const f of m.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: marks })) {
+            const id = String(f.properties?.id ?? "");
+            const q0 = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+            const [dx, dy] = slotOffsetPx(slotsRef.current.get(id), z);
+            const d = (q0.x + dx - pt.x) ** 2 + (q0.y + dy - pt.y) ** 2;
+            if (d <= bd2) { bd2 = d; bid = id; }
+          }
+          const f = bid ? byId(bid) : undefined;
+          if (f) return f;
+        }
+        // 내 가게·신고 표시(네모·원)·바깥 구역을 눌러도 그 가게로 (T-228) — 원래 점은 투명이라 그 위 표시에서 id 를 얻어 가게 점을 찾는다
+        const extra = ["marks-sq", "marks-dot", "zones-fill"].filter((l) => m.getLayer(l));
+        if (extra.length) {
+          const hit = m.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: extra })[0];
+          const id = hit?.properties?.id as string | undefined;
+          if (id) {
+            const f = fs.find((x) => x.properties.id === id) ?? (m.querySourceFeatures("base", { sourceLayer: "shops", filter: ["==", ["get", "id"], id] })[0] as ML.MapGeoJSONFeature | undefined);
+            if (f) return f;
+          }
+        }
         let best: ML.MapGeoJSONFeature | undefined, bd = r * r;
         for (const f of fs) {
+          if (slotsRef.current.has(String(f.properties.id))) continue; // 펼친 가게는 위에서 그려진 자리로 판정
           const q = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
           const d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
           if (d <= bd) { bd = d; best = f; }
@@ -465,7 +516,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       });
     })();
     // 다른 화면으로 갈 때 지도 정리는 다음 틈에 — 화면 전환이 먼저 그려지게 (T-221)
-    return () => { const mm = map; mapRef.current = null; setTimeout(() => mm?.remove(), 0); };
+    return () => { dead = true; const mm = map; mapRef.current = null; setTimeout(() => mm?.remove(), 0); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -515,6 +566,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     m.setFilter("hi-road", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("hi-road-fill", ["in", ["get", "p"], ["literal", roads]]);
     m.setFilter("shop-sel", ["in", ["get", "id"], ["literal", [sel?.id ?? "", cmp?.id ?? ""]]]);
+    m.setPaintProperty("shop-sel", "circle-translate", translateExpr(slotsRef.current.get(sel?.id ?? cmp?.id ?? "")) as ML.ExpressionSpecification); // 펼친 자리로
     const other = cmp ?? (role !== "guest" ? partnerPt : null);
     (m.getSource("cmpline") as ML.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: sel && other ? [{
       type: "Feature", properties: { t: `${distM(sel, other)}m` },
@@ -609,35 +661,74 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
     if (!m || !ready) return;
     const pos = new Map(SAMPLE_SHOPS.map((x) => [x.shopId, [x.lon, x.lat] as [number, number]]));
     const feats: GeoJSON.Feature[] = [];
-    for (const x of SAMPLE_SHOPS) feats.push({ type: "Feature", properties: { id: x.shopId, f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
+    // 이 브라우저 기록이 예시보다 우선 (T-230) — 야장 해요를 끄면 예시 가게도 네모·원이 사라진다
+    const recOf = new Map(mine.map((x) => [x.shopId, x.rec]));
+    for (const x of SAMPLE_SHOPS) if (!recOf.has(x.shopId)) feats.push({ type: "Feature", properties: { id: x.shopId, f: x.status === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: [x.lon, x.lat] } });
     for (const { shopId, rec } of mine) {
-      if (rec.yajang !== "yes" || SAMPLE_BY_ID.has(shopId)) continue;
+      const st = yajangState(shopId, rec);
+      if (!st) continue;
       const c = pos.get(shopId) ?? pts[shopId];
-      if (c) feats.push({ type: "Feature", properties: { id: shopId, f: rec.filed ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
+      if (c) feats.push({ type: "Feature", properties: { id: shopId, f: st === "filed" ? 1 : 0 }, geometry: { type: "Point", coordinates: c } });
     }
     const ids = feats.map((f) => f.properties!.id as string);
-    m.setFilter("shop", ["!", ["in", ["get", "id"], ["literal", ids]]]);
+    const grouped = [...slotsRef.current.keys()];
+    // 표시한 가게는 원래 점을 투명하게(빼면 검색·누르기로 고를 수 없다 — T-223) — 네모·원만 보인다
+    // 같은 건물 가게(grouped)도 원래 점은 투명하게 두고 펼친 그림(shop-spread)으로 그린다
+    const hide: ML.ExpressionSpecification = ["case", ["in", ["get", "id"], ["literal", [...ids, ...grouped]]], 0, 1];
+    const DOT = [0.16, 0.35, 0.6, 0.9], SQ = [0.3, 0.55, 0.85, 1.15]; // 줌 13·15·17·19 icon-size (점 = 원 지름 2R ÷ 20px)
+    const sz = (v: number[]) => ["interpolate", ["linear"], ["zoom"], 13, v[0], 15, v[1], 17, v[2], 19, v[3]] as ML.ExpressionSpecification;
+    if (!m.getLayer("shop-spread")) {
+      for (const [k, v] of Object.entries(SEOUL_STATUS)) if (!m.hasImage(`st-${k}`)) m.addImage(`st-${k}`, dotImage(v.color), { pixelRatio: 2 });
+      if (!m.hasImage("dot-intent")) m.addImage("dot-intent", dotImage("#b07800"), { pixelRatio: 2 });
+      m.addLayer({ id: "shop-spread", type: "symbol", source: "base", "source-layer": "shops", minzoom: SHOW_SHOPS,
+        layout: { "icon-image": ["concat", "st-", ["get", "st"]], "icon-size": sz(DOT), "icon-offset": iconOffsetExpr(slotsRef.current, DOT) as ML.ExpressionSpecification,
+          "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+    }
+    m.setFilter("shop-spread", ["all", ["in", ["get", "id"], ["literal", grouped]], ["!", ["in", ["get", "id"], ["literal", ids]]]]);
+    m.setPaintProperty("shop", "circle-opacity", hide);
+    m.setPaintProperty("shop", "circle-stroke-opacity", hide);
     const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: feats };
     const src = m.getSource("marks") as ML.GeoJSONSource | undefined;
     if (src) { src.setData(data); return; }
     m.addSource("zones", { type: "geojson", data: { type: "FeatureCollection", features: zones.map((z) => ({ type: "Feature", properties: { id: z.id, a: z.area }, geometry: { type: "Polygon", coordinates: [z.ring] } })) } });
-    m.addLayer({ id: "zones-fill", type: "fill", source: "zones", minzoom: 17, paint: { "fill-color": "rgba(46,160,67,0.32)" } }, "shop");
-    m.addLayer({ id: "zones-line", type: "line", source: "zones", minzoom: 17, paint: { "line-color": "#2ea043", "line-width": 2 } }, "shop");
+    m.addLayer({ id: "zones-fill", type: "fill", source: "zones", minzoom: 17, paint: { "fill-color": ["case", ["==", ["coalesce", ["get", "s"], 1], 0], "rgba(176,120,0,0.28)", "rgba(46,160,67,0.32)"] } }, "shop");
+    m.addLayer({ id: "zones-line", type: "line", source: "zones", minzoom: 17, paint: { "line-color": ["case", ["==", ["coalesce", ["get", "s"], 1], 0], "#b07800", "#2ea043"], "line-width": 2 } }, "shop");
     m.addSource("marks", { type: "geojson", data });
-    const R: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 1.6, 15, 3.5, 17, 6, 19, 9];
-    const SW: ML.ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0, 15, 1, 17, 1.5];
     if (!m.hasImage("sq-filed")) {
       const n = 40, c = document.createElement("canvas"); c.width = c.height = n;
       const g = c.getContext("2d")!; g.fillStyle = "#ffffff"; g.fillRect(0, 0, n, n); g.fillStyle = "#2a9d8f"; g.fillRect(4, 4, n - 8, n - 8);
       m.addImage("sq-filed", g.getImageData(0, 0, n, n), { pixelRatio: 2 }); // 20px 네모(흰 테두리)
     }
-    m.addLayer({ id: "marks-dot", type: "circle", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 0],
-      paint: { "circle-radius": R, "circle-color": "#b07800", "circle-stroke-color": "#fff", "circle-stroke-width": SW } }, "shop-sel");
-    // 원 지름(2R)과 같은 한 변: 20px 그림 × (2R/20)
-    m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 1],
-      layout: { "icon-image": "sq-filed", "icon-size": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0.16, 15, 0.35, 17, 0.6, 19, 0.9],
+    m.addLayer({ id: "marks-dot", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 0],
+      layout: { "icon-image": "dot-intent", "icon-size": sz(DOT), "icon-offset": iconOffsetExpr(slotsRef.current, DOT) as ML.ExpressionSpecification,
         "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
-  }, [ready, mine, pts, zones]);
+    // 네모는 원보다 조금 크게 (T-230 web 크기 유지) — 같은 건물이면 펼친 칸으로
+    m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 1],
+      layout: { "icon-image": "sq-filed", "icon-size": sz(SQ), "icon-offset": iconOffsetExpr(slotsRef.current, SQ) as ML.ExpressionSpecification,
+        "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+  }, [ready, mine, pts, zones, tick]);
+
+  // 내 가게 중 신고 완료 + 바깥 면적이 있는 곳의 구역 면 (T-226) — 서버에서 한 번 계산해 받아 「zones」 에 더한다
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    // 신청 ② 에서 정한 면적(신고 전) 또는 신고 완료 가게의 바깥 면적 — 신고 전은 주황, 완료는 초록
+    // 기록이 있는 가게는 예시 구역 대신 기록대로 (T-230) — 야장 해요가 꺼져 있으면 구역도 없다
+    const recIds = new Set(mine.map((x) => x.shopId));
+    const want = mine.filter(({ shopId, rec }) => yajangState(shopId, rec))
+      .map(({ shopId, rec }) => ({ shopId, filed: !!rec.filed, area: readApply(shopId).area ?? (rec.filed ? rec.info?.outdoorArea ?? SAMPLE_BY_ID.get(shopId)?.outdoorArea ?? null : null) }))
+      .filter((x) => x.area && (pts[x.shopId] || SAMPLE_BY_ID.has(x.shopId)));
+    let alive = true;
+    Promise.all(want.map(async (x) => {
+      try { const r = await fetch(`/api/zone?id=${encodeURIComponent(x.shopId)}&area=${x.area}`); const j = await r.json() as { ring: [number, number][] | null }; return j.ring ? { id: x.shopId, area: x.area!, ring: j.ring, s: x.filed ? 1 : 0 } : null; } catch { return null; }
+    })).then((got) => {
+      if (!alive) return;
+      const src = m.getSource("zones") as ML.GeoJSONSource | undefined;
+      const all = [...zones.filter((z) => !recIds.has(z.id)).map((z) => ({ ...z, s: 1 })), ...got.filter((z): z is { id: string; area: number; ring: [number, number][]; s: number } => !!z)];
+      src?.setData({ type: "FeatureCollection", features: all.map((z) => ({ type: "Feature", properties: { id: z.id, a: z.area, s: z.s }, geometry: { type: "Polygon", coordinates: [z.ring] } })) });
+    });
+    return () => { alive = false; };
+  }, [ready, mine, pts, zones, tick]);
 
   return (
     <div className="bm" style={{ top }}>
@@ -700,7 +791,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               <div className="bm-lh">야장 표시 (가까이 보면)</div>
               <div className="r" data-testid="legend-filed"><span className="mk st sq" />야장 신고 완료</div>
               <div className="r"><span className="mk st intent" />야장 해요 · 신고 전</div>
-              <div className="r"><span className="mk st zone" />신고한 바깥 구역 (가까이 보면)</div>
+              <div className="r"><span className="mk st zone" />신고한 바깥 구역 · <span className="mk st zone apply" />신청 중 구역 (가까이 보면)</div>
               <div className="bm-lh">{mode === "zone" ? "바탕 = 용도지역" : "바탕 = 땅 소유"}</div>
               {(mode === "zone" ? ZONE.filter(([k]) => k !== "jeon") : OWN).map(([k, label, c]) => (
                 <div className="r" key={k}><i className="sq" style={{ background: c }} />{label}</div>
@@ -753,7 +844,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
             <span />{sheetUp ? "접기" : "끌어올려 펼치기"}
           </button>
           <button className="bm-x" onClick={closeSel} aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1 1 13" stroke="currentColor" strokeWidth="2" /></svg></button>
-          {role === "owner" && !SAMPLE_BY_ID.has(sel.id) && <SaveShop shopId={sel.id} name={sel.n} className="in-panel" />}
+          {role === "owner" && <SaveShop shopId={sel.id} name={sel.n} className="in-panel" />}
           <div className="bm-doc">
             <p className="bm-meta">{sel.id === initialId ? "예시 가게 · 관악구 남현동 (사당역 인근)" : `${ordOf(sel.gu).name || ""} · ${sel.b}`}</p>
             {role === "gu" && sealOf && <div key={sel.id} className={`bm-seal${sealOf[1] ? "" : " ink"}`} aria-hidden="true">{sealOf[0]}</div>}
@@ -768,8 +859,8 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
           {role === "owner" && (
             <div className="bm-now">
               <SampleNotice shopId={sel.id} />
-              {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" && !SAMPLE_BY_ID.has(sel.id) ? (
-                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "신고 했어요" : "야장 해요 · 신고 전"} <Link href={`/shop/${encodeURIComponent(sel.id)}/apply`}>내 신청 →</Link></p>) : null; })()}
+              {(() => { const r = mine.find((x) => x.shopId === sel.id)?.rec; return r?.yajang === "yes" ? (
+                <p className="mine-note" data-testid="mine-note"><span className={`mk st${r.filed ? " sq" : " intent"}`} /> 내 가게 — {r.filed ? "야장 해요 · 신고 완료" : "야장 해요 · 신고 전"} <Link href={`/shop/${encodeURIComponent(sel.id)}/apply`}>내 신청 →</Link></p>) : null; })()}
               <OwnerPage>
                 <OwnerVerdict id={sel.id} kind={sel.st === "unknown" ? "other" : sel.st} max={3} gu={(sel.a.match(/(\S+구)\s/) ?? [])[1] ?? ""} />
               </OwnerPage>
@@ -858,9 +949,7 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
               </More></div>
               <div className="bm-dock" data-testid="bm-dock">
                 <div className="bm-dock-row">
-                  {!SAMPLE_BY_ID.has(sel.id) && (
-                    <ChecklistGate sticky shopId={sel.id} name={sel.n} href={`/shop/${encodeURIComponent(sel.id)}/apply?step=1`} />
-                  )}
+                  <ChecklistGate sticky shopId={sel.id} name={sel.n} href={`/shop/${encodeURIComponent(sel.id)}/apply?step=1`} />
                 </div>
                 <p className="bm-foot">참고용이에요. 최종 결정은 구청이 해요.</p>
               </div>

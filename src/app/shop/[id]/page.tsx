@@ -10,7 +10,6 @@ import SampleNotice from "@/components/SampleNotice";
 import TwoSteps from "@/components/TwoSteps";
 import SaveShop from "@/components/SaveShop";
 import ChecklistGate from "@/components/ChecklistGate";
-import { SAMPLE_BY_ID } from "@/lib/samples";
 import RoadFront, { frontWidth, type RFParams } from "./RoadFront";
 import { data, getShopAny, mapPoints, shops, verdictAny } from "@/lib/shops";
 
@@ -44,7 +43,7 @@ export default async function ShopPage({
     <main className="wrap shop">
       <p><Link href="/" className="muted">← 가게 찾기</Link></p>
       <OwnerPage>
-        <div className="owner-name-row"><h1 className="owner-name">{s.name}</h1>{!SAMPLE_BY_ID.has(s.id) && <SaveShop shopId={s.id} name={s.name} />}</div>
+        <div className="owner-name-row"><h1 className="owner-name">{s.name}</h1><SaveShop shopId={s.id} name={s.name} /></div>
         <p className="owner-addr">{s.addr}</p>
         <TwoSteps now={2} />
         <SampleNotice shopId={s.id} />
@@ -120,7 +119,7 @@ export default async function ShopPage({
 
         <OwnerFoot>참고용이에요. 최종 결정은 구청이 해요.</OwnerFoot>
         <OwnerClear />
-        {!SAMPLE_BY_ID.has(s.id) && <ChecklistGate shopId={s.id} name={s.name} href={`/shop/${enc}/apply?step=1`} />}
+        <ChecklistGate shopId={s.id} name={s.name} href={`/shop/${enc}/apply?step=1`} />
       </OwnerPage>
     </main>
   );

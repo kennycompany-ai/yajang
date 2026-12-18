@@ -103,7 +103,6 @@ export default async function ApplyPage({
   return (
     <main className={`wrap ${s.page}`}>
       <div className={o.root}>
-        <p className={s.back}><Link href={base}>← {shop.name}</Link></p>
         <ApplyFrame shopId={shop.id} name={shop.name} base={base} step={step} steps={STEPS} explicit={sp.step != null} docsCard={step === 1 ? null : docsCard}>
           {body}
         </ApplyFrame>
@@ -184,8 +183,7 @@ function LandBadge({ land, front, base }: { land: LandVerdict; front: "road" | "
 function Step3({ shopId, front, gwanak, guName, base }: { shopId: string; front: "road" | "private" | "unknown"; gwanak: boolean; guName: string; base: string }) {
   return (
     <>
-      {front === "road" && <p className={s.lead} data-testid="front-road">이 가게 앞은 <b>구청 땅(길)</b>이에요 → 위 카드(도로점용 허가)를 하세요.</p>}
-      {front === "unknown" && <p className={s.lead}>가게 앞이 길이면 위 카드, 건물 땅이면 아래 카드를 하세요. 모르면 {guName}에 물어보세요.</p>}
+      {/* 판정·안내 문구는 맨 위 판정 배지(LandBadge)가 맡는다 — 겹치던 「위 카드를 하세요」 줄 삭제 (T-223) */}
       {front !== "private" && (
       <article className={`${s.card} ${front === "road" ? s.cardOn : ""}`} data-card="road">
         <h3 className={s.cTitle}><Icon name="table" /><PlainTerm plain="길에 테이블 놓는 구청 허가" legal="도로점용허가" /></h3>

@@ -251,3 +251,11 @@ export function markRead(id?: string, st?: KV | null): boolean {
   if (!list.some((x) => !x.read && (!id || x.id === id))) return true;
   return writeJson(INBOX_KEY, list.map((x) => (!id || x.id === id ? { ...x, read: true } : x)), st);
 }
+
+/** 신청에서 도면·면적을 저장하거나 지도에서 구역을 보려 할 때 「야장 해요」를 켠다 (Kenny 지시 — 꺼져 있으면 지도에 아무것도 안 보이므로).
+ *  이미 켜져 있으면(신고 완료 포함) 그대로. 진행 기록(yj.v1.apply)은 켜고 꺼도 남는다 */
+export function ensureYajang(shopId: string, st?: KV | null): ShopRecord | null {
+  const cur = readShop(shopId, st);
+  if (cur?.yajang === "yes") return cur;
+  return patchShop(shopId, { yajang: "yes", filed: false }, st);
+}

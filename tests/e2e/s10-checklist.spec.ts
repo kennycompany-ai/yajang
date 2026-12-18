@@ -159,7 +159,7 @@ test.describe("시연용 예시 가게 @S-10 (T-174)", () => {
     await expect(page.getByTestId("legend-filed")).toHaveCount(1);
     expect(await page.evaluate(() => !!(window as any).__bm.map.getLayer("zones-fill"))).toBe(true);
     // T-184: 표시한 가게는 원래 가게 점에서 빠진다
-    expect(JSON.stringify(await page.evaluate(() => (window as any).__bm.map.getFilter("shop")))).toContain(SAMPLE_SHOPS[0].shopId);
+    expect(JSON.stringify(await page.evaluate(() => (window as any).__bm.map.getPaintProperty("shop", "circle-opacity")))).toContain(SAMPLE_SHOPS[0].shopId);
   });
 });
 

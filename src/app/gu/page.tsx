@@ -3,17 +3,18 @@
 // ?shop={id} 로 들어오면 그 가게를 강조한다. 없으면 예시 가게(명문삼겹살).
 import Link from "next/link";
 import "./stack.css";
-import ShopMap from "@/components/ShopMap";
+import GuMap from "@/components/GuMap";
+import { getSettings, vworldKey } from "@/lib/settings";
+import { zonesOf } from "@/lib/roadfront";
+import { SEOUL_STATUS } from "@/lib/seoul";
 import Sources from "@/components/Sources";
 import GuDocCheck from "./GuDocCheck";
 import { sadangNow } from "@/lib/citydata";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { Conversion, MyDocs, type SampleDoc } from "./BrowserRecords";
 import { SAMPLE_SHOPS } from "@/lib/samples";
 import { encodeDoc } from "@/lib/doccode";
 import { FiledCount, SourcesModal, Tabs } from "./GuTabs";
-import { byId, data, mapPoints, shops, STATUS, unknownReason, verdict } from "@/lib/shops";
+import { byId, data, shops, unknownReason, verdict } from "@/lib/shops";
 import s from "./gu.module.css";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,16 @@ const DEMO = [
   { id: "3200000-101-2005-00498", n: "복돈이부추삼겹살" },
 ];
 
+// 예시 신고 완료 가게의 바깥 구역 — 사장님 지도(page.tsx)와 같은 계산, 서버가 뜬 뒤 한 번만
+type Zone = { id: string; area: number; ring: [number, number][] };
+let ZONES: Zone[] | null = null;
+function sampleZones(): Zone[] {
+  ZONES ??= zonesOf(SAMPLE_SHOPS.filter((x) => x.status === "filed").map((x) => ({ id: x.shopId, lon: x.lon, lat: x.lat, area: x.outdoorArea })));
+  return ZONES;
+}
+const KNOWN = shops.map((x) => x.id);
+const PTS = Object.fromEntries(shops.map((x) => [x.id, [x.lon, x.lat] as [number, number]]));
+
 /** 조례 제5조 — 판정에 해당하는 호 */
 function ruleLine(st: string): { art: string; text: string } | null {
   if (st === "limit23" || st === "limit23est") return { art: "관악구 조례 제5조 제1호", text: "일반주거지역: 23:00부터 다음날 07:00까지" };
@@ -32,21 +43,15 @@ function ruleLine(st: string): { art: string; text: string } | null {
   return null;
 }
 
-/** 예시 가게(web: src/data/sample-filed-shops.json) — 없거나 깨져 있으면 0곳 */
+/** 예시 가게 수 — samples.ts(야장 정보를 뺀 가게 제외) 기준 */
 async function sampleCounts(): Promise<{ filed: number; intent: number }> {
-  try {
-    const j = JSON.parse(await readFile(path.join(process.cwd(), "src", "data", "sample-filed-shops.json"), "utf-8")) as { shops?: { status?: string }[] };
-    const list = Array.isArray(j.shops) ? j.shops : [];
-    return { filed: list.filter((x) => x.status === "filed").length, intent: list.filter((x) => x.status === "intent").length };
-  } catch {
-    return { filed: 0, intent: 0 };
-  }
+  return { filed: SAMPLE_SHOPS.filter((x) => x.status === "filed").length, intent: SAMPLE_SHOPS.filter((x) => x.status === "intent").length };
 }
 
 export default async function GuPage({ searchParams }: { searchParams: Promise<{ shop?: string }> }) {
   const { shop: shopQ } = await searchParams;
   const sel = byId.get(shopQ ?? "") ?? byId.get(DEMO[0].id)!;
-  const [now, sample] = await Promise.all([sadangNow(), sampleCounts()]);
+  const [now, sample, st] = await Promise.all([sadangNow(), sampleCounts(), getSettings()]);
   const c = data.counts;
   const unclear = shops.filter((x) => x.st === "unknown" || x.st === "limit23est");
 
@@ -59,18 +64,19 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
     const code = encodeDoc({ shopId: x.shopId, area: x.outdoorArea, issued: x.filedAt ?? "2026-12-01" });
     return code ? [{ code, name: x.name, area: x.outdoorArea, filedAt: x.filedAt }] : [];
   });
-  const legend = (["limit23", "free", "limit23est", "unknown"] as const).filter((k) => (c[k] ?? 0) > 0);
-  const legendLabel = (k: string) => (k === "limit23est" ? "확인 필요" : STATUS[k as keyof typeof STATUS].short);
 
   return (
     <main className={s.dash} data-testid="gu-dash">
       <section className={s.mapPane} aria-label="판정 지도">
         <div className={s.mapBox}>
-          <ShopMap points={mapPoints()} center={[sel.lat, sel.lon]} zoom={17} focus={[sel.id]} link="gu" />
+          <GuMap center={[sel.lat, sel.lon]} selId={sel.id} known={KNOWN} vworldKey={vworldKey()} defaultBasemap={st.basemap} pts={PTS} zones={sampleZones()} />
         </div>
         <div className={s.legendOv}>
           <b>사당오락 · 관악구 남현동</b>
-          {legend.map((k) => <span key={k}><i style={{ background: STATUS[k].color }} />{legendLabel(k)}</span>)}
+          <span><i style={{ background: SEOUL_STATUS.limit23.color }} />밤 11시부터 금지</span>
+          <span><i style={{ background: SEOUL_STATUS.free.color }} />시간 제한 없음</span>
+          <span><i className={s.sq} />야장 신고 완료</span>
+          <span><i style={{ background: "#b07800" }} />야장 신고 전</span>
           <span className={s.legendHint}>가게 점을 누르면 오른쪽에 판정 근거</span>
         </div>
       </section>
@@ -99,7 +105,7 @@ export default async function GuPage({ searchParams }: { searchParams: Promise<{
         </section>
 
         <Tabs tabs={[
-          { k: "docs", label: "최근 들어온 서류", body: <MyDocs samples={sampleDocs} /> },
+          { k: "docs", label: "최근 서류", body: <MyDocs samples={sampleDocs} /> },
           { k: "conv", label: "신고 전환", body: <Conversion sample={sample} /> },
           { k: "rules", label: "조례 규칙", body: (
             <div className={s.rules}>

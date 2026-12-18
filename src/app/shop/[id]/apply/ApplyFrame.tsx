@@ -42,6 +42,12 @@ export default function ApplyFrame({
   // 전체 화면(모달 밖)에서 /shop/... 로 옮기면 @modal 가로채기 경로가 같은 화면을 모달로 한 겹 더 띄워
   // 아래 버튼이 모달 배경에 가려 안 눌린다 (T-211) → 모달 밖이면 일반 이동으로 연다.
   const inModal = () => !!top.current?.closest(".sm-body");
+  // 모달 안 단계 이동은 기록을 쌓지 않는다(replace) — 뒤로가기·× 닫기·「← 가게 화면」이 모두 한 번에 지도로 (Kenny 지시)
+  const [modal, setModal] = useState(false);
+  useEffect(() => { setModal(inModal()); }, []);
+  const toShop = (label: string, testid?: string) => modal
+    ? <button type="button" className={o.btn} onClick={() => router.back()} data-testid={testid}>{label}</button>
+    : <Link className={o.btn} href={base} scroll={false} data-testid={testid}>{label}</Link>;
   const go = (href: string, replace = false) => {
     if (inModal()) { if (replace) router.replace(href, { scroll: false }); else router.push(href, { scroll: false }); return; }
     if (replace) window.location.replace(href); else window.location.assign(href);
@@ -88,7 +94,7 @@ export default function ApplyFrame({
         <GateCard shopId={shopId} name={name} />
         <div className={o.barSpace} aria-hidden="true" />
         <nav className={`${o.bar} ${s.nav}`}>
-          <Link className={o.btn} href={base} scroll={false}>← 가게 화면</Link>
+          {toShop("← 가게 화면")}
         </nav>
       </div>
     );
@@ -102,7 +108,7 @@ export default function ApplyFrame({
           const now = m.n === step;
           return (
             <li key={m.n} className={`${s.st} ${now ? s.now : ""} ${done ? s.done : ""}`} data-step={m.n} data-done={done ? "1" : undefined}>
-              <Link href={url(m.n)} scroll={false} aria-current={now ? "step" : undefined}>
+              <Link href={url(m.n)} scroll={false} replace={modal} aria-current={now ? "step" : undefined}>
                 <span className={s.no}>{done && !now ? "✓" : m.n}</span>
                 <span className={s.lbl}>{m.short}</span>
               </Link>
@@ -120,7 +126,7 @@ export default function ApplyFrame({
       {step >= 2 && step <= 4 && (
         <label className={`${s.filed} ${d.filed ? s.filedOn : ""}`} data-testid="filed-toggle">
           <input type="checkbox" checked={d.filed} onChange={(e) => toggleFiled(e.target.checked)} />
-          <span><b>이미 신고했어요</b> — 켜면 ②~④를 마친 것으로 보고 ⑤ 지킬 것으로 가요</span>
+          <span><b>구청 신고를 마쳤어요</b> — 켜면 신고 완료(지도 초록 네모)로 바뀌고 ⑤ 지킬 것으로 가요</span>
         </label>
       )}
 
@@ -131,7 +137,7 @@ export default function ApplyFrame({
         {docsCard}
         {(d.ap.files.length > 0 || d.docs.length > 0) && (
           <ul className={s.made} data-testid="my-files">
-            {d.ap.files.map((f) => <li key={f.k}><a href={f.href}>{f.label}</a></li>)}
+            {d.ap.files.map((f) => <li key={f.k}><a href={f.href} target="_blank" rel="noreferrer">{f.label}</a></li>)}
             {d.docs.map((x) => <li key={x.code}>문서확인번호 {x.code}</li>)}
           </ul>
         )}
@@ -139,8 +145,8 @@ export default function ApplyFrame({
 
       <div className={o.barSpace} aria-hidden="true" />
       <nav className={`${o.bar} ${s.nav}`} data-testid="apply-nav">
-        <Link className={o.btn} href={prev} scroll={false} data-testid="apply-prev">← {step > 1 ? "이전" : "가게 화면"}</Link>
-        <Link className={`${o.btn} ${o.primary}`} href={next} scroll={false} data-testid="apply-next">
+        {step > 1 ? <Link className={o.btn} href={prev} scroll={false} replace={modal} data-testid="apply-prev">← 이전</Link> : toShop("← 가게 화면", "apply-prev")}
+        <Link className={`${o.btn} ${o.primary}`} href={next} scroll={false} replace={modal && step < steps.length} data-testid="apply-next">
           {step < steps.length ? <>다음 단계 →</> : <><Icon name="clock" />골목 레이더 열기</>}
         </Link>
       </nav>

@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export default async function Modal(props: Parameters<typeof Page>[0]) {
   const { id } = await props.params;
   const s = await getShopAny(decodeURIComponent(id));
-  return <ShopModal title={s ? `${s.name} · 야장 신청 체크리스트` : undefined}><Page {...props} /></ShopModal>;
+  return <ShopModal title={s ? `${s.name} · 신청서 초안` : undefined}><Page {...props} /></ShopModal>;
 }

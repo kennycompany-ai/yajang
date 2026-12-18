@@ -54,7 +54,7 @@ export default function GuDocCheck() {
         <section className={s.docCard} aria-label="서류 확인 결과" data-testid="gu-doc-result">
           <div className={s.docCardHead}>
             <div>
-              <span className={s.docKind}>야장(옥외영업) 신청 서류 · {res.code}</span>
+              <span className={s.docKind}>야장(옥외영업) 신청 서류 · <span className={s.nowrap}>{res.code}</span></span>
               <b className={s.docName}>{res.name}</b>
             </div>
             <button type="button" className={s.docClose} onClick={() => setRes(null)} aria-label="결과 닫기">× 닫기</button>
