@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
 import RoleSwitch from "@/components/RoleSwitch";
+import PwaClient from "@/components/PwaClient";
 
 export const metadata: Metadata = {
   title: "야장 길잡이",
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <RoleSwitch />
           </div>
         </header>
+        <PwaClient />
         {children}
       </body>
     </html>
