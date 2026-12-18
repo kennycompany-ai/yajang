@@ -5,6 +5,12 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "야장 길잡이",
   description: "우리 가게 자리, 조례상 밤 몇 시부터 옥외영업(야장)이 금지되나 — 조례 조문과 함께 알려 드립니다.",
+  applicationName: "야장 길잡이",
+  appleWebApp: { capable: true, title: "야장 길잡이", statusBarStyle: "default" },
+  icons: {
+    icon: [{ url: "/icons/favicon-48.png", sizes: "48x48", type: "image/png" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f4f2ec" };
 

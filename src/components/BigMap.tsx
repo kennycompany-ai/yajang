@@ -297,24 +297,38 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
         stPop.setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
           .setHTML(`<b>${pr.name}</b>${Number(pr.n) > 1 ? ` <span class="muted">환승 ${pr.n}개 노선</span>` : ""}<div class="chips">${chips}</div>`).addTo(m);
       });
-      m.on("mouseenter", "station-dot", () => { m.getCanvas().style.cursor = "pointer"; });
-      m.on("mouseleave", "station-dot", () => { m.getCanvas().style.cursor = ""; });
-      m.on("click", "shop", (e) => { const f = e.features?.[0]; if (f) { setCmp(null); setSel(toSel(f)); e.preventDefault(); } });
+      // 가게 점은 작아서 정확히 찍기 어렵다 → 누른 곳 주변(PC 12px·터치 22px)에서 가장 가까운 가게를 고른다
+      const nearestShop = (pt: ML.Point, r: number): ML.MapGeoJSONFeature | undefined => {
+        if (m.getZoom() < SHOW_SHOPS) return undefined;
+        const fs = m.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: ["shop"] });
+        let best: ML.MapGeoJSONFeature | undefined, bd = r * r;
+        for (const f of fs) {
+          const q = m.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+          const d = (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2;
+          if (d <= bd) { bd = d; best = f; }
+        }
+        return best;
+      };
+      const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+      const HIT = touch ? 22 : 12;
+      m.on("click", (e) => {
+        if (e.defaultPrevented) return;
+        const f = nearestShop(e.point, HIT);
+        if (f) { setCmp(null); setSel(toSel(f)); e.preventDefault(); }
+      });
       m.on("click", "gu-type", (e) => {
         if (e.defaultPrevented) return;
         m.easeTo({ center: e.lngLat, zoom: Math.max(m.getZoom() + 2, SHOW_SHOPS + 1), duration: 600 });
         e.preventDefault();
       });
       m.on("click", (e) => { if (!e.defaultPrevented) { setSel(null); setCmp(null); } });
-      m.on("mouseenter", "shop", () => { m.getCanvas().style.cursor = "pointer"; });
-      m.on("mouseleave", "shop", () => { m.getCanvas().style.cursor = ""; });
       m.on("zoom", () => setZoom(m.getZoom()));
       const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "bm-tip", offset: 8 });
       m.on("zoomstart", () => tip.remove());
       m.on("mousemove", (e) => {
-        const f = m.queryRenderedFeatures(e.point, { layers: ["shop", "parcel-fill"] });
-        const shop = f.find((x) => x.layer.id === "shop");
-        const p = f.find((x) => x.layer.id === "parcel-fill");
+        const shop = nearestShop(e.point, HIT);
+        m.getCanvas().style.cursor = shop || m.queryRenderedFeatures(e.point, { layers: ["station-dot"] }).length ? "pointer" : "";
+        const p = shop ? undefined : m.queryRenderedFeatures(e.point, { layers: ["parcel-fill"] })[0];
         if (shop) tip.setLngLat(e.lngLat).setHTML(`<b>${shop.properties.n}</b> · ${shop.properties.b}`).addTo(m);
         else if (p && m.getZoom() >= 15) {
           const z = ZONE.find(([k]) => k === p.properties.z)?.[1] ?? "용도지역 정보 없음";

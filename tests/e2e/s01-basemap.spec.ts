@@ -5,8 +5,15 @@ import { PNG_1PX, layerVis, openMap } from "./s01-helpers";
 
 test.describe.configure({ mode: "serial" });
 
-const setBasemap = (request: APIRequestContext, basemap: string) =>
-  request.post("/api/settings", { form: { basemap }, maxRedirects: 0 });
+const ADMIN_PW = process.env.E2E_ADMIN_PW ?? ""; // playwright.config.ts 가 실행마다 만든 값
+const adminLogin = async (request: APIRequestContext) => {
+  const r = await request.post("/api/admin/login", { form: { password: ADMIN_PW }, maxRedirects: 0 });
+  expect(r.status()).toBe(303);
+};
+const setBasemap = async (request: APIRequestContext, basemap: string) => {
+  await adminLogin(request);
+  return request.post("/api/settings", { form: { basemap }, maxRedirects: 0 });
+};
 const btn = (page: import("@playwright/test").Page, label: string) => page.locator(".bm-base button", { hasText: label });
 
 test.describe("바탕지도 @S-01", () => {
@@ -62,6 +69,8 @@ test.describe("바탕지도 @S-01", () => {
 
       // 화면 폼으로 저장
       await page.goto("/admin");
+      await page.locator('input[name=password]').fill(ADMIN_PW);
+      await page.getByRole("button", { name: "로그인" }).click();
       await page.locator('input[name=basemap][value=own]').check();
       await page.getByRole("button", { name: "저장" }).click();
       await expect(page).toHaveURL(/\/admin\?saved=1$/);
@@ -77,22 +86,39 @@ test.describe("바탕지도 @S-01", () => {
   });
 
   test("REQ-C05 @S-01 POST /api/settings 의 basemap 이 3가지 밖이면 저장하지 않고 ?err=1 로 303 이동한다", async ({ page, request }) => {
+    await adminLogin(request);
     for (const form of [{ basemap: "google" }, { basemap: "" }, {} as Record<string, string>]) {
       const r = await request.post("/api/settings", { form, maxRedirects: 0 });
       expect(r.status(), JSON.stringify(form)).toBe(303);
       expect(r.headers()["location"]).toBe("/admin?err=1");
     }
+    await page.goto("/admin");
+    await page.locator('input[name=password]').fill(ADMIN_PW);
+    await page.getByRole("button", { name: "로그인" }).click();
     await page.goto("/admin?err=1");
     await expect(page.getByText("저장하지 못했습니다")).toBeVisible();
     await expect(page.locator('input[name=basemap][value=vworld]')).toBeChecked(); // 그대로
   });
 
-  test("REQ-C06 @S-01 /admin 은 내부 직접 접속에서만 열리고, 공개 도메인(Cloudflare 헤더)·옛 경로·메뉴에는 없다", async ({ page, request }) => {
-    expect((await request.get("/admin")).status()).toBe(200);
-    expect((await request.get("/admin", { headers: { "cf-connecting-ip": "203.0.113.5", "cf-ray": "8a1b-ICN" } })).status()).toBe(404);
-    expect((await request.post("/api/settings", { form: { basemap: "own" }, headers: { "cf-connecting-ip": "203.0.113.5" }, maxRedirects: 0 })).status()).toBe(404);
-    expect((await request.get("/gu/settings")).status()).toBe(404);
+  test("REQ-C06 @S-01 /admin 은 로그인 전엔 로그인 화면만, 틀리면 저장 불가, 메뉴에 관리자 링크 없음", async ({ page, playwright }) => {
+    const anon = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+    try {
+      const html = await (await anon.get("/admin")).text();
+      expect(html).toContain("관리자 로그인");
+      expect(html).not.toContain('name="basemap"');
+      expect((await anon.post("/api/settings", { form: { basemap: "own" }, maxRedirects: 0 })).status()).toBe(401);
+      const bad = await anon.post("/api/admin/login", { form: { password: "wrong-password" }, maxRedirects: 0 });
+      expect(bad.headers()["location"]).toBe("/admin?fail=1");
+      expect((await anon.get("/gu/settings")).status()).toBe(404);
+    } finally { await anon.dispose(); }
     await page.goto("/gu");
     await expect(page.locator('header a[href="/admin"], header a[href="/gu/settings"]')).toHaveCount(0);
+    // 로그인 → 설정 화면 → 로그아웃 → 다시 로그인 화면
+    await page.goto("/admin");
+    await page.locator('input[name=password]').fill(ADMIN_PW);
+    await page.getByRole("button", { name: "로그인" }).click();
+    await expect(page.locator('input[name=basemap]')).toHaveCount(3);
+    await page.getByRole("button", { name: "로그아웃" }).click();
+    await expect(page.getByRole("heading", { name: "관리자 로그인" })).toBeVisible();
   });
 });

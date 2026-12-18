@@ -13,6 +13,7 @@
 - **REQ-A06** [기존] WHEN 가게·역이 아닌 지도 빈 곳을 누르면 THE SYSTEM SHALL 확인서(또는 비교 화면)를 닫는다 (S1)
 - **REQ-A07** [기존] THE SYSTEM SHALL 범례를 데스크톱에선 가게를 고르면 접고, 휴대폰에선 처음부터 접어 둔다. 「범례」를 누르면 펼친다 (S1)
 - **REQ-A08** [신규] WHEN 「서울 전체 보기」 버튼을 누르면 THE SYSTEM SHALL 확인서를 닫고 서울 경계 전체가 화면에 들어오도록 지도를 옮긴다 (줌 13 미만, 구별 조례 색이 보임) (S1)
+- **REQ-A10** [신규] WHEN 가게 점이 보이는 줌에서 지도를 누르면 THE SYSTEM SHALL 누른 곳 주변(PC 12px·터치 22px) 안에서 가장 가까운 가게의 확인서를 연다. 주변에 가게가 없으면 확인서를 닫는다 (S1)
 - **REQ-A09** [기존] WHEN 지하철역 점을 누르면 THE SYSTEM SHALL 역 이름과 노선 칩을 말풍선으로 보인다 (공공데이터 지도에서) (S1)
 
 범위 밖: 내 위치(GPS) 찾기, 길 찾기, 지도 회전.
@@ -30,7 +31,7 @@
 - **REQ-C03** [기존] IF 브이월드 인증키가 없으면 THEN THE SYSTEM SHALL 공공데이터 지도로 시작하고 브이월드 두 버튼을 누를 수 없게 한다 (S1)
 - **REQ-C04** [기존] WHEN `/admin` 에서 기본 바탕지도를 저장하면 THE SYSTEM SHALL `/admin?saved=1` 로 303 이동(상대 경로 Location)하고 다음 `/` 접속부터 그 바탕으로 시작한다 (S8)
 - **REQ-C05** [기존] IF `POST /api/settings` 의 basemap 값이 3가지 중 하나가 아니면 THEN THE SYSTEM SHALL 저장하지 않고 `/admin?err=1` 로 303 이동한다
-- **REQ-C06** [신규] IF `/admin` 화면 또는 `POST /api/settings` 요청에 Cloudflare 헤더(`cf-connecting-ip`·`cf-ray`·`cdn-loop`)가 있으면(공개 도메인 경유) THEN THE SYSTEM SHALL 404 로 응답하고 저장하지 않는다. 운영(production)에서는 요청 Host 가 VPN(CGNAT, 첫 자리 100·둘째 자리 64~127) 대역 IP 또는 루프백이 아니어도 404 로 응답한다. 공개 화면 메뉴에 관리자 링크를 두지 않는다 (S8 — VPN 직접 접속 전용)
+- **REQ-C06** [신규] WHILE 관리자 쿠키(환경변수 `ADMIN_PASSWORD` 로그인으로 받은 서명 쿠키, httpOnly·SameSite=Strict, 12시간)가 없으면 THE SYSTEM SHALL `/admin` 에 로그인 화면만 보이고 `POST /api/settings` 를 401 로 거부한다. 틀린 비밀번호는 `/admin?fail=1`, 접속 주소별 1분 6번째 시도부터 `/admin?wait=1`. 비밀번호가 비었거나 8자 미만이면 관리자 기능은 닫힌다. 공개 화면 메뉴에 관리자 링크를 두지 않는다 (S8)
 
 범위 밖: 카카오·네이버 지도, 사용자별 바탕 기억.
 
@@ -86,6 +87,7 @@
 - **REQ-I03** [신규] THE SYSTEM SHALL git 추적 파일에 `.env.example` 외의 `.env*` 파일과 API 키 형태 문자열을 두지 않는다
 - **REQ-I04** [신규] THE SYSTEM SHALL git 추적 파일에 개발 PC 홈 폴더 경로·내부 드라이브 경로·내부 설계 메모 폴더(디자인 도구 작업 폴더)를 두지 않는다 (공개 전환 대비 — 검사 목록은 `tests/unit/s04-repo.test.ts`)
 - **REQ-I05** [신규] THE SYSTEM SHALL 로그인 없이 처음 연 브라우저(쿠키·저장소 비움)에서 `/`·`/sources`·`/gu` 가 200 으로 열리고 대표 가게 확인서가 보인다
+- **REQ-I06** [신규] THE SYSTEM SHALL 홈 화면에 추가(PWA)용 매니페스트(`/manifest.webmanifest` — 이름·standalone·시작 `/`·아이콘 192·512·maskable 512)와 애플 터치 아이콘을 제공한다. 오프라인 저장(서비스 워커)은 하지 않는다
 
 범위 밖: 레포 공개 전환 실행(커밋 이력 정리 포함) — 제출 직전 수동 단계.
 

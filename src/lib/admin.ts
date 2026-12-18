@@ -1,30 +1,62 @@
-// 관리자 화면(/admin)·설정 저장 API 는 VPN(내부망)에서만 연다.
-// 1) 공개 도메인은 Cloudflare 터널을 거치고, Cloudflare 는 모든 요청에 cf-connecting-ip·cf-ray·cdn-loop 를 붙인다
-//    (방문자가 지울 수 없음). 이 헤더가 있으면 공개 경로 → 관리자 기능을 숨긴다(404).
-// 2) 운영(production)에서는 접속 주소(Host)가 VPN(CGNAT) 대역 IP — 첫 자리 100, 둘째 자리 64~127 — 또는 서버 자신(localhost)일 때만 연다
-//    — 사무실 LAN·공인 IP 로 포트에 직접 붙는 경우까지 막는다. 개발 서버(next dev)는 망 자체가 VPN 전용이라 2) 생략.
+// 관리자 화면(/admin)·설정 저장 — 비밀번호 로그인. 비밀번호는 서버 환경변수 ADMIN_PASSWORD (레포에 없음).
+// 로그인하면 비밀번호에서 만든 서명 쿠키(httpOnly·sameSite=strict, 12시간)를 준다. 비밀번호가 비어 있으면 관리자 기능은 닫힌다.
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
-/** 공개 도메인(Cloudflare 경유) 요청인가 */
-export function isPublicRequest(h: Headers): boolean {
-  return h.has("cf-connecting-ip") || h.has("cf-ray") || h.has("cdn-loop");
+export const ADMIN_COOKIE = "yajang_admin";
+export const ADMIN_MAX_AGE = 60 * 60 * 12;
+
+const pw = () => process.env.ADMIN_PASSWORD ?? "";
+export const adminConfigured = () => pw().length >= 8;
+
+const sha = (s: string) => createHash("sha256").update(s).digest();
+const token = () => createHmac("sha256", pw()).update("yajang-admin-v1").digest("hex");
+
+function same(a: Buffer, b: Buffer) { return a.length === b.length && timingSafeEqual(a, b); }
+
+/** 쿠키 값이 지금 비밀번호로 만든 서명과 같은가 */
+export function isAdminCookie(v: string | undefined | null): boolean {
+  if (!adminConfigured() || !v) return false;
+  return same(Buffer.from(v), Buffer.from(token()));
 }
 
-/** Host 헤더의 이름 부분이 VPN 대역 IPv4 또는 루프백인가 */
-export function isVpnOrLocalHost(host: string | null): boolean {
-  if (!host) return false;
-  const name = host.startsWith("[") ? host.slice(0, host.indexOf("]") + 1) : host.split(":")[0];
-  if (name === "localhost" || name === "[::1]") return true;
-  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(name);
-  if (!m) return false;
-  const [a, b, c, d] = m.slice(1).map(Number);
-  if ([a, b, c, d].some((x) => x > 255)) return false;
-  if (a === 127) return true;
-  return a === 100 && b >= 64 && b <= 127; // CGNAT 대역 = VPN(tailscale) 주소
+/** 입력한 비밀번호가 맞으면 쿠키 값, 틀리면 null */
+export function login(input: string): string | null {
+  if (!adminConfigured()) return null;
+  return same(sha(input), sha(pw())) ? token() : null;
 }
 
-/** 관리자 기능을 열어도 되는 요청인가 */
-export function isAdminRequest(h: Headers, env: string | undefined = process.env.NODE_ENV): boolean {
-  if (isPublicRequest(h)) return false;
-  if (env !== "production") return true;
-  return isVpnOrLocalHost(h.get("host"));
+/** 요청 헤더의 Cookie 에서 관리자 쿠키 꺼내기 */
+export function cookieOf(h: Headers): string | undefined {
+  const raw = h.get("cookie") ?? "";
+  for (const part of raw.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === ADMIN_COOKIE) return decodeURIComponent(v.join("="));
+  }
+  return undefined;
+}
+
+/** 로그인 시도 제한 — 접속 주소별 1분에 5번 */
+const tries = new Map<string, number[]>();
+export function tooMany(h: Headers, now = Date.now()): boolean {
+  const ip = h.get("cf-connecting-ip") ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const list = (tries.get(ip) ?? []).filter((t) => now - t < 60_000);
+  list.push(now); tries.set(ip, list);
+  return list.length > 5;
+}
+
+/** 같은 출처 확인 — Origin(없으면 Referer)의 호스트가 요청 Host 와 다르면 거부. 둘 다 없으면 허용(폼·도구 호환) */
+export function sameOrigin(h: Headers): boolean {
+  const src = h.get("origin") || h.get("referer");
+  if (!src) return true;
+  const host = h.get("x-forwarded-host") || h.get("host");
+  try { return !!host && new URL(src).host === host; } catch { return false; }
+}
+
+/** https 로 들어온 요청인가 (Cloudflare·프록시 경유 포함) — 쿠키 Secure 판단 */
+export function isHttps(h: Headers): boolean {
+  return h.get("x-forwarded-proto") === "https" || (h.get("cf-visitor") ?? "").includes("https");
+}
+
+export function adminCookieHeader(value: string, h: Headers, maxAge = ADMIN_MAX_AGE): string {
+  return `${ADMIN_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(h) ? "; Secure" : ""}`;
 }

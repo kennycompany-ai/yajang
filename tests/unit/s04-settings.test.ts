@@ -7,14 +7,19 @@ import path from "node:path";
 const dir = mkdtempSync(path.join(tmpdir(), "yajang-s04-"));
 const FILE = path.join(dir, "settings.json");
 process.env.SETTINGS_FILE = FILE; // settings.ts 가 모듈을 읽을 때 정한다 → import 전에
+process.env.ADMIN_PASSWORD = "unit-admin-pass-1234";
 
 type Mod = typeof import("@/lib/settings");
 type Route = typeof import("@/app/api/settings/route");
 let s: Mod;
 let route: Route;
+let A: typeof import("@/lib/admin");
+let COOKIE = "";
 beforeAll(async () => {
   s = await import("@/lib/settings");
   route = await import("@/app/api/settings/route");
+  A = await import("@/lib/admin");
+  COOKIE = `${A.ADMIN_COOKIE}=${A.login("unit-admin-pass-1234")}`;
 });
 beforeEach(() => { if (existsSync(FILE)) rmSync(FILE); });
 
@@ -24,7 +29,7 @@ function post(basemap: string, headers: Record<string, string> = {}) {
   const body = new URLSearchParams({ basemap });
   return route.POST(new Request("http://localhost:3000/api/settings", {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", host: "yajang.example.com", ...headers },
+    headers: { "content-type": "application/x-www-form-urlencoded", host: "yajang.example.com", cookie: COOKIE, ...headers },
     body,
   }));
 }
@@ -73,37 +78,52 @@ describe("S-04 설정 저장 검증", () => {
       expect(JSON.parse(readFileSync(FILE, "utf-8")).basemap).toBe("own");
     }
   });
-
-  it("REQ-C06 공개 도메인(Cloudflare 경유 — cf-connecting-ip·cf-ray)으로 온 POST 는 404 이고 저장하지 않는다", async () => {
-    const hs: Record<string, string>[] = [{ "cf-connecting-ip": "203.0.113.5" }, { "cf-ray": "8a1b2c3d4e5f-ICN" }, { "cf-connecting-ip": "203.0.113.5", origin: "https://yajang.example.com" }];
-    for (const h of hs) {
+  it("REQ-C06 관리자 쿠키가 없거나 틀리면 401 이고 저장하지 않는다", async () => {
+    for (const cookie of ["", `${A.ADMIN_COOKIE}=forged`, `${A.ADMIN_COOKIE}=`]) {
       if (existsSync(FILE)) rmSync(FILE);
-      const r = await post("own", h);
-      expect(r.status, JSON.stringify(h)).toBe(404);
-      expect(existsSync(FILE), JSON.stringify(h)).toBe(false);
+      const r = await post("own", { cookie });
+      expect(r.status, cookie).toBe(401);
+      expect(existsSync(FILE), cookie).toBe(false);
     }
   });
 });
 
-describe("S-05 관리자 판정", () => {
-  it("REQ-C06 isPublicRequest — Cloudflare 헤더가 하나라도 있으면 공개, 없으면 내부 직접 접속", async () => {
-    const { isPublicRequest } = await import("@/lib/admin");
-    expect(isPublicRequest(new Headers({ "cf-connecting-ip": "1.2.3.4" }))).toBe(true);
-    expect(isPublicRequest(new Headers({ "cf-ray": "x" }))).toBe(true);
-    expect(isPublicRequest(new Headers({ "cdn-loop": "cloudflare" }))).toBe(true);
-    expect(isPublicRequest(new Headers({ host: "yajang.example.com", "x-forwarded-for": "10.0.0.1" }))).toBe(false);
-    expect(isPublicRequest(new Headers())).toBe(false);
+describe("관리자 로그인", () => {
+  type LoginRoute = typeof import("@/app/api/admin/login/route");
+  const form = (pwd: string, ip: string) => new Request("http://localhost:3000/api/admin/login", {
+    method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", host: "yajang.example.com", "x-forwarded-proto": "https", "cf-connecting-ip": ip },
+    body: new URLSearchParams({ password: pwd }),
+  });
+  let L: LoginRoute;
+  beforeAll(async () => { L = await import("@/app/api/admin/login/route"); });
+
+  it("REQ-C06 맞는 비밀번호면 httpOnly·SameSite=Strict·Secure 쿠키와 /admin 303, 그 쿠키로 저장된다", async () => {
+    const r = await L.POST(form("unit-admin-pass-1234", "198.51.100.1"));
+    expect(r.status).toBe(303);
+    expect(r.headers.get("location")).toBe("/admin");
+    const c = r.headers.get("set-cookie") ?? "";
+    expect(c).toMatch(/HttpOnly/); expect(c).toMatch(/SameSite=Strict/); expect(c).toMatch(/Secure/);
+    expect(A.isAdminCookie(c.split(";")[0].split("=").slice(1).join("="))).toBe(true);
   });
 
-  it("REQ-C06 운영(production)에서는 Host 가 VPN 대역 IP·루프백일 때만 관리자, LAN·공인 IP·도메인은 거부", async () => {
-    const { isAdminRequest, isVpnOrLocalHost } = await import("@/lib/admin");
-    const vpn = ["100" + ".64.0.1", "100" + ".127.255.254:3018", "127.0.0.1:3000", "localhost:3000", "[::1]:3000"];
-    const no = ["192.168.0.10:3018", "10.0.0.5:3018", "203.0.113.5:3018", "100" + ".63.0.1", "100" + ".128.0.1", "yajang.example.com", "", "300.64.0.1"];
-    for (const h of vpn) expect(isVpnOrLocalHost(h), h).toBe(true);
-    for (const h of no) expect(isVpnOrLocalHost(h), h).toBe(false);
-    expect(isAdminRequest(new Headers({ host: "192.168.0.10:3018" }), "production")).toBe(false);
-    expect(isAdminRequest(new Headers({ host: "100" + ".70.1.2:3018" }), "production")).toBe(true);
-    expect(isAdminRequest(new Headers({ host: "100" + ".70.1.2:3018", "cf-ray": "x" }), "production")).toBe(false);
-    expect(isAdminRequest(new Headers({ host: "yajang.example.com" }), "development")).toBe(true);
+  it("REQ-C06 틀린 비밀번호면 쿠키 없이 /admin?fail=1, 1분에 6번째부터 ?wait=1", async () => {
+    for (let k = 0; k < 5; k++) {
+      const r = await L.POST(form("wrong-" + k, "198.51.100.9"));
+      expect(r.headers.get("location")).toBe("/admin?fail=1");
+      expect(r.headers.get("set-cookie")).toBeNull();
+    }
+    expect((await L.POST(form("unit-admin-pass-1234", "198.51.100.9"))).headers.get("location")).toBe("/admin?wait=1");
+  });
+
+  it("REQ-C06 비밀번호 환경변수가 없거나 8자 미만이면 관리자 기능이 닫힌다", () => {
+    const keep = process.env.ADMIN_PASSWORD;
+    try {
+      for (const v of ["", "short"]) {
+        process.env.ADMIN_PASSWORD = v;
+        expect(A.adminConfigured()).toBe(false);
+        expect(A.login(v)).toBeNull();
+        expect(A.isAdminCookie("anything")).toBe(false);
+      }
+    } finally { process.env.ADMIN_PASSWORD = keep; }
   });
 });
