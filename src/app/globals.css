@@ -696,3 +696,12 @@ a.bm-btn.call:hover { background: var(--road); color: #fff; }
 .doc-off { opacity: .45; }
 .doc-off b { text-decoration: line-through; }
 .doc-off-tag { display: inline-block; margin-left: 6px; padding: 0 6px; font-size: 14px; font-weight: 800; border: 1px solid var(--ink-3); color: var(--ink-2); }
+
+/* T-218 체크리스트 잠금 안내 */
+.ck-gate { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border: 2px solid var(--seal); background: #fff; }
+.ck-gate p { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.35; word-break: keep-all; flex: 1 1 200px; }
+.ck-gate .save-toast { flex-basis: 100%; }
+.two-steps li.ts-go { padding: 0; }
+.two-steps li.ts-go button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 12px; cursor: pointer; font: inherit; }
+.two-steps li.ts-go button:focus-visible { outline: 3px solid var(--seal); outline-offset: -3px; }
+.two-steps .ts-hint { color: var(--seal); font-weight: 800; }

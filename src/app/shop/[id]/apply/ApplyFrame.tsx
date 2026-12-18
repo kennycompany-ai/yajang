@@ -10,6 +10,7 @@ import { setOwnReady, setStepDone, type StepKey } from "@/lib/apply-store";
 import { askPermission, type Perm } from "@/lib/notify";
 import { useDocs, useShop } from "@/lib/use-owner-store";
 import { useApply } from "@/lib/use-apply";
+import { GateCard } from "@/components/ChecklistGate";
 import s from "./apply.module.css";
 
 export type StepMeta = { n: number; short: string; title: string; todo: string };
@@ -23,7 +24,7 @@ function useDone(shopId: string) {
   const hasCode = docs.some((d) => d.shopId === shopId);
   const has = (k: string) => ap.files.some((f) => f.k === k);
   return {
-    ready, filed, ap, docs: docs.filter((d) => d.shopId === shopId), alarmOn: !!rec?.alarmOn,
+    ready, saved: !!rec, filed, ap, docs: docs.filter((d) => d.shopId === shopId), alarmOn: !!rec?.alarmOn,
     plan: filed || !!ap.done.plan || has("plan"),
     road: filed || !!ap.done.road,
     report: filed || !!ap.done.report || hasCode,
@@ -31,8 +32,8 @@ function useDone(shopId: string) {
 }
 
 export default function ApplyFrame({
-  shopId, base, step, steps, explicit, docsCard, children,
-}: { shopId: string; base: string; step: number; steps: StepMeta[]; explicit: boolean; docsCard: ReactNode; children: ReactNode }) {
+  shopId, name, base, step, steps, explicit, docsCard, children,
+}: { shopId: string; name: string; base: string; step: number; steps: StepMeta[]; explicit: boolean; docsCard: ReactNode; children: ReactNode }) {
   const router = useRouter();
   const top = useRef<HTMLDivElement>(null);
   const d = useDone(shopId);
@@ -75,6 +76,22 @@ export default function ApplyFrame({
   function toggleFiled(on: boolean) {
     answer(shopId, on ? "yes_filed" : "yes_unfiled");
     if (on) go(url(5));
+  }
+
+  // 내 가게 인증 전이면 체크리스트 대신 안내 카드 (T-218) — 인증을 누르면 그 자리에서 열린다
+  if (d.ready && !d.saved) {
+    return (
+      <div className={s.frame} ref={top} onClickCapture={onClickCapture} data-testid="apply" data-step={step} data-store="locked">
+        <header className={s.head}>
+          <h2 className={s.title}>야장 신청 체크리스트</h2>
+        </header>
+        <GateCard shopId={shopId} name={name} />
+        <div className={o.barSpace} aria-hidden="true" />
+        <nav className={`${o.bar} ${s.nav}`}>
+          <Link className={o.btn} href={base} scroll={false}>← 가게 화면</Link>
+        </nav>
+      </div>
+    );
   }
 
   return (
