@@ -43,7 +43,7 @@ export default async function ShopPage({
     <main className="wrap shop">
       <p><Link href="/" className="muted">← 가게 찾기</Link></p>
       <OwnerPage>
-        <h1 className="owner-name">{s.name}</h1>
+        <div className="owner-name-row"><h1 className="owner-name">{s.name}</h1>{!SAMPLE_BY_ID.has(s.id) && <SaveShop shopId={s.id} name={s.name} />}</div>
         <p className="owner-addr">{s.addr}</p>
         <TwoSteps now={2} />
         <SampleNotice shopId={s.id} />
@@ -121,7 +121,6 @@ export default async function ShopPage({
         <OwnerClear />
         {!SAMPLE_BY_ID.has(s.id) && <ActionBar
           primary={{ label: "② 야장 신청 체크리스트", href: `/shop/${enc}/ask` }} />}
-        {!SAMPLE_BY_ID.has(s.id) && <SaveShop shopId={s.id} name={s.name} />}
       </OwnerPage>
     </main>
   );
