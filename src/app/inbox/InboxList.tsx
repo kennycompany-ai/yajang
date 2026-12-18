@@ -22,7 +22,7 @@ export default function InboxList() {
     <>
       {items.length === 0 ? (
         <div className={s.empty} data-testid="inbox-empty">
-          <p>아직 알림이 없어요.</p>
+          <p>오늘 받은 알림 0건</p>
           <p>{shops.some((x) => x.rec.yajang === "yes") ? "영업하는 날 브리핑 시각(문 여는 시각 1시간 전)이 되면 여기에 쌓여요." : "가게를 찾아 「야장 해요」를 고르면 알림이 시작돼요."}</p>
         </div>
       ) : dates.map((d) => (

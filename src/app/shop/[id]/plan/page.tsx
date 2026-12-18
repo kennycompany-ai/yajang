@@ -172,7 +172,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       <p className={s.tape} data-testid="plan-tape">줄자로 재서 고친 뒤 내세요</p>
       <figure className={s.fig}>
         {roadSvg}
-        <figcaption className={`${s.cap} noscreen-sm`}>회색 = 도시계획 도로 · 빨간 선 = 가게 전면(추정) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 통행 폭 · 주황 = 소화전(주변은 구청 확인)</figcaption>
+        <figcaption className={`${s.cap} noscreen-sm`}>회색 = 도시계획 도로 · 빨간 선 = 가게 전면(자동 계산) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 통행 폭 · 주황 = 소화전(주변은 구청 확인)</figcaption>
       </figure>
 
       <p className={s.photo}><b>가게 정면·왼쪽·오른쪽 사진을 찍어 바깥 자리 위치를 표시해 함께 내세요.</b></p>
@@ -182,7 +182,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           <tr><th>가게</th><td>{shop.name}{shop.jibun ? ` · 지번 ${shop.jibun.replace("서울특별시 ", "")}` : ""} · 작성 {today}</td></tr>
           <tr><th>도로 중심선 거리</th><td>중심선 → 가게 앞 경계 약 {f1(W / 2)}m · 중심선 → 바깥 자리 바깥 끝 약 {f1(Math.max(0, W / 2 - lay.D))}m (계획도로 폭 기준 — 실측 _______ m)</td></tr>
           <tr><th>축척</th><td>A4 인쇄 기준 약 1:{Math.round(((u1 - u0) * 1000) / 180)} (1,200분의 1 이상)</td></tr>
-          <tr><th>그림 색</th><td>회색 = 도시계획 도로 · 빨간 선 = 가게 앞(추정) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 폭 · 주황 = 소화전</td></tr>
+          <tr><th>그림 색</th><td>회색 = 도시계획 도로 · 빨간 선 = 가게 앞(자동 계산) · 녹색 = 점용 면적(예시) · 빗금 = 비워 둘 폭 · 주황 = 소화전</td></tr>
           <tr><th>도로 폭</th><td>약 {f1(W)}m (도시계획 도로 경계 기준, 범위 {f1(f.width.min)}~{f1(f.width.max)}m) — 실측 _______ m</td></tr>
           <tr><th>비워 둘 통행 폭</th><td>{KEEP}m (보·차도 혼용 골목, 서울시 옥외영업장 도로점용 가이드라인(안)) · 보도 있는 길이면 유효 보도폭 2.0m</td></tr>
           <tr><th>남는 폭</th><td>{f1(lay.R)}m{share ? ` · 맞은편과 반씩 나누면(가정, 구청 확인) ${f2(lay.Dmax)}m` : ""}</td></tr>

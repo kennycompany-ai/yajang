@@ -142,7 +142,7 @@ export function DocMark({ shopId, k, own }: { shopId: string; k: string; own?: b
     );
   }
   const on = k === "check" ? true : k === "plan" ? d.plan : k === "road24" ? d.road || d.ap.files.some((f) => f.k === "road24") : k === "draft41" ? d.report || d.ap.files.some((f) => f.k === "draft") : false;
-  return <span className={`${s.mark} ${on ? s.markOn : ""}`} data-ready={on ? "1" : undefined}>{on ? "✓ 있음" : "아직"}</span>;
+  return <span className={`${s.mark} ${on ? s.markOn : ""}`} data-ready={on ? "1" : undefined}>{on ? "✓ 있음" : "준비할 것"}</span>;
 }
 
 /** ⑤ 알림 켜기 */
