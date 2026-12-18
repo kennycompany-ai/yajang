@@ -635,8 +635,25 @@ export default function BigMap({ detailIds, center, vworldKey, defaultBasemap, i
       paint: { "circle-radius": R, "circle-color": "#b07800", "circle-stroke-color": "#fff", "circle-stroke-width": SW } }, "shop-sel");
     // 원 지름(2R)과 같은 한 변: 20px 그림 × (2R/20)
     m.addLayer({ id: "marks-sq", type: "symbol", source: "marks", minzoom: SHOW_SHOPS, filter: ["==", ["get", "f"], 1],
-      layout: { "icon-image": "sq-filed", "icon-size": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0.16, 15, 0.35, 17, 0.6, 19, 0.9],
+      layout: { "icon-image": "sq-filed", "icon-size": ["interpolate", ["linear"], ["zoom"], SHOW_SHOPS, 0.3, 15, 0.55, 17, 0.85, 19, 1.15],
         "icon-allow-overlap": true, "icon-ignore-placement": true } }, "shop-sel");
+  }, [ready, mine, pts, zones]);
+
+  // 내 가게 중 신고 완료 + 바깥 면적이 있는 곳의 구역 면 (T-226) — 서버에서 한 번 계산해 받아 「zones」 에 더한다
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    const want = mine.filter(({ shopId, rec }) => rec.filed && rec.info?.outdoorArea && pts[shopId] && !SAMPLE_BY_ID.has(shopId));
+    let alive = true;
+    Promise.all(want.map(async ({ shopId, rec }) => {
+      try { const r = await fetch(`/api/zone?id=${encodeURIComponent(shopId)}&area=${rec.info!.outdoorArea}`); const j = await r.json() as { ring: [number, number][] | null }; return j.ring ? { id: shopId, area: rec.info!.outdoorArea!, ring: j.ring } : null; } catch { return null; }
+    })).then((got) => {
+      if (!alive) return;
+      const src = m.getSource("zones") as ML.GeoJSONSource | undefined;
+      const all = [...zones, ...got.filter((z): z is { id: string; area: number; ring: [number, number][] } => !!z)];
+      src?.setData({ type: "FeatureCollection", features: all.map((z) => ({ type: "Feature", properties: { id: z.id, a: z.area }, geometry: { type: "Polygon", coordinates: [z.ring] } })) });
+    });
+    return () => { alive = false; };
   }, [ready, mine, pts, zones]);
 
   return (
