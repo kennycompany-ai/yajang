@@ -227,11 +227,7 @@ export default async function DailyPage({ params, searchParams }: { params: Prom
             </section>
           </div>
 
-          <section className={s.panel} data-sec="mine">
-            <h2 className={s.h2}>내 가게 체크</h2>
-            <DailyMine shopId={shop.id} base={base} />
-            <SrcLine items={[{ name: "사장님이 저장한 가게 정보", org: "이 브라우저", at: "보고서를 연 때", no: "서버로 보내지 않음" }]} />
-          </section>
+          <DailyMine shopId={shop.id} />
 
           <section className={s.panel} data-sec="sources">
             <h2 className={s.h2}>데이터 출처</h2>
